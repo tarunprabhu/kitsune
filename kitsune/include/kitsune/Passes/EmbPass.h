@@ -20,9 +20,9 @@
 #include "kitsune/Core/ModuleUtils.h"
 #include "kitsune/Core/TTID.h"
 #include "kitsune/Passes/NestedPipelineContext.h"
+#include "kitsune/Passes/Pass.h"
 #include "kitsune/Support/ErrorHandling.h"
 #include "llvm/ADT/SmallVector.h"
-#include "llvm/IR/PassManager.h"
 
 namespace llvm {
 
@@ -145,14 +145,14 @@ static constexpr bool has_run_without_manager_v =
 //
 template <template <typename> class EntityPassT, typename PassT,
           typename EntityT>
-class EmbPass : public PassInfoMixin<PassT> {
+class EmbPass : public KitPass<PassT> {
 public:
   using Pass = PassT;
   using Entity = EntityT;
 
 public:
-  // Since this inherits from PassInfoMixin, this is the function that is
-  // invoked by LLVM's standard pass manager.
+  // Since this inherits (indirectly) from PassInfoMixin, this is the function
+  // that is invoked by LLVM's standard pass manager.
   PreservedAnalyses run(Module &hostM, ModuleAnalysisManager &hostMAM) {
     using This = EmbPass<EntityPassT, PassT, EntityT>;
     using EntityPass = EntityPassT<PassT>; // This is the derived class

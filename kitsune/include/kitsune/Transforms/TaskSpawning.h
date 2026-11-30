@@ -15,13 +15,13 @@
 #ifndef KITSUNE_TRANSFORMS_TASK_SPAWNING_H
 #define KITSUNE_TRANSFORMS_TASK_SPAWNING_H
 
-#include "llvm/IR/PassManager.h"
+#include "kitsune/Passes/Pass.h"
 
 namespace llvm {
 
 /// \ingroup kitsune
 /// Spawn tasks.
-class TaskSpawningPass : public PassInfoMixin<TaskSpawningPass> {
+class TaskSpawningPass : public KitPass<TaskSpawningPass> {
 public:
   PreservedAnalyses run(Module &m, ModuleAnalysisManager &am);
 };

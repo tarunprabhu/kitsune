@@ -13,13 +13,13 @@
 #ifndef KITSUNE_TRANSFORMS_PREPARE_TAPIR_LOOPS_H
 #define KITSUNE_TRANSFORMS_PREPARE_TAPIR_LOOPS_H
 
-#include "llvm/IR/PassManager.h"
+#include "kitsune/Passes/Pass.h"
 
 namespace llvm {
 
 /// \ingroup kitsune
 /// Transform tapir loops to a form suitable for parallel execution.
-class PrepareTapirLoopsPass : public PassInfoMixin<PrepareTapirLoopsPass> {
+class PrepareTapirLoopsPass : public KitPass<PrepareTapirLoopsPass> {
 public:
   PreservedAnalyses run(Function &f, FunctionAnalysisManager &am);
 };

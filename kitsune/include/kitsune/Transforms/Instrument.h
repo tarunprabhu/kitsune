@@ -14,13 +14,13 @@
 #define KITSUNE_TRANSFORMS_INSTRUMENT_H
 
 #include "kitsune/Core/Instrumentation.h"
-#include "llvm/IR/PassManager.h"
+#include "kitsune/Passes/Pass.h"
 
 namespace llvm {
 
 /// \ingroup kitsune
 /// Pass that inserts Kitsune-specific instrumentation.
-class InstrumentPass : public PassInfoMixin<InstrumentPass> {
+class InstrumentPass : public KitPass<InstrumentPass> {
 private:
   const KitInstrOptions &instrOpts;
 

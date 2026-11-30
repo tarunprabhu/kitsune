@@ -14,14 +14,14 @@
 #ifndef KITSUNE_TRANSFORMS_LOCALIZE_REDUCTIONS_H
 #define KITSUNE_TRANSFORMS_LOCALIZE_REDUCTIONS_H
 
-#include "llvm/IR/PassManager.h"
+#include "kitsune/Passes/Pass.h"
 
 namespace llvm {
 
 /// \ingroup kitsune
 /// Compute per-thread reductions in prepared tapir loops. At the end of the
 /// thread, accumulate this contribution to the original destination.
-class LocalizeReductionsPass : public PassInfoMixin<LocalizeReductionsPass> {
+class LocalizeReductionsPass : public KitPass<LocalizeReductionsPass> {
 public:
   PreservedAnalyses run(Function &f, FunctionAnalysisManager &am);
 };

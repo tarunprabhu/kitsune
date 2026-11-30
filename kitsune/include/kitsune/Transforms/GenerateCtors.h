@@ -13,7 +13,7 @@
 #ifndef KITSUNE_TRANSFORMS_GENERATE_CTORS_H
 #define KITSUNE_TRANSFORMS_GENERATE_CTORS_H
 
-#include "llvm/IR/PassManager.h"
+#include "kitsune/Passes/Pass.h"
 
 namespace llvm {
 
@@ -21,7 +21,7 @@ class TTOptions;
 
 /// \ingroup kitsune
 /// Generates global constructors and destructors needed by Kitsune.
-class GenerateCtorsPass : public PassInfoMixin<GenerateCtorsPass> {
+class GenerateCtorsPass : public KitPass<GenerateCtorsPass> {
 private:
   const TTOptions &tto;
 

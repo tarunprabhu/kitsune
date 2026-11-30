@@ -14,8 +14,8 @@
 #define KITSUNE_TRANSFORMS_ANNOTATE_PRE_LOWER_H
 
 #include "kitsune/Core/FuncAttrs.h"
+#include "kitsune/Passes/Pass.h"
 #include "kitsune/Passes/PassUtils.h"
-#include "llvm/IR/PassManager.h"
 
 namespace llvm {
 
@@ -23,7 +23,7 @@ namespace llvm {
 /// Add Kitsune-specific annotations that will be used by passes that run later
 /// in the pipeline. This pass is intended to run just before tapir loop
 /// lowering.
-class AnnotatePreLowerPass : public PassInfoMixin<AnnotatePreLowerPass> {
+class AnnotatePreLowerPass : public KitPass<AnnotatePreLowerPass> {
 public:
   PreservedAnalyses run(Function &f, FunctionAnalysisManager &am);
 

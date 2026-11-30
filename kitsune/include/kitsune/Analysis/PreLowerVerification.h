@@ -13,7 +13,7 @@
 #ifndef KITSUNE_ANALYSIS_PRE_LOWER_VERIFICATION_H
 #define KITSUNE_ANALYSIS_PRE_LOWER_VERIFICATION_H
 
-#include "llvm/IR/PassManager.h"
+#include "kitsune/Passes/Pass.h"
 
 namespace llvm {
 
@@ -33,8 +33,7 @@ class TaskInfo;
 /// "VerifierPass" (among other "special" suffixes).
 ///
 /// \ingroup kitsune
-class PreLowerVerificationPass
-    : public PassInfoMixin<PreLowerVerificationPass> {
+class PreLowerVerificationPass : public KitPass<PreLowerVerificationPass> {
 private:
   bool exitIfError = true;
 

@@ -14,7 +14,7 @@
 #ifndef KITSUNE_TRANSFORMS_LOWER_INTRINSICS_EARLY_H
 #define KITSUNE_TRANSFORMS_LOWER_INTRINSICS_EARLY_H
 
-#include "llvm/IR/PassManager.h"
+#include "kitsune/Passes/Pass.h"
 
 namespace llvm {
 
@@ -22,8 +22,7 @@ class TTOptions;
 
 /// \ingroup kitsune
 /// Lower Kitsune's intrinsics in the middle-end.
-class LowerIntrinsicsEarlyPass
-    : public PassInfoMixin<LowerIntrinsicsEarlyPass> {
+class LowerIntrinsicsEarlyPass : public KitPass<LowerIntrinsicsEarlyPass> {
 private:
   const TTOptions &tto;
 

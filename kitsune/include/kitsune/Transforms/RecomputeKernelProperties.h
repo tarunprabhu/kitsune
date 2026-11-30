@@ -14,7 +14,7 @@
 #ifndef KITSUNE_TRANSFORMS_RECOMPUTE_KERNEL_PROPERTIES_H
 #define KITSUNE_TRANSFORMS_RECOMPUTE_KERNEL_PROPERTIES_H
 
-#include "llvm/IR/PassManager.h"
+#include "kitsune/Passes/Pass.h"
 
 namespace llvm {
 
@@ -22,7 +22,7 @@ namespace llvm {
 /// Compute properties of kernels in embedded bitcode and update the
 /// initializers of the corresponding global variables with these.
 class RecomputeKernelPropertiesPass
-    : public PassInfoMixin<RecomputeKernelPropertiesPass> {
+    : public KitPass<RecomputeKernelPropertiesPass> {
 public:
   PreservedAnalyses run(Module &m, ModuleAnalysisManager &am);
 };

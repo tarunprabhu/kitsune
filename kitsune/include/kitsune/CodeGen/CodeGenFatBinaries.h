@@ -15,7 +15,7 @@
 #define KITSUNE_CODEGEN_CODEGEN_FAT_BINARIES_H
 
 #include "kitsune/Core/TTOptions.h"
-#include "llvm/IR/PassManager.h"
+#include "kitsune/Passes/Pass.h"
 
 namespace llvm {
 
@@ -29,7 +29,7 @@ class PassRegistry;
 /// the global variables that are to contain the device code. These will already
 /// be present in the module. Remove the globals containing the embedded
 /// bitcode.
-class CodeGenFatBinariesPass : public PassInfoMixin<CodeGenFatBinariesPass> {
+class CodeGenFatBinariesPass : public KitPass<CodeGenFatBinariesPass> {
 protected:
   const TTOptions &tto;
 

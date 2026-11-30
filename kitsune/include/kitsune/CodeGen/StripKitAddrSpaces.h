@@ -14,7 +14,7 @@
 #ifndef KITSUNE_CODEGEN_STRIP_KIT_ADDR_SPACES_H
 #define KITSUNE_CODEGEN_STRIP_KIT_ADDR_SPACES_H
 
-#include "llvm/IR/PassManager.h"
+#include "kitsune/Passes/Pass.h"
 
 namespace llvm {
 
@@ -26,7 +26,7 @@ class PassRegistry;
 
 /// Move pointers from Kitsune-specific address spaces to the default address
 /// space. This will mutate the types of the appropriate entities.
-class StripKitAddrSpacesPass : public PassInfoMixin<StripKitAddrSpacesPass> {
+class StripKitAddrSpacesPass : public KitPass<StripKitAddrSpacesPass> {
 public:
   PreservedAnalyses run(Module &m, ModuleAnalysisManager &am);
 };

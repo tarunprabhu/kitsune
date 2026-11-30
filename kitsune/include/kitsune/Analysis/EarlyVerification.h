@@ -14,7 +14,7 @@
 #ifndef KITSUNE_ANALYSIS_EARLY_VERIFICATION_H
 #define KITSUNE_ANALYSIS_EARLY_VERIFICATION_H
 
-#include "llvm/IR/PassManager.h"
+#include "kitsune/Passes/Pass.h"
 
 namespace llvm {
 
@@ -33,7 +33,7 @@ class TaskInfo;
 /// `-print-before` and `print-after` for passes whose name ends with
 /// "VerifierPass" (among other "special" suffixes).
 ///
-class EarlyVerificationPass : public PassInfoMixin<EarlyVerificationPass> {
+class EarlyVerificationPass : public KitPass<EarlyVerificationPass> {
 private:
   bool exitIfError = true;
 

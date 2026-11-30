@@ -13,8 +13,8 @@
 #ifndef KITSUNE_TRANSFORMS_GUARD_LOOP_H
 #define KITSUNE_TRANSFORMS_GUARD_LOOP_H
 
+#include "kitsune/Passes/Pass.h"
 #include "llvm/Analysis/LoopAnalysisManager.h"
-#include "llvm/IR/PassManager.h"
 
 namespace llvm {
 
@@ -22,7 +22,7 @@ class LPMUpdater;
 
 /// \ingroup kitsune
 /// Add a guard around a tapir loop if it is not already guarded.
-class GuardLoopPass : public PassInfoMixin<GuardLoopPass> {
+class GuardLoopPass : public KitPass<GuardLoopPass> {
 public:
   PreservedAnalyses run(Loop &loop, LoopAnalysisManager &am,
                         LoopStandardAnalysisResults &ar, LPMUpdater &updater);

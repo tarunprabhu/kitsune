@@ -14,13 +14,13 @@
 #define KITSUNE_TRANSFORMS_HOIST_ALLOCAS_H
 
 #include "kitsune/Passes/EmbPass.h"
-#include "llvm/IR/PassManager.h"
+#include "kitsune/Passes/Pass.h"
 
 namespace llvm {
 
 /// \ingroup kitsune
 /// Hoist allocas to the entry block of the function.
-class HoistAllocasPass : public PassInfoMixin<HoistAllocasPass> {
+class HoistAllocasPass : public KitPass<HoistAllocasPass> {
 public:
   PreservedAnalyses run(Function &f, FunctionAnalysisManager &am);
 };

@@ -13,14 +13,14 @@
 #ifndef KITSUNE_TRANSFORMS_COMPUTE_REDUCTION_STRATEGY_H
 #define KITSUNE_TRANSFORMS_COMPUTE_REDUCTION_STRATEGY_H
 
-#include "llvm/IR/PassManager.h"
+#include "kitsune/Passes/Pass.h"
 
 namespace llvm {
 
 /// \ingroup kitsune
 /// Compute the strategy to use for reductions.
 class ComputeReductionStrategyPass
-    : public PassInfoMixin<ComputeReductionStrategyPass> {
+    : public KitPass<ComputeReductionStrategyPass> {
 public:
   PreservedAnalyses run(Function &f, FunctionAnalysisManager &am);
 };

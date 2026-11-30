@@ -13,13 +13,13 @@
 #ifndef KITSUNE_TRANSFORMS_TAPIR_LOOP_NORMALIZE_H
 #define KITSUNE_TRANSFORMS_TAPIR_LOOP_NORMALIZE_H
 
-#include "llvm/IR/PassManager.h"
+#include "kitsune/Passes/Pass.h"
 
 namespace llvm {
 
 /// \ingroup kitsune
 /// Pass that normalizes a tapir loop.
-class TapirLoopNormalizePass : public PassInfoMixin<TapirLoopNormalizePass> {
+class TapirLoopNormalizePass : public KitPass<TapirLoopNormalizePass> {
 public:
   PreservedAnalyses run(Function &f, FunctionAnalysisManager &am);
 };

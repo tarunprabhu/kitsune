@@ -13,7 +13,7 @@
 #ifndef KITSUNE_CODEGEN_LOWER_INTRINSICS_H
 #define KITSUNE_CODEGEN_LOWER_INTRINSICS_H
 
-#include "llvm/IR/PassManager.h"
+#include "kitsune/Passes/Pass.h"
 
 namespace llvm {
 
@@ -24,7 +24,7 @@ class PassRegistry;
 /// @{
 
 /// Lower Kitsune-specific intrinsics in the host module.
-class LowerIntrinsicsPass : public PassInfoMixin<LowerIntrinsicsPass> {
+class LowerIntrinsicsPass : public KitPass<LowerIntrinsicsPass> {
 public:
   PreservedAnalyses run(Function &f, FunctionAnalysisManager &am);
 };

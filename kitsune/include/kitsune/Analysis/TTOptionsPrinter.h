@@ -13,7 +13,7 @@
 #ifndef KITSUNE_ANALYSIS_TTOPTIONS_PRINTER_H
 #define KITSUNE_ANALYSIS_TTOPTIONS_PRINTER_H
 
-#include "llvm/IR/PassManager.h"
+#include "kitsune/Passes/Pass.h"
 
 namespace llvm {
 
@@ -21,7 +21,7 @@ class TTOptions;
 
 /// \ingroup kitsune
 /// Print the TTOptions object to stdout.
-class TTOptionsPrinterPass : public PassInfoMixin<TTOptionsPrinterPass> {
+class TTOptionsPrinterPass : public KitPass<TTOptionsPrinterPass> {
 private:
   const TTOptions &tto;
 

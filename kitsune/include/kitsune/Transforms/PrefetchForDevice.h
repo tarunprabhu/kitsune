@@ -13,7 +13,7 @@
 #ifndef KITSUNE_TRANSFORMS_PREFETCH_FOR_DEVICE_H
 #define KITSUNE_TRANSFORMS_PREFETCH_FOR_DEVICE_H
 
-#include "llvm/IR/PassManager.h"
+#include "kitsune/Passes/Pass.h"
 
 namespace llvm {
 
@@ -22,7 +22,7 @@ class TTOptions;
 /// \ingroup kitsune
 /// This pass generates calls to initiate movement of data between host and
 /// device.
-class PrefetchForDevicePass : public PassInfoMixin<PrefetchForDevicePass> {
+class PrefetchForDevicePass : public KitPass<PrefetchForDevicePass> {
 protected:
   const TTOptions &tto;
 

@@ -13,13 +13,13 @@
 #ifndef KITSUNE_TRANSFORMS_SERIALIZE_H
 #define KITSUNE_TRANSFORMS_SERIALIZE_H
 
-#include "llvm/IR/PassManager.h"
+#include "kitsune/Passes/Pass.h"
 
 namespace llvm {
 
 /// \ingroup kitsune
 /// Serialize certain tapir constructs.
-class SerializePass : public PassInfoMixin<SerializePass> {
+class SerializePass : public KitPass<SerializePass> {
 public:
   PreservedAnalyses run(Function &f, FunctionAnalysisManager &am);
 };
