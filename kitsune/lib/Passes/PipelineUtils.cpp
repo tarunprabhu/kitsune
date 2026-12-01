@@ -34,15 +34,96 @@
 
 using namespace llvm;
 
+namespace {
+
+// We can add a verification pass at various points in the pipeline. This enum
+// covers the supported cases.
+enum class Verify : uint32_t {
+  // Don't add any verification passes to Kitsune's pipeline.
+  Never = 0,
+
+  // Add a verification pass after each Kitsune-specific pass, including the
+  // embedded bitcode passes
+  AfterPasses = 1,
+
+  // Add a verification pass after all Kitsune-specific pipeline end points.
+  // For instance, the kit-prepare pipeline runs as part of LLVM's function
+  // simplification pipeline, and is where the main tapir loop transformation
+  // passes are run. Similarly, the pre-spawning pipeline runs just before
+  // the loop and task spawning passes are run
+  AfterPipelines,
+
+  // Add a verification pass after the kit-early pipeline
+  AfterEarlyPipeline,
+
+  // Add a verification pass after the kit-prepare pipeline
+  AfterPreparePipeline,
+
+  // Add a verification pass after the kit-pre-vectorize pipeline
+  AfterPreVectorizePipeline,
+
+  // Add a verification pass after the kit-pre-tapir pipeline
+  AfterPreTapirPipeline,
+
+  // Add a verification pass after the kit-pre-spawning pipeline
+  AfterPreSpawningPipeline,
+
+  // Add a verification pass after the kit-spawning pipeline
+  AfterSpawningPipeline,
+
+  // Add a verification pass after the kit-post-spawning pipeline
+  AfterPostSpawningPipeline,
+
+  // Add a verification pass before the kit-post-tapir pipeline. This is here
+  // because Tapir runs some cleanup passes after the spawning passes that are
+  // not visible here. Running a verification pass before the post-tapir
+  // pipeline allows us to verify a "clean" module just before running the
+  // embedded bitcode passes
+  BeforePostTapirPipeline,
+
+  // Add a verification pass after the kit-post-tapir pipeline.
+  AfterPostTapirPipeline,
+
+  // Add a verification pass after Kitsune's codegen passes.
+  AfterCodeGenPipeline,
+};
+
+} // namespace
+
 static cl::opt<bool>
     clPrintTTOptions("print-tt-options", cl::init(false),
                      cl::desc("Write the tapir target options to stdout"),
                      cl::Hidden, cl::cat(cl::catKitClOpts));
 
-static cl::opt<bool>
-    clVerifySpawning("kit-verify-spawning", cl::init(false),
-                     cl::desc("Verify the module after loop/task spawning"),
-                     cl::Hidden, cl::cat(cl::catKitClOpts));
+static cl::opt<Verify> clVerify(
+    "kit-verify", cl::init(Verify::Never),
+    cl::desc("Add verification passes to the pass pipeline"),
+    cl::value_desc("when"),
+    cl::values(clEnumValN(Verify::AfterPasses, "passes",
+                          "After Kitsune-specific passes"),
+               clEnumValN(Verify::AfterPipelines, "pipelines",
+                          "After Kitsune-specific pipelines"),
+               clEnumValN(Verify::AfterEarlyPipeline, "early",
+                          "After the kit-early pipeline"),
+               clEnumValN(Verify::AfterPreparePipeline, "prepare",
+                          "After the kit-prepare pipeline"),
+               clEnumValN(Verify::AfterPreVectorizePipeline, "pre-vectorize",
+                          "After the kit-pre-vectorize pipeline"),
+               clEnumValN(Verify::AfterPreTapirPipeline, "pre-tapir",
+                          "After the kit-pre-tapir pipeline"),
+               clEnumValN(Verify::AfterPreSpawningPipeline, "pre-spawning",
+                          "After the kit-pre-spawning pipeline"),
+               clEnumValN(Verify::AfterSpawningPipeline, "spawning",
+                          "After the kit-spawning pipeline"),
+               clEnumValN(Verify::AfterPostSpawningPipeline, "post-spawning",
+                          "After the kit-post-spawning pipeline"),
+               clEnumValN(Verify::BeforePostTapirPipeline, "before-post-tapir",
+                          "Before the kit-post-tapir pipeline"),
+               clEnumValN(Verify::AfterPostTapirPipeline, "post-tapir",
+                          "After the kit-post-tapir pipeline"),
+               clEnumValN(Verify::AfterCodeGenPipeline, "codegen",
+                          "After Kitsune's codegen passes have run")),
+    cl::Hidden, cl::cat(cl::catKitClOpts));
 
 bool llvm::isKitsuneOrTapirPipelineAlias(StringRef name) {
   // The tapir and kitsune pipeline aliases are parameterized i.e. they take
@@ -96,9 +177,16 @@ bool llvm::runTapirLoweringPasses(ThinOrFullLTOPhase phase,
     return true;
 }
 
+template <typename Pass, typename PassManager>
+static void addVerifierIf(PassManager &pm) {
+  if (is_kitsune_pass<Pass> && clVerify == Verify::AfterPasses)
+    pm.addPass(VerifierPass());
+}
+
 template <typename Pass, typename... Args>
 static void addModulePass(ModulePassManager &mpm, Args &&...args) {
   mpm.addPass(Pass(args...));
+  addVerifierIf<Pass>(mpm);
 }
 
 template <typename Pass, typename... Args>
@@ -106,6 +194,7 @@ static void addFunctionPass(ModulePassManager &mpm, Args &&...args) {
   FunctionPassManager fpm;
 
   fpm.addPass(Pass(args...));
+  addVerifierIf<Pass>(fpm);
   mpm.addPass(createModuleToFunctionPassAdaptor(std::move(fpm)));
 }
 
@@ -117,6 +206,7 @@ static void addLoopPass(ModulePassManager &mpm, Args &&...args) {
   lpm.addPass(Pass(args...));
   fpm.addPass(
       createFunctionToLoopPassAdaptor(std::move(lpm), /*useMemorySSA=*/false));
+  addVerifierIf<Pass>(fpm);
   mpm.addPass(createModuleToFunctionPassAdaptor(std::move(fpm)));
 }
 
@@ -128,12 +218,14 @@ static void addLoopPassMSSA(ModulePassManager &mpm, Args &&...args) {
   lpm.addPass(Pass(args...));
   fpm.addPass(
       createFunctionToLoopPassAdaptor(std::move(lpm), /*useMemorySSA=*/true));
+  addVerifierIf<Pass>(fpm);
   mpm.addPass(createModuleToFunctionPassAdaptor(std::move(fpm)));
 }
 
 template <typename Pass, typename... Args>
 static void addFunctionPass(FunctionPassManager &fpm, Args &&...args) {
   fpm.addPass(Pass(args...));
+  addVerifierIf<Pass>(fpm);
 }
 
 template <typename Pass, typename... Args>
@@ -143,6 +235,7 @@ static void addLoopPass(FunctionPassManager &fpm, Args &&...args) {
   lpm.addPass(Pass(args...));
   fpm.addPass(
       createFunctionToLoopPassAdaptor(std::move(lpm), /*UseMemorySSA=*/false));
+  addVerifierIf<Pass>(fpm);
 }
 
 template <typename Pass, typename... Args>
@@ -152,6 +245,13 @@ static void addLoopPassMSSA(FunctionPassManager &fpm, Args &&...args) {
   lpm.addPass(Pass(args...));
   fpm.addPass(
       createFunctionToLoopPassAdaptor(std::move(lpm), /*useMemorySSA=*/true));
+  addVerifierIf<Pass>(fpm);
+}
+
+static void addPass(legacy::PassManager &pm, Pass *pass) {
+  pm.add(pass);
+  if (clVerify == Verify::AfterPasses)
+    pm.add(createVerifierPass());
 }
 
 ModulePassManager
@@ -166,6 +266,9 @@ llvm::populateKitPreTapirPasses(PassBuilder &pb, OptimizationLevel optLevel,
   // lowering pipeline.
 
   pb.invokeKitsunePreTapirLateEPCallbacks(mpm, optLevel);
+  if (clVerify == Verify::AfterPipelines ||
+      clVerify == Verify::AfterPreTapirPipeline)
+    addModulePass<VerifierPass>(mpm);
 
   return mpm;
 }
@@ -201,7 +304,7 @@ llvm::populateKitEarlyPrinterPasses(PassBuilder &pb, OptimizationLevel level,
   ModulePassManager mpm;
 
   if (clPrintTTOptions)
-    mpm.addPass(TTOptionsPrinterPass(pto.TTOpts));
+    addModulePass<TTOptionsPrinterPass>(mpm, pto.TTOpts);
 
   return mpm;
 }
@@ -226,7 +329,11 @@ llvm::populateKitEarlyPasses(PassBuilder &pb, OptimizationLevel optLevel,
   if (optLevel != OptimizationLevel::O0) {
     // TODO: Add a pipeline extension point to add passes early and late in
     // this pipeline.
-    fpm.addPass(AnnotateEarlyPass());
+    addFunctionPass<AnnotateEarlyPass>(fpm);
+
+    if (clVerify == Verify::AfterPipelines ||
+        clVerify == Verify::AfterEarlyPipeline)
+      addFunctionPass<VerifierPass>(fpm);
   }
 
   return fpm;
@@ -280,6 +387,10 @@ llvm::populateKitPreparePasses(PassBuilder &pb, OptimizationLevel optLevel,
       addFunctionPass<InstrumentPass>(fpm, pto.KitInstrOpts);
       addFunctionPass<SimplifyCFGPass>(fpm);
     }
+
+    if (clVerify == Verify::AfterPipelines ||
+        clVerify == Verify::AfterPreparePipeline)
+      addFunctionPass<VerifierPass>(fpm);
   }
 
   return fpm;
@@ -302,6 +413,10 @@ llvm::populateKitPreVectorizePasses(PassBuilder &pb, OptimizationLevel optLevel,
     FunctionPassManager fpm;
     populateSimplifyPasses(fpm, pto);
     mpm.addPass(createModuleToFunctionPassAdaptor(std::move(fpm)));
+
+    if (clVerify == Verify::AfterPipelines ||
+        clVerify == Verify::AfterPreVectorizePipeline)
+      addModulePass<VerifierPass>(mpm);
   }
 
   return mpm;
@@ -328,7 +443,9 @@ llvm::populateKitPreSpawningPasses(PassBuilder &pb, OptimizationLevel optLevel,
     addFunctionPass<AnnotatePreLowerPass>(mpm);
     addFunctionPass<TapirLoopNormalizePass>(mpm);
 
-    // TODO: Do we need to run the pre-lower verification pass here?
+    if (clVerify == Verify::AfterPipelines ||
+        clVerify == Verify::AfterPreSpawningPipeline)
+      addModulePass<VerifierPass>(mpm);
   }
 
   return mpm;
@@ -343,7 +460,9 @@ llvm::populateKitSpawningPasses(PassBuilder &pb, OptimizationLevel optLevel,
   if (optLevel != OptimizationLevel::O0) {
     addModulePass<TaskSpawningPass>(mpm);
     addModulePass<LoopSpawningPass>(mpm, pto.TTOpts);
-    if (clVerifySpawning)
+
+    if (clVerify == Verify::AfterPipelines ||
+        clVerify == Verify::AfterSpawningPipeline)
       addModulePass<VerifierPass>(mpm);
   }
 
@@ -361,6 +480,10 @@ llvm::populateKitPostSpawningPasses(PassBuilder &pb, OptimizationLevel optLevel,
   if (optLevel != OptimizationLevel::O0) {
     addFunctionPass<HoistAllocasPass>(mpm);
     addModulePass<EmbHoistAllocasPass>(mpm);
+
+    if (clVerify == Verify::AfterPipelines ||
+        clVerify == Verify::AfterPostSpawningPipeline)
+      addModulePass<VerifierPass>(mpm);
   }
 
   return mpm;
@@ -376,6 +499,9 @@ llvm::populateKitPostTapirPasses(PassBuilder &pb, OptimizationLevel optLevel,
   // is no reason to run the passes that operate on the code generated by it.
   if (optLevel != OptimizationLevel::O0) {
     const TTOptions &tto = pto.TTOpts;
+
+    if (clVerify == Verify::BeforePostTapirPipeline)
+      addModulePass<VerifierPass>(mpm);
 
     pb.invokeKitsunePostTapirEarlyEPCallbacks(mpm, optLevel);
 
@@ -394,6 +520,10 @@ llvm::populateKitPostTapirPasses(PassBuilder &pb, OptimizationLevel optLevel,
     addModulePass<GenerateCtorsPass>(mpm, tto);
 
     pb.invokeKitsunePostTapirLastEPCallbacks(mpm, optLevel);
+
+    if (clVerify == Verify::AfterPipelines ||
+        clVerify == Verify::AfterPostTapirPipeline)
+      addModulePass<VerifierPass>(mpm);
   }
 
   return mpm;
@@ -402,9 +532,13 @@ llvm::populateKitPostTapirPasses(PassBuilder &pb, OptimizationLevel optLevel,
 void llvm::populateKitCodeGenPasses(legacy::PassManager &pm,
                                     const TTOptions &tto) {
   if (tto.hasTTID()) {
-    pm.add(createLowerIntrinsicsLegacyPass());
+    addPass(pm, createLowerIntrinsicsLegacyPass());
     pm.add(createGlobalDCEPass());
-    pm.add(createStripKitAddrSpacesLegacyPass());
-    pm.add(createCodeGenFatBinariesLegacyPass(tto));
+    addPass(pm, createStripKitAddrSpacesLegacyPass());
+    addPass(pm, createCodeGenFatBinariesLegacyPass(tto));
+
+    if (clVerify == Verify::AfterPipelines ||
+        clVerify == Verify::AfterCodeGenPipeline)
+      pm.add(createVerifierPass());
   }
 }
