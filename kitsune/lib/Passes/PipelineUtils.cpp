@@ -15,6 +15,7 @@
 #include "kitsune/Passes/Passes.h"
 #include "kitsune/Support/CommandLineOptions.h"
 #include "llvm/IR/Verifier.h"
+#include "llvm/InitializePasses.h"
 #include "llvm/Transforms/IPO/GlobalDCE.h"
 #include "llvm/Transforms/InstCombine/InstCombine.h"
 #include "llvm/Transforms/Scalar/ADCE.h"
@@ -532,6 +533,13 @@ llvm::populateKitPostTapirPasses(PassBuilder &pb, OptimizationLevel optLevel,
 void llvm::populateKitCodeGenPasses(legacy::PassManager &pm,
                                     const TTOptions &tto) {
   if (tto.hasTTID()) {
+    // Initialize some legacy passes. This is because we run some "middle-end"
+    // passes as part of the codegen pipeline and we would like the names of the
+    // passes to be printed correctly when we debug the pass manager.
+    PassRegistry *registry = PassRegistry::getPassRegistry();
+    initializeCore(*registry);
+    initializeIPO(*registry);
+
     addPass(pm, createLowerIntrinsicsLegacyPass());
     pm.add(createGlobalDCEPass());
     addPass(pm, createStripKitAddrSpacesLegacyPass());

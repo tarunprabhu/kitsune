@@ -7,19 +7,19 @@
 ! updated to include those as well.
 !
 ! RUN: %kitfc -O0 -c -emit-llvm -o /dev/null %s \
-! RUN:     -Xflang -fdebug-pass-manager 2>&1 \
+! RUN:     -Xflang -fdebug-pass-manager -mllvm -debug-pass=Structure 2>&1 \
 ! RUN:     | FileCheck %s
 !
 ! RUN: %kitfc -O1 -c -emit-llvm -o /dev/null %s \
-! RUN:     -Xflang -fdebug-pass-manager 2>&1 \
+! RUN:     -Xflang -fdebug-pass-manager -mllvm -debug-pass=Structure 2>&1 \
 ! RUN:     | FileCheck %s
 !
 ! RUN: %kitfc -O2 -c -emit-llvm -o /dev/null %s \
-! RUN:     -Xflang -fdebug-pass-manager 2>&1 \
+! RUN:     -Xflang -fdebug-pass-manager -mllvm -debug-pass=Structure 2>&1 \
 ! RUN:     | FileCheck %s
 !
 ! RUN: %kitfc -O3 -c -emit-llvm -o /dev/null %s \
-! RUN:     -Xflang -fdebug-pass-manager 2>&1 \
+! RUN:     -Xflang -fdebug-pass-manager -mllvm -debug-pass=Structure 2>&1 \
 ! RUN:     | FileCheck %s
 !
 ! CHECK-NOT:   Running pass:       EarlyVerificationPass
@@ -51,3 +51,6 @@
 ! CHECK-NOT:   Running pass:       EmbOptimizePass
 ! CHECK-NOT:   Running pass:       RecomputeKernelPropertiesPass
 ! CHECK-NOT:   Running pass:       GenerateCtorsPass
+! CHECK-NOT:                       Lower Kitsune intrinsics
+! CHECK-NOT:                       Strip Kitsune address spaces
+! CHECK-NOT:                       Generate Kitsune fat binaries

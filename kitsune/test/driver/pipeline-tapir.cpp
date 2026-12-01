@@ -2,7 +2,7 @@
 // nor Kitsune, passes are run.
 //
 // RUN: %kitxx --tapir=nolo -O0 -c -emit-llvm -o /dev/null %s \
-// RUN:     -Xclang -fdebug-pass-manager 2>&1 \
+// RUN:     -Xclang -fdebug-pass-manager -mllvm -debug-pass=Structure 2>&1 \
 // RUN:     | FileCheck %s -check-prefix O0
 //
 // O0-NOT:     Running pass:       SerializePass
@@ -30,28 +30,31 @@
 // O0-NOT:     Running pass:       EmbOptimizePass
 // O0-NOT:     Running pass:       RecomputeKernelPropertiesPass
 // O0-NOT:     Running pass:       GenerateCtorsPass
+// O0-NOT:                         Lower Kitsune intrinsics
+// O0-NOT:                         Strip Kitsune address spaces
+// O0-NOT:                         Generate Kitsune fat binaries
 //
 // -----------------------------------------------------------------------------
 // If the --tapir argument is provided, all Tapir and Kitsune passes should run.
 //
-// RUN: %kitxx --tapir=serial -O1 -c -emit-llvm -o /dev/null %s \
-// RUN:     -Xclang -fdebug-pass-manager 2>&1 \
+// RUN: %kitxx --tapir=serial -O1 -c -o /dev/null %s \
+// RUN:     -Xclang -fdebug-pass-manager -mllvm -debug-pass=Structure 2>&1 \
 // RUN:     | FileCheck %s -check-prefix O123
 //
-// RUN: %kitxx --tapir=serial -O2 -c -emit-llvm -o /dev/null %s \
-// RUN:     -Xclang -fdebug-pass-manager 2>&1 \
+// RUN: %kitxx --tapir=serial -O2 -c -o /dev/null %s \
+// RUN:     -Xclang -fdebug-pass-manager -mllvm -debug-pass=Structure 2>&1 \
 // RUN:     | FileCheck %s -check-prefix O123
 //
-// RUN: %kitxx --tapir=serial -O3 -c -emit-llvm -o /dev/null %s \
-// RUN:     -Xclang -fdebug-pass-manager 2>&1 \
+// RUN: %kitxx --tapir=serial -O3 -c -o /dev/null %s \
+// RUN:     -Xclang -fdebug-pass-manager -mllvm -debug-pass=Structure 2>&1 \
 // RUN:     | FileCheck %s -check-prefix O123
 //
-// RUN: not %kitxx --tapir=serial -Os -c -emit-llvm -o /dev/null %s \
-// RUN:     -Xclang -fdebug-pass-manager 2>&1 \
+// RUN: not %kitxx --tapir=serial -Os -c -o /dev/null %s \
+// RUN:     -Xclang -fdebug-pass-manager -mllvm -debug-pass=Structure 2>&1 \
 // RUN:     | FileCheck %s -check-prefix ERROR
 //
-// RUN: not %kitxx --tapir=serial -Oz -c -emit-llvm -o /dev/null %s \
-// RUN:     -Xclang -fdebug-pass-manager 2>&1 \
+// RUN: not %kitxx --tapir=serial -Oz -c -o /dev/null %s \
+// RUN:     -Xclang -fdebug-pass-manager -mllvm -debug-pass=Structure 2>&1 \
 // RUN:     | FileCheck %s -check-prefix ERROR
 //
 // ... pipeline early
@@ -104,8 +107,11 @@
 // O123:       Running pass:       RecomputeKernelPropertiesPass
 // O123:       Running pass:       GenerateCtorsPass
 //
-// O123:       Running pass:       VerifierPass
-// O123:       Running pass:       BitcodeWriterPass
+// ... pipeline codegen
+// O123:                           Lower Kitsune intrinsics
+// O123:                           Dead Global Elimination
+// O123:                           Strip Kitsune address spaces
+// O123:                           Generate Kitsune fat binaries
 //
 // ERROR: unsupported optimization level '-O{{[sz]}}'
 //

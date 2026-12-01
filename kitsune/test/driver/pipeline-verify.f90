@@ -4,8 +4,15 @@
 ! requested:
 !
 ! ------------------------------------------------------------------------------
+! RUN: not %kitfc -O1 --tapir=serial --kit-instr=timer %s -c -o /dev/null \
+! RUN:     -mllvm --kit-verify=never 2>&1 \
+! RUN:     | FileCheck -check-prefixes=ERROR %s
+!
+! ERROR: Cannot find option named 'never'
+!
+! ------------------------------------------------------------------------------
 ! RUN: %kitfc -O1 --tapir=serial --kit-instr=timer %s -c -o /dev/null \
-! RUN:     -Xflang -fdebug-pass-manager 2>&1 \
+! RUN:     -Xflang -fdebug-pass-manager -mllvm -debug-pass=Structure 2>&1 \
 ! RUN:     | FileCheck -check-prefixes=ALL,NOVERIFY %s
 !
 ! ------------------------------------------------------------------------------
@@ -14,67 +21,66 @@
 ! pass.
 !
 ! RUN: %kitfc -O1 --tapir=serial --kit-instr=timer %s -c -o /dev/null \
-! RUN:     -Xflang -fdebug-pass-manager \
+! RUN:     -Xflang -fdebug-pass-manager -mllvm -debug-pass=Structure \
 ! RUN:     -mllvm --kit-verify=passes 2>&1 \
-! RUN:     | FileCheck -check-prefixes=ALL,PASSES,EARLY,PREPARE,PRE-VECTORIZE,PRE-SPAWNING,SPAWNING,POST-SPAWNING,POST-TAPIR %s
+! RUN:     | FileCheck -check-prefixes=ALL,PASSES,EARLY,PREPARE,PRE-VECTORIZE,PRE-SPAWNING,SPAWNING,POST-SPAWNING,POST-TAPIR,CODEGEN %s
 !
 ! RUN: %kitfc -O1 --tapir=serial --kit-instr=timer %s -c -o /dev/null \
-! RUN:     -Xflang -fdebug-pass-manager \
+! RUN:     -Xflang -fdebug-pass-manager -mllvm -debug-pass=Structure \
 ! RUN:     -mllvm --kit-verify=pipelines 2>&1 \
-! RUN:     | FileCheck -check-prefixes=ALL,EARLY,PREPARE,PRE-VECTORIZE,PRE-TAPIR,PRE-SPAWNING,SPAWNING,POST-SPAWNING,POST-TAPIR %s
+! RUN:     | FileCheck -check-prefixes=ALL,EARLY,PREPARE,PRE-VECTORIZE,PRE-TAPIR,PRE-SPAWNING,SPAWNING,POST-SPAWNING,POST-TAPIR,CODEGEN %s
 !
 ! RUN: %kitfc -O1 --tapir=serial --kit-instr=timer %s -c -o /dev/null \
-! RUN:     -Xflang -fdebug-pass-manager \
+! RUN:     -Xflang -fdebug-pass-manager -mllvm -debug-pass=Structure \
 ! RUN:     -mllvm --kit-verify=early 2>&1 \
 ! RUN:     | FileCheck -check-prefixes=ALL,EARLY %s
 !
 ! RUN: %kitfc -O1 --tapir=serial --kit-instr=timer %s -c -o /dev/null \
-! RUN:     -Xflang -fdebug-pass-manager \
+! RUN:     -Xflang -fdebug-pass-manager -mllvm -debug-pass=Structure \
 ! RUN:     -mllvm --kit-verify=prepare 2>&1 \
 ! RUN:     | FileCheck -check-prefixes=ALL,PREPARE %s
 !
 ! RUN: %kitfc -O1 --tapir=serial --kit-instr=timer %s -c -o /dev/null \
-! RUN:     -Xflang -fdebug-pass-manager \
+! RUN:     -Xflang -fdebug-pass-manager -mllvm -debug-pass=Structure \
 ! RUN:     -mllvm --kit-verify=pre-vectorize 2>&1 \
 ! RUN:     | FileCheck -check-prefixes=ALL,PRE-VECTORIZE %s
 !
 ! RUN: %kitfc -O1 --tapir=serial --kit-instr=timer %s -c -o /dev/null \
-! RUN:     -Xflang -fdebug-pass-manager \
+! RUN:     -Xflang -fdebug-pass-manager -mllvm -debug-pass=Structure \
 ! RUN:     -mllvm --kit-verify=pre-tapir 2>&1 \
 ! RUN:     | FileCheck -check-prefixes=ALL,PRE-TAPIR %s
 !
 ! RUN: %kitfc -O1 --tapir=serial --kit-instr=timer %s -c -o /dev/null \
-! RUN:     -Xflang -fdebug-pass-manager \
+! RUN:     -Xflang -fdebug-pass-manager -mllvm -debug-pass=Structure \
 ! RUN:     -mllvm --kit-verify=pre-spawning 2>&1 \
 ! RUN:     | FileCheck -check-prefixes=ALL,PRE-SPAWNING %s
 !
 ! RUN: %kitfc -O1 --tapir=serial --kit-instr=timer %s -c -o /dev/null \
-! RUN:     -Xflang -fdebug-pass-manager \
+! RUN:     -Xflang -fdebug-pass-manager -mllvm -debug-pass=Structure \
 ! RUN:     -mllvm --kit-verify=spawning 2>&1 \
 ! RUN:     | FileCheck -check-prefixes=ALL,SPAWNING %s
 !
 ! RUN: %kitfc -O1 --tapir=serial --kit-instr=timer %s -c -o /dev/null \
-! RUN:     -Xflang -fdebug-pass-manager \
+! RUN:     -Xflang -fdebug-pass-manager -mllvm -debug-pass=Structure \
 ! RUN:     -mllvm --kit-verify=post-spawning 2>&1 \
 ! RUN:     | FileCheck -check-prefixes=ALL,POST-SPAWNING %s
 !
 ! RUN: %kitfc -O1 --tapir=serial --kit-instr=timer %s -c -o /dev/null \
-! RUN:     -Xflang -fdebug-pass-manager \
+! RUN:     -Xflang -fdebug-pass-manager -mllvm -debug-pass=Structure \
 ! RUN:     -mllvm --kit-verify=before-post-tapir 2>&1 \
 ! RUN:     | FileCheck -check-prefixes=ALL,BEFORE-POST-TAPIR %s
 !
 ! RUN: %kitfc -O1 --tapir=serial --kit-instr=timer %s -c -o /dev/null \
-! RUN:     -Xflang -fdebug-pass-manager \
+! RUN:     -Xflang -fdebug-pass-manager -mllvm -debug-pass=Structure \
 ! RUN:     -mllvm --kit-verify=post-tapir 2>&1 \
 ! RUN:     | FileCheck -check-prefixes=ALL,POST-TAPIR %s
 !
-! ------------------------------------------------------------------------------
-! RUN: not %kitfc -O1 --tapir=serial --kit-instr=timer %s -c -o /dev/null \
-! RUN:     -Xflang -fdebug-pass-manager -mllvm --kit-verify=never 2>&1 \
-! RUN:     | FileCheck -check-prefixes=ERROR %s
+! RUN: %kitfc -O1 --tapir=serial --kit-instr=timer %s -c -o /dev/null \
+! RUN:     -Xflang -fdebug-pass-manager -mllvm -debug-pass=Structure \
+! RUN:     -mllvm --kit-verify=codegen 2>&1 \
+! RUN:     | FileCheck -check-prefixes=ALL,CODEGEN %s
 !
 ! ------------------------------------------------------------------------------
-
 ! ... pipeline early
 ! ALL:                 Running pass:       EarlyVerificationPass
 ! ALL:                 Running pass:       AnnotateEarlyPass
@@ -178,8 +184,24 @@
 ! ALL:                 Running pass:       GenerateCtorsPass
 ! NOVERIFY-NOT:        Running pass:       VerifierPass
 ! POST-TAPIR:          Running pass:       VerifierPass
-
-! ERROR: Cannot find option named 'never'
+!
+! ... pipeline codegen
+! ALL:                                     Lower Kitsune intrinsics
+! NOVERIFY-NOT:                            Module Verifier
+! PASSES-NEXT:                             Module Verifier
+! ALL-NEXT:                                Dead Global Elimination
+! ALL-NEXT:                                Strip Kitsune address spaces
+! NOVERIFY-NOT:                            Module Verifier
+! PASSES-NEXT:                             FunctionPass Manager
+! PASSES-NEXT:                             Module Verifier
+! ALL-NEXT:                                Generate Kitsune fat binaries
+! NOVERIFY-NOT:                            Module Verifier
+! CODEGEN-NEXT:                            FunctionPass Manager
+! CODEGEN-NEXT:                            Module Verifier
+!
+! ALL:                                     Module Verifier
+!
+! ------------------------------------------------------------------------------
 
 ! XFAIL: *
 ! NOTE: This test will only work if there is a tapir loop in the body of

@@ -8,7 +8,7 @@
 ! nor Kitsune, passes are run.
 !
 ! RUN: %kitfc --tapir=nolo -O0 -c -emit-llvm -o /dev/null %s \
-! RUN:     -Xflang -fdebug-pass-manager 2>&1 \
+! RUN:     -Xflang -fdebug-pass-manager -mllvm -debug-pass=Structure 2>&1 \
 ! RUN:     | FileCheck %s -check-prefix O0
 !
 ! O0-NOT:      Running pass:       SerializePass
@@ -36,20 +36,23 @@
 ! O0-NOT:      Running pass:       EmbOptimizePass
 ! O0-NOT:      Running pass:       RecomputeKernelPropertiesPass
 ! O0-NOT:      Running pass:       GenerateCtorsPass
+! O0-NOT:                          Lower Kitsune intrinsics
+! O0-NOT:                          Strip Kitsune address spaces
+! O0-NOT:                          Generate Kitsune fat binaries
 !
 ! -----------------------------------------------------------------------------
 ! If the --tapir argument is provided, all Tapir and Kitsune passes should run.
 !
-! RUN: %kitfc --tapir=serial -O1 -c -emit-llvm -o /dev/null %s \
-! RUN:     -Xflang -fdebug-pass-manager 2>&1 \
+! RUN: %kitfc --tapir=serial -O1 -c -o /dev/null %s \
+! RUN:     -Xflang -fdebug-pass-manager -mllvm -debug-pass=Structure 2>&1 \
 ! RUN:     | FileCheck %s -check-prefix O123
 !
-! RUN: %kitfc --tapir=serial -O2 -c -emit-llvm -o /dev/null %s \
-! RUN:     -Xflang -fdebug-pass-manager 2>&1 \
+! RUN: %kitfc --tapir=serial -O2 -c -o /dev/null %s \
+! RUN:     -Xflang -fdebug-pass-manager -mllvm -debug-pass=Structure 2>&1 \
 ! RUN:     | FileCheck %s -check-prefix O123
 !
-! RUN: %kitfc --tapir=serial -O3 -c -emit-llvm -o /dev/null %s \
-! RUN:     -Xflang -fdebug-pass-manager 2>&1 \
+! RUN: %kitfc --tapir=serial -O3 -c -o /dev/null %s \
+! RUN:     -Xflang -fdebug-pass-manager -mllvm -debug-pass=Structure 2>&1 \
 ! RUN:     | FileCheck %s -check-prefix O123
 !
 ! ... pipeline early
@@ -102,7 +105,11 @@
 ! O123:        Running pass:       RecomputeKernelPropertiesPass
 ! O123:        Running pass:       GenerateCtorsPass
 !
-! O123:        Running pass:       BitcodeWriterPass
+! ... pipeline codegen
+! O123:                            Lower Kitsune intrinsics
+! O123:                            Dead Global Elimination
+! O123:                            Strip Kitsune address spaces
+! O123:                            Generate Kitsune fat binaries
 !
 ! ------------------------------------------------------------------------------
 ! The instrumentation pass will only run if instrumentation is explicitly
