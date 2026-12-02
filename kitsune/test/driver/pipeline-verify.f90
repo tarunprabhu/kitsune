@@ -88,12 +88,14 @@
 ! EARLY:               Running pass:       VerifierPass
 !
 ! ... pipeline prepare
+! ALL:                 Running pass:       InstCombinePass
+! ALL:                 Running pass:       IndVarSimplifyPass
 ! ALL:                 Running pass:       SerializePass
 ! NOVERIFY-NOT:        Running pass:       VerifierPass
 ! PASSES:              Running pass:       VerifierPass
-! ALL:                 Running pass:       InstCombinePass
-! ALL:                 Running pass:       IndVarSimplifyPass
 ! ALL:                 Running pass:       SecondaryIVEliminationPass
+! NOVERIFY-NOT:        Running pass:       VerifierPass
+! PASSES:              Running pass:       VerifierPass
 ! ALL:                 Running pass:       GuardLoopPass
 ! NOVERIFY-NOT:        Running pass:       VerifierPass
 ! PASSES:              Running pass:       VerifierPass

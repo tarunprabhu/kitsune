@@ -35,6 +35,7 @@
 // CHECK-NOT:  Running pass:       InstrumentPass
 // CHECK-NOT:  Running pass:       SecondaryIVEliminationPass
 // CHECK-NOT:  Running pass:       SecondaryIVEliminationPass
+// CHECK-NOT:  Running pass:       SerializePass
 // CHECK-NOT:  Running pass:       PreLowerVerificationPass
 // CHECK-NOT:  Running pass:       AnnotatePreLowerPass
 // CHECK-NOT:  Running pass:       TapirLoopNormalizePass

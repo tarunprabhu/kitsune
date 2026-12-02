@@ -28,7 +28,11 @@
 ; DEFAULT-NOT: Running pass:       PrepareTapirLoopsPass
 ; DEFAULT-NOT: Running pass:       LocalizeReductionsPass
 ; DEFAULT-NOT: Running pass:       LowerIntrinsicsEarlyPass
+; DEFAULT-NOT: Running pass:       SecondaryIVEliminationPass
+; DEFAULT-NOT: Running pass:       SerializePass
+; DEFAULT-NOT: Running pass:       PreLowerVerificationPass
 ; DEFAULT-NOT: Running pass:       AnnotatePreLowerPass
+; DEFAULT-NOT: Running pass:       TapirLoopNormalizePass
 ; DEFAULT-NOT: Running pass:       LoopSpawningPass
 ; DEFAULT-NOT: Running pass:       HoistAllocasPass
 ; DEFAULT-NOT: Running pass:       EmbHoistAllocasPass
@@ -86,9 +90,9 @@
 ; O123:        Running pass:       AnnotateEarlyPass
 ;
 ; ... pipeline prepare
-; O123:        Running pass:       SerializePass
 ; O123:        Running pass:       InstCombinePass
 ; O123:        Running pass:       IndVarSimplifyPass
+; O123:        Running pass:       SerializePass
 ; O123:        Running pass:       SecondaryIVEliminationPass
 ; O123:        Running pass:       GuardLoopPass
 ; O123:        Running pass:       PrepareTapirLoopsPass
@@ -105,6 +109,7 @@
 ;
 ; ... pipeline pre-spawning
 ; O123:        Running pass:       SecondaryIVEliminationPass
+; O123:        Running pass:       SerializePass
 ; O123:        Running pass:       PreLowerVerificationPass
 ; O123:        Running pass:       AnnotatePreLowerPass
 ; O123:        Running pass:       TapirLoopNormalizePass

@@ -2,7 +2,13 @@
 ; target to 'serial' because tapir loops with this tapir target are not treated
 ; any differently from loops with a parallel tapir target (CPU, or GPU-centric).
 ;
-; RUN: opt -passes=kit-serialize -S %s | FileCheck %s
+; RUN: opt -passes='kit-serialize' -S %s | FileCheck %s
+; RUN: opt -passes='kit-serialize<>' -serialize-verbose=0 -S %s \
+; RUN:     | FileCheck %s
+; RUN: opt -passes='kit-serialize<deep>' -serialize-verbose=0 -S %s \
+; RUN:     | FileCheck %s
+; RUN: opt -passes='kit-serialize<no-deep>' -serialize-verbose=0 -S %s \
+; RUN:     | FileCheck %s
 
 ; CHECK-LABEL: @f
 ; CHECK: %[[SR1:.+]] = call token @llvm.syncregion.start

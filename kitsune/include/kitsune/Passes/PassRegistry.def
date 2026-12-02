@@ -81,10 +81,13 @@ FUNCTION_PASS("kit-lower-intrinsics-early",
               LowerIntrinsicsEarlyPass(PTO.TTOpts))
 FUNCTION_PASS("kit-prepare", PrepareTapirLoopsPass())
 FUNCTION_PASS("kit-reduce-localize", LocalizeReductionsPass())
-FUNCTION_PASS("kit-serialize", SerializePass())
 #endif // FUNCTION_PASS
 
 #ifdef FUNCTION_PASS_WITH_PARAMS
+FUNCTION_PASS_WITH_PARAMS(
+    "kit-serialize", "SerializePass",
+    [](SerializeOptions opts) { return SerializePass(opts); },
+    parseSerializeOptions, "deep;no-deep;unresolved-never;unresolved-gpu;unresolved-always")
 #endif // FUNCTION_PASS_WITH_PARAMS
 
 #ifdef LOOPNEST_PASS

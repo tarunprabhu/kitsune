@@ -360,11 +360,9 @@ llvm::populateKitPreparePasses(PassBuilder &pb, OptimizationLevel optLevel,
   FunctionPassManager fpm;
 
   if (optLevel != OptimizationLevel::O0) {
-    addFunctionPass<SerializePass>(fpm);
-
     // These passes are run soon after loop-rotate is run for the first time,
     // at which point, not too many passes will have run. We need the predicate
-    // in the latch compare instruction to be equality so the trip count can be
+    // in the latch compare instruction to be equals so the trip count can be
     // computed. instcombine needs to be run at least once to ensure that this
     // is the case.
     addFunctionPass<InstCombinePass>(fpm);
@@ -373,13 +371,45 @@ llvm::populateKitPreparePasses(PassBuilder &pb, OptimizationLevel optLevel,
     // requires indvars to be run after instcombine.
     addLoopPass<IndVarSimplifyPass>(fpm, /*WidenIndVars=*/true,
                                     /*TapirLoopsOnly=*/true);
+
+    // Here, only deep loop nests will be serialized. We generally want more
+    // optimization passes to have run before we check for other loops that must
+    // e serialized, such as "unresolved" loops. Loops may appear to be
+    // "unresolved" early in the pipeline because LICM has not had a chance to
+    // hoist a trip count calculation. Later in the pipeline, it may be able to
+    // do so, in which case the loop would "resolved".
+    SerializeOptions serializeOpts;
+    serializeOpts.serializeDeepLoops(true);
+    serializeOpts.serializeUnresolvedLoops(SerializeUnresolved::Never);
+    addFunctionPass<SerializePass>(fpm, serializeOpts);
+
+    // We run the secondary induction variable elimination pass because the
+    // GuardLoop pass requires loops to have a single induction variable.
     addLoopPass<SecondaryIVEliminationPass>(fpm);
+
+    // The tapir loops must be guarded before they can be prepared.
     addLoopPassMSSA<GuardLoopPass>(fpm);
     addFunctionPass<PrepareTapirLoopsPass>(fpm);
+
+    // Localize the reductions immediately after the tapir loop has been
+    // prepared so we know the structure will not have been mangled by any
+    // intervening optimization passes.
     addFunctionPass<LocalizeReductionsPass>(fpm);
+
+    // We might as well compute the reduction strategy soon after we have
+    // localized the reduction.
     addFunctionPass<ComputeReductionStrategyPass>(fpm);
+
+    // Reduction localization may have created opportunities for the CFG to be
+    // simplified. Do so before we run the early intrinsic lowering because
+    // that might modify the CFG as well. Might as well make things easier for
+    // that pass.
     addFunctionPass<SimplifyCFGPass>(fpm);
     addFunctionPass<LowerIntrinsicsEarlyPass>(fpm, pto.TTOpts);
+
+    // Intrinsic lowering may have broken the loop simplify structure.
+    // Re-simplify the loops because the instrumentation pass (if enabled)
+    // requires it.
     addFunctionPass<LoopSimplifyPass>(fpm);
 
     if (pto.KitInstrOpts.enabled()) {
@@ -432,13 +462,26 @@ llvm::populateKitPreSpawningPasses(PassBuilder &pb, OptimizationLevel optLevel,
   // At optimization level O0, loop spawning will not be run, so there is no
   // point in running the other Kitsune-specific passes.
   if (optLevel != OptimizationLevel::O0) {
-    addFunctionPass<LoopSimplifyPass>(mpm);
-    addLoopPass<LoopRotatePass>(mpm);
     addLoopPass<SecondaryIVEliminationPass>(mpm);
 
+    // The secondary induction variable elimination pass may have left some
+    // cruft around, so clean it up right away.
     FunctionPassManager fpm;
     populateSimplifyPasses(fpm, pto);
     mpm.addPass(createModuleToFunctionPassAdaptor(std::move(fpm)));
+
+    // At this point, we should not have any deep tapir loop nests. We could
+    // check for them anyway, but it is not clear that there is any point in
+    // doing so. We definitely need to serialize unresolved loops before we
+    // spawn - otherwise we risk generating an invalid module. By default, we
+    // only serialize unresolved loops with the GPU-centric tapir target since
+    // lowering for the GPU requires trip counts to be known for all tapir loops
+    // in a nest. If -kit-serialize-unresolved is given, all unresolved loops
+    // will be serialized, regardless of the tapir target.
+    SerializeOptions serializeOpts;
+    serializeOpts.serializeDeepLoops(false);
+    serializeOpts.serializeUnresolvedLoops(SerializeUnresolved::GPU);
+    addFunctionPass<SerializePass>(mpm, serializeOpts);
 
     addModulePass<PreLowerVerificationPass>(mpm);
     addFunctionPass<AnnotatePreLowerPass>(mpm);

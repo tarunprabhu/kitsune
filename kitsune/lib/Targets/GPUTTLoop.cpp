@@ -410,6 +410,11 @@ void GPUTTLoopBase::setupLoopControlArgs(TapirLoopInfo *tl,
     LoopCtlArgs.push_back(new Argument(ivEnd->getType(), nameEnd));
     lcArgs.push_back(LoopCtlArgs.back());
     lcInputs.push_back(ivEnd);
+
+    assert(isZero(ivBeg) &&
+           "Initial value of the loop induction variable is zero");
+    assert(loops[0]->isLoopInvariant(ivEnd) &&
+           "Trip count is invariant in the root of the nest");
   }
 }
 

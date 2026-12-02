@@ -1,6 +1,11 @@
 ; By default, tapir loops at depth greater than 3 should always be serialized.
+; Serializing such loops can also be enabled explicitly.
 ;
-; RUN: opt -passes=kit-serialize -serialize-verbose=0 -S %s | FileCheck %s
+; RUN: opt -passes='kit-serialize' -serialize-verbose=0 -S %s | FileCheck %s
+; RUN: opt -passes='kit-serialize<>' -serialize-verbose=0 -S %s \
+; RUN:     | FileCheck %s
+; RUN: opt -passes='kit-serialize<deep>' -serialize-verbose=0 -S %s \
+; RUN:     | FileCheck %s
 
 ; CHECK-LABEL: @f
 ; CHECK: %[[SR1:.+]] = call token @llvm.syncregion.start
