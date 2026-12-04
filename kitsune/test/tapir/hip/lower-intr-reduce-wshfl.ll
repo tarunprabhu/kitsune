@@ -30,7 +30,9 @@
 ; CHECK-SAME: [ %[[OFFN:.+]], %[[BODY]] ]
 ; CHECK-NEXT: %[[CURR:.+]] = load i64, ptr %[[RES]]
 ; CHECK-NEXT: %[[NEW:.+]] = call i64 @__kit.hip.warp.shfl.down.sync.i64(i64 %[[CURR]], i32 %[[OFF]])
-; CHECK-NEXT: call void @umax(ptr %[[RES]], i64 %[[NEW]])
+; CHECK-NEXT: %[[CURR2:.+]] = load i64, ptr %[[RES]]
+; CHECK-NEXT: %[[NEW2:.+]] = call i64 @llvm.umax.i64(i64 %[[CURR2]], i64 %[[NEW]])
+; CHECK-NEXT: store i64 %[[NEW2]], ptr %[[RES]]
 ; CHECK-NEXT: %[[OFFN]] = udiv i32 %[[OFF]], 2
 ; CHECK-NEXT: %[[CMP:.+]] = icmp eq i32 %[[OFFN]], 0
 ; CHECK-NEXT: br i1 %[[CMP]], label %[[EXIT:.+]], label %[[BODY]]
@@ -54,10 +56,8 @@
 ; CHECK-NEXT: [[EXIT]]:
 ; CHECK-NEXT: ret void
 
-declare void @umax(ptr, i64)
-
 define void @f(ptr %result, i64 %v) !kit.func !0 {
-  call void(i32, i32, ptr, i64, i32, i32, i64, ptr, ...) @llvm.kit.reduce(i32 4, i32 26, ptr %result, i64 %v, i32 10, i32 8, i64 0, ptr @umax)
+  call void(i32, i32, ptr, i64, i32, i32, i64, ...) @llvm.kit.reduce(i32 4, i32 26, ptr %result, i64 %v, i32 10, i32 8, i64 0)
   ret void
 }
 

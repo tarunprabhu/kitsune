@@ -42,7 +42,6 @@
 ; CHECK-SAME: i32 0
 ; CHECK-SAME: i32 8
 ; CHECK-SAME: i64 0
-; CHECK-SAME: ptr @sum
 ; CHECK-NEXT: br label %[[REATTACH1]]
 ; CHECK-EMPTY:
 ; CHECK-NEXT: [[REATTACH1]]:
@@ -54,7 +53,6 @@
 ; CHECK-SAME: i32 0
 ; CHECK-SAME: i32 8
 ; CHECK-SAME: i64 0
-; CHECK-SAME: ptr @umax
 ; CHECK-NEXT: reattach within %[[SR1]], label %[[LATCH1]]
 ; CHECK-EMPTY:
 ; CHECK-NEXT: [[LATCH1]]:
@@ -86,9 +84,6 @@
 
 ; CHECK-DAG: ![[LOOP1]] = distinct !{![[LOOP1]], ![[REDUCTION]], ![[TARGET]], ![[DEPTH]], ![[L1]], ![[PREPARED]]}
 
-declare void @sum(ptr %res, i64 %v)
-declare void @umax(ptr %res, i64 %v)
-
 define void @f(ptr %sum, ptr %umax, i64 %n1) {
 entry:
   %sr1 = tail call token @llvm.syncregion.start()
@@ -108,11 +103,11 @@ body1:
   br i1 %cmp.odd, label %body1o, label %reattach1
 
 body1o:
-  call void(i32, i32, ptr, i64, i32, i32, i64, ptr, ...) @llvm.kit.reduce(i32 2, i32 5, ptr %sum, i64 %i1, i32 0, i32 8, i64 0, ptr @sum)
+  call void(i32, i32, ptr, i64, i32, i32, i64, ...) @llvm.kit.reduce(i32 2, i32 5, ptr %sum, i64 %i1, i32 0, i32 8, i64 0)
   br label %reattach1
 
 reattach1:
-  call void(i32, i32, ptr, i64, i32, i32, i64, ptr, ...) @llvm.kit.reduce(i32 2, i32 26, ptr %umax, i64 %i1, i32 0, i32 8, i64 0, ptr @umax)
+  call void(i32, i32, ptr, i64, i32, i32, i64, ...) @llvm.kit.reduce(i32 2, i32 26, ptr %umax, i64 %i1, i32 0, i32 8, i64 0)
   reattach within %sr1, label %latch1
 
 latch1:

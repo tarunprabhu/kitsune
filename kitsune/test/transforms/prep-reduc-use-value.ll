@@ -5,8 +5,6 @@
 ;
 ; CHECK: value 'res' must only be used as destination of reduction in loop
 
-declare void @custom(ptr, ptr)
-
 define void @f2(ptr %res, i64 %n) {
 entry:
   %sr = call token @llvm.syncregion.start()
@@ -21,7 +19,7 @@ header:
   detach within %sr, label %body, label %latch
 
 body:
-  call void(i32, i32, ptr, ptr, i32, i32, ptr, ptr, ...) @llvm.kit.reduce(i32 1, i32 5, ptr %res, ptr %res, i32 0, i32 8, ptr null, ptr @custom)
+  call void(i32, i32, ptr, ptr, i32, i32, ptr, ...) @llvm.kit.reduce(i32 1, i32 5, ptr %res, ptr %res, i32 0, i32 8, ptr null)
   reattach within %sr, label %latch
 
 latch:

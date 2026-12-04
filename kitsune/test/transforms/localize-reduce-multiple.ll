@@ -30,7 +30,6 @@
 ; CHECK-SAME: i32 1
 ; CHECK-SAME: i32 8
 ; CHECK-SAME: double 0.000000e+00
-; CHECK-SAME: ptr @fadd
 ; CHECK-NEXT: call {{.+}} @llvm.kit.reduce
 ; CHECK-SAME: i32 1024
 ; CHECK-SAME: i32 5
@@ -39,7 +38,6 @@
 ; CHECK-SAME: i32 1
 ; CHECK-SAME: i32 8
 ; CHECK-SAME: i64 0
-; CHECK-SAME: ptr @iadd
 ; CHECK-NEXT: %[[INC2]] = add i64 %[[I2]], 1
 ; CHECK-NEXT: %[[CMP2:.+]] = icmp eq i64 %[[INC2]], %[[N]]
 ; CHECK-NEXT: br i1 %[[CMP2]], label %[[REATTACH1:.+]], label %[[HEADER2]]
@@ -54,7 +52,6 @@
 ; CHECK-SAME: i32 0
 ; CHECK-SAME: i32 8
 ; CHECK-SAME: double 0.000000e+00
-; CHECK-SAME: ptr @fadd
 ; CHECK-NEXT: %[[VI:.+]] = load i64, ptr %[[LOCALI]]
 ; CHECK-NEXT: call {{.+}} @llvm.kit.reduce
 ; CHECK-SAME: i32 1024
@@ -64,7 +61,7 @@
 ; CHECK-SAME: i32 0
 ; CHECK-SAME: i32 8
 ; CHECK-SAME: i64 0
-; CHECK-SAME: ptr @iadd
+
 define void @f(ptr %fsum, ptr %isum, i64 %n) {
 entry:
   %sr = call token @llvm.syncregion.start()
@@ -80,8 +77,8 @@ body1:
 header2:
   %i2 = phi i64 [ 0, %body1 ], [ %inc2, %header2 ]
   %f2 = uitofp i64 %i2 to double
-  call void(i32, i32, ptr, double, i32, i32, double, ptr, ...) @llvm.kit.reduce(i32 1024, i32 5, ptr %fsum, double %f2, i32 0, i32 8, double 0.0, ptr @fadd)
-  call void(i32, i32, ptr, i64, i32, i32, i64, ptr, ...) @llvm.kit.reduce(i32 1024, i32 5, ptr %isum, i64 %i2, i32 0, i32 8, i64 0, ptr @iadd)
+  call void(i32, i32, ptr, double, i32, i32, double, ...) @llvm.kit.reduce(i32 1024, i32 5, ptr %fsum, double %f2, i32 0, i32 8, double 0.0)
+  call void(i32, i32, ptr, i64, i32, i32, i64, ...) @llvm.kit.reduce(i32 1024, i32 5, ptr %isum, i64 %i2, i32 0, i32 8, i64 0)
   %inc2 = add i64 %i2, 1
   %cmp2 = icmp eq i64 %inc2, %n
   br i1 %cmp2, label %reattach1, label %header2, !llvm.loop !6
@@ -100,9 +97,6 @@ sync1:
 exit:
   ret void
 }
-
-declare void @fadd(ptr, double)
-declare void @iadd(ptr, i64)
 
 !0 = !{!"tapir.loop.target", i32 512}
 !1 = !{!"tapir.loop.perfect.level", i32 1}

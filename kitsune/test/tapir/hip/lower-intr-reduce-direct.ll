@@ -10,9 +10,7 @@
 ; CHECK-NEXT: atomicrmw umax ptr %result, i64 %v monotonic
 ; CHECK-NEXT: ret void
 
-declare void @min(ptr, i64)
-
 define void @f(ptr %result, i64 %v) {
-  call void(i32, i32, ptr, i64, i32, i32, i64, ptr, ...) @llvm.kit.reduce(i32 4, i32 26, ptr %result, i64 %v, i32 2, i32 8, i64 0, ptr @min)
+  call void(i32, i32, ptr, i64, i32, i32, i64, ...) @llvm.kit.reduce(i32 4, i32 26, ptr %result, i64 %v, i32 2, i32 8, i64 0)
   ret void
 }

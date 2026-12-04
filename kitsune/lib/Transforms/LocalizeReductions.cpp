@@ -167,16 +167,17 @@ void LocalizeReductions::genReduceIntoFinal(Loop &loop,
   Value *dest = redxn.getDest();
   Value *size = redxn.getElemSizeV();
   Value *unit = redxn.getUnit();
-  Value *reducer = redxn.getReducer();
   Value *strategy = redxn.getStrategyV();
   Type *type = redxn.getType();
   AllocaInst *local = locals.at(dest);
 
   LoadInst *value = builder.CreateLoad(type, local);
   SmallVector<Type *, 2> overloadTys = redxn.getOverloadTypes();
-  SmallVector<Value *, 8> args = {tt,       op,   dest, value,
-                                  strategy, size, unit, reducer};
-  args.append(redxn.getExtraArgs());
+  SmallVector<Value *, 8> args = {tt, op, dest, value, strategy, size, unit};
+  if (Value *reducer = redxn.getCustomReducer()) {
+    args.push_back(reducer);
+    args.append(redxn.getCustomReducerArgs());
+  }
   builder.CreateIntrinsic(Intrinsic::kit_reduce, overloadTys, args);
 }
 

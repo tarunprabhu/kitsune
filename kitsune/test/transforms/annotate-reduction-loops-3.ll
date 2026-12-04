@@ -40,7 +40,7 @@ header3:
   detach within %sr3, label %body3, label %latch3
 
 body3:
-  call void (i32, i32, ptr, i64, i32, i32, i64, ptr, ...) @llvm.kit.reduce(i32 1, i32 1, ptr %result, i64 %i3, i32 0, i32 8, i64 0, ptr null)
+  call void (i32, i32, ptr, i64, i32, i32, i64, ...) @llvm.kit.reduce(i32 1, i32 1, ptr %result, i64 %i3, i32 0, i32 8, i64 0, ptr null)
   br label %reattach3
 
 reattach3:
@@ -122,7 +122,7 @@ body3:
 
 header0:
   %i0 = phi i64 [ 0, %body3 ], [ %inc0, %header0 ]
-  call void (i32, i32, ptr, i64, i32, i32, i64, ptr, ...) @llvm.kit.reduce(i32 1, i32 1, ptr %result, i64 %i0, i32 0, i32 8, i64 0, ptr null)
+  call void (i32, i32, ptr, i64, i32, i32, i64, ...) @llvm.kit.reduce(i32 1, i32 1, ptr %result, i64 %i0, i32 0, i32 8, i64 0, ptr null)
   %inc0 = add i64 %i0, 1
   %cmp0 = icmp eq i64 %inc0, %n
   br i1 %cmp0, label %reattach3, label %header0, !llvm.loop !4
@@ -209,7 +209,7 @@ header3:
   detach within %sr3, label %body3, label %latch3
 
 body3:
-  call void (i32, i32, ptr, i64, i32, i32, i64, ptr, ...) @llvm.kit.reduce(i32 1, i32 1, ptr %result, i64 %i0, i32 0, i32 8, i64 0, ptr null)
+  call void (i32, i32, ptr, i64, i32, i32, i64, ...) @llvm.kit.reduce(i32 1, i32 1, ptr %result, i64 %i0, i32 0, i32 8, i64 0, ptr null)
   br label %reattach3
 
 reattach3:

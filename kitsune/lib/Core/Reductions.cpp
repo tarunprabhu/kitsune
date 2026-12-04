@@ -39,32 +39,11 @@ ReductionInfo::ReductionInfo(CallInst *call) : call(call) {
 SmallVector<Type *, 2> ReductionInfo::getOverloadTypes() const {
   Type *type = getValue()->getType();
   SmallVector<Type *, 1> overloadTypes = {type};
-  for (Value *arg : getExtraArgs())
+  if (Value *reducer = getCustomReducer())
+    overloadTypes.push_back(reducer->getType());
+  for (Value *arg : getCustomReducerArgs())
     overloadTypes.push_back(arg->getType());
   return overloadTypes;
-}
-
-SmallVector<Value *, 0> ReductionInfo::getExtraArgs() const {
-  SmallVector<Value *, 0> extra;
-  for (unsigned i = argNumExtra; i < call->arg_size(); ++i)
-    extra.push_back(call->getArgOperand(i));
-  return extra;
-}
-
-FunctionType *ReductionInfo::getReducerType() const {
-  LLVMContext &ctx = call->getContext();
-  Type *voidTy = Type::getVoidTy(ctx);
-  SmallVector<Type *, 2> params = {getDest()->getType(), getValue()->getType()};
-  for (Value *arg : getExtraArgs())
-    params.push_back(arg->getType());
-  return FunctionType::get(voidTy, params, /*isVarArg=*/false);
-}
-
-SmallVector<Value *, 2> ReductionInfo::getReducerArgs() const {
-  SmallVector<Value *, 2> args = {getDest(), getValue()};
-  for (Value *arg : getExtraArgs())
-    args.push_back(arg);
-  return args;
 }
 
 Type *ReductionInfo::getResultBufferType() const {
@@ -76,6 +55,28 @@ Type *ReductionInfo::getResultBufferType() const {
   Type *i8 = Type::getInt8Ty(ctx);
   return ArrayType::get(i8, elemSize);
 };
+
+Value *ReductionInfo::getCustomReducer() const {
+  if (reduceOp == ReduceOp::Custom)
+    return call->getArgOperand(argNumReducer);
+  return nullptr;
+}
+
+FunctionType *ReductionInfo::getCustomReducerType() const {
+  LLVMContext &ctx = call->getContext();
+  Type *voidTy = Type::getVoidTy(ctx);
+  SmallVector<Type *, 2> params = {getDest()->getType(), getValue()->getType()};
+  for (Value *arg : getCustomReducerArgs())
+    params.push_back(arg->getType());
+  return FunctionType::get(voidTy, params, /*isVarArg=*/false);
+}
+
+SmallVector<Value *, 0> ReductionInfo::getCustomReducerArgs() const {
+  SmallVector<Value *, 0> extra;
+  for (unsigned i = argNumExtra; i < call->arg_size(); ++i)
+    extra.push_back(call->getArgOperand(i));
+  return extra;
+}
 
 std::optional<DiagID> ReductionInfo::checkUsesOfDest(LoopInfo &li) const {
   Value *dest = getDest();
@@ -99,10 +100,10 @@ std::optional<DiagID> ReductionInfo::checkUsesOfDest(LoopInfo &li) const {
     // At this point, the instruction is a reduce intrinsic.
     const ReductionInfo redxn(call);
     if (redxn.getValue() == dest || redxn.getUnit() == dest ||
-        redxn.getReducer() == dest)
+        redxn.getCustomReducer() == dest)
       return DiagID::ErrReduceDestUsedInLoop;
 
-    SmallVector<Value *, 0> extraArgs = redxn.getExtraArgs();
+    SmallVector<Value *, 0> extraArgs = redxn.getCustomReducerArgs();
     for (Value *arg : extraArgs)
       if (arg == dest)
         return DiagID::ErrReduceDestUsedInLoop;
@@ -384,72 +385,6 @@ static std::string getReducerName(ReduceOp op, Type *ty) {
   os.flush();
 
   return buf;
-}
-
-static Value *emitRHS(ReduceOp op, Value *curr, Value *v,
-                      IRBuilder<> &builder) {
-  auto createIntr = [&](Intrinsic::ID id, bool nsz = false) -> Instruction * {
-    Type *ty = v->getType();
-    auto *inst =
-        cast<Instruction>(builder.CreateIntrinsic(id, {ty}, {curr, v}));
-    if (nsz)
-      inst->setHasNoSignedZeros(nsz);
-    return inst;
-  };
-
-  switch (op) {
-  case ReduceOp::And: return builder.CreateAnd(curr, v);
-  case ReduceOp::Or: return builder.CreateOr(curr, v);
-  case ReduceOp::Xor: return builder.CreateXor(curr, v);
-  case ReduceOp::Add: return builder.CreateAdd(curr, v);
-  case ReduceOp::FAdd: return builder.CreateFAdd(curr, v);
-  case ReduceOp::Mul: return builder.CreateMul(curr, v);
-  case ReduceOp::FMul: return builder.CreateFMul(curr, v);
-  case ReduceOp::FMax: return createIntr(Intrinsic::maxnum, /*nsz=*/true);
-  case ReduceOp::FMaximum: return createIntr(Intrinsic::maximum);
-  case ReduceOp::FMaximumNum: return createIntr(Intrinsic::maximumnum);
-  case ReduceOp::SMax: return createIntr(Intrinsic::smax);
-  case ReduceOp::UMax: return createIntr(Intrinsic::umax);
-  case ReduceOp::FMin: return createIntr(Intrinsic::minnum, /*nsz=*/true);
-  case ReduceOp::FMinimum: return createIntr(Intrinsic::minimum);
-  case ReduceOp::FMinimumNum: return createIntr(Intrinsic::minimumnum);
-  case ReduceOp::SMin: return createIntr(Intrinsic::smin);
-  case ReduceOp::UMin: return createIntr(Intrinsic::umin);
-  case ReduceOp::Custom:
-    llvm_unreachable("emitRHS: ReduceOp::Custom not expected");
-  }
-  llvm_unreachable("emitRHS: ReduceOp not handled");
-}
-
-Function *llvm::genReducer(ReduceOp op, Type *ty, Module &m) {
-  std::string fname = getReducerName(op, ty);
-  if (Function *f = m.getFunction(fname))
-    return f;
-
-  LLVMContext &ctx = m.getContext();
-  Type *voidTy = Type::getVoidTy(ctx);
-  Type *ptr = PointerType::getUnqual(ctx);
-
-  Function *f = getOrInsertFunction(m, fname, voidTy, ptr, ty);
-  Argument *res = f->getArg(0);
-  Argument *v = f->getArg(1);
-
-  BasicBlock *bb = BasicBlock::Create(ctx, "", f);
-  IRBuilder<> builder(bb);
-
-  Value *curr = builder.CreateLoad(ty, res);
-  Value *nw = emitRHS(op, curr, v, builder);
-  builder.CreateStore(nw, res);
-  builder.CreateRetVoid();
-
-  res->setName("res");
-  v->setName("v");
-
-  // This function may be regenerated in multiple translation units and linked
-  // together. linkonce_odr allows inlining, whereas linkonce does not.
-  f->setLinkage(GlobalValue::LinkOnceODRLinkage);
-
-  return f;
 }
 
 Reductions llvm::getReductions(Loop &loop) {

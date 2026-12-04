@@ -14,12 +14,9 @@
 ; CHECK-SAME: i32 0
 ; CHECK-SAME: i32 8
 ; CHECK-SAME: i64 0
-; CHECK-SAME: ptr @add
 ; CHECK-NEXT: ret void
 
 define void @f(ptr %result, i64 %i) {
-  call void(i32, i32, ptr, i64, i32, i32, i64, ptr, ...) @llvm.kit.reduce(i32 1024, i32 5, ptr %result, i64 %i, i32 0, i32 8, i64 0, ptr @add)
+  call void(i32, i32, ptr, i64, i32, i32, i64, ...) @llvm.kit.reduce(i32 1024, i32 5, ptr %result, i64 %i, i32 0, i32 8, i64 0)
   ret void
 }
-
-declare void @add(ptr, i64)

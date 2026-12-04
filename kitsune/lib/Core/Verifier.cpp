@@ -119,8 +119,11 @@ KitVerifier &KitVerifier::verifyIntrReduce(const CallBase &call) {
   // This is a best effort attempt at verifying the call. The reducer may have
   // been passed as an argument to the function containing this call, in which
   // case, it cannot be cast to a Function object.
-  Function *reducer =
-      dyn_cast<Function>(call.getArgOperand(ReductionInfo::argNumReducer));
+  if (call.arg_size() <= ReductionInfo::argNumReducer)
+    return *this;
+
+  Function *reducer = dyn_cast_or_null<Function>(
+      call.getArgOperand(ReductionInfo::argNumReducer));
   if (!reducer)
     return *this;
 

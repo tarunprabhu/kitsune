@@ -7,11 +7,9 @@
 ; CHECK: value of final reduction must be loaded from an alloca
 
 define void @f(ptr %res, i64 %v) !kit.func !0 {
-  call void (i32, i32, ptr, i64, i32, i32, i64, ptr, ...) @llvm.kit.reduce(i32 1024, i32 5, ptr %res, i64 %v, i32 10, i32 8, i64 0, ptr @sum)
+  call void (i32, i32, ptr, i64, i32, i32, i64, ...) @llvm.kit.reduce(i32 1024, i32 5, ptr %res, i64 %v, i32 10, i32 8, i64 0)
   ret void
 }
-
-declare void @sum(ptr, i64)
 
 !0 = distinct !{!0, !1}
 !1 = !{!"kit.func.kernel", i32 1}

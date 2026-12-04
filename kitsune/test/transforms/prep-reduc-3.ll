@@ -90,7 +90,6 @@
 ; CHECK-SAME: i32 0
 ; CHECK-SAME: i32 8
 ; CHECK-SAME: i64 1
-; CHECK-SAME: ptr @mul
 ; CHECK-NEXT: br label %[[LATCH3]]
 ; CHECK-EMPTY:
 ; CHECK-NEXT: [[LATCH3]]
@@ -203,7 +202,7 @@ header3:
   detach within %sr3, label %body3, label %latch3
 
 body3:
-  call void (i32, i32, ptr, i64, i32, i32, i64, ptr, ...) @llvm.kit.reduce(i32 1024, i32 7, ptr %result, i64 %i3, i32 0, i32 8, i64 1, ptr @mul)
+  call void (i32, i32, ptr, i64, i32, i32, i64, ...) @llvm.kit.reduce(i32 1024, i32 7, ptr %result, i64 %i3, i32 0, i32 8, i64 1)
   reattach within %sr3, label %latch3
 
 latch3:
@@ -248,8 +247,6 @@ sync1:
 exit:
   ret void
 }
-
-declare void @mul(ptr, i64)
 
 !0 = !{!"tapir.loop.target", i32 1024}
 !1 = !{!"tapir.loop.perfect.depth", i32 3}

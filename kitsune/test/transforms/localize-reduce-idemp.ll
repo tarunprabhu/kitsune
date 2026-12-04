@@ -45,7 +45,7 @@ body1:
 
 header2:
   %i2 = phi i64 [ 0, %body1 ], [ %inc2, %header2 ]
-  call void(i32, i32, ptr, i64, i32, i32, i64, ptr, ...) @llvm.kit.reduce(i32 4, i32 5, ptr %res, i64 %i2, i32 0, i32 8, i64 0, ptr @sum)
+  call void(i32, i32, ptr, i64, i32, i32, i64, ...) @llvm.kit.reduce(i32 4, i32 5, ptr %res, i64 %i2, i32 0, i32 8, i64 0)
   %inc2 = add i64 %i2, 1
   %cmp2 = icmp eq i64 %inc2, %n
   br i1 %cmp2, label %reattach1, label %header2, !llvm.loop !6
@@ -64,8 +64,6 @@ sync1:
 exit:
   ret void
 }
-
-declare void @sum(ptr, i64)
 
 !0 = !{!"tapir.loop.target", i32 4}
 !1 = !{!"tapir.loop.perfect.level", i32 1}

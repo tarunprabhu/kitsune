@@ -22,7 +22,7 @@ header:
 
 body:
   %iptr = inttoptr i64 %i to ptr
-  call void(i32, i32, ptr, ptr, i32, i32, ptr, ptr, ...) @llvm.kit.reduce(i32 1, i32 5, ptr %res, ptr %iptr, i32 0, i32 8, ptr null, ptr @custom, ptr %res)
+  call void(i32, i32, ptr, ptr, i32, i32, ptr, ...) @llvm.kit.reduce(i32 1, i32 0, ptr %res, ptr %iptr, i32 0, i32 8, ptr null, ptr @custom, ptr %res)
   reattach within %sr, label %latch
 
 latch:

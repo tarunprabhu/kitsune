@@ -29,7 +29,9 @@
 ; CHECK-SAME: [ %[[OFFN:.+]], %[[BODY]] ]
 ; CHECK-NEXT: %[[CURR:.+]] = load i32, ptr %[[RES]]
 ; CHECK-NEXT: %[[NEW:.+]] = call i32 @__kit.cuda.warp.shfl.down.sync.i32(i32 %[[CURR]], i32 %[[OFF]])
-; CHECK-NEXT: call void @sum(ptr %[[RES]], i32 %[[NEW]])
+; CHECK-NEXT: %[[CURR2:.+]] = load i32, ptr %[[RES]]
+; CHECK-NEXT: %[[NEW2:.+]] = add i32 %[[CURR2]], %[[NEW]]
+; CHECK-NEXT: store i32 %[[NEW2]], ptr %[[RES]]
 ; CHECK-NEXT: %[[OFFN]] = udiv i32 %[[OFF]], 2
 ; CHECK-NEXT: %[[CMP:.+]] = icmp eq i32 %[[OFFN]], 0
 ; CHECK-NEXT: br i1 %[[CMP]], label %[[EXIT:.+]], label %[[BODY]]
@@ -53,10 +55,8 @@
 ; CHECK-NEXT: [[EXIT]]:
 ; CHECK-NEXT: ret void
 
-declare void @sum(ptr, i32)
-
 define void @f(ptr %result, i32 %v) !kit.func !0 {
-  call void(i32, i32, ptr, i32, i32, i32, i32, ptr, ...) @llvm.kit.reduce(i32 2, i32 5, ptr %result, i32 %v, i32 10, i32 4, i32 0, ptr @sum)
+  call void(i32, i32, ptr, i32, i32, i32, i32, ...) @llvm.kit.reduce(i32 2, i32 5, ptr %result, i32 %v, i32 10, i32 4, i32 0)
   ret void
 }
 

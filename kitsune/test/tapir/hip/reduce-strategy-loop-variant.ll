@@ -53,8 +53,8 @@ header:
 body:
   %zero.or.one = and i64 %i, 1
   %dest = getelementptr i64, ptr %parts, i64 %zero.or.one
-  call void(i32, i32, ptr, i64, i32, i32, i64, ptr, ...) @llvm.kit.reduce(i32 4, i32 5, ptr %dest, i64 %i, i32 0, i32 8, i64 0, ptr @sum)
-  call void(i32, i32, ptr, i64, i32, i32, i64, ptr, ...) @llvm.kit.reduce(i32 4, i32 5, ptr %total, i64 %i, i32 0, i32 8, i64 0, ptr @sum)
+  call void(i32, i32, ptr, i64, i32, i32, i64, ...) @llvm.kit.reduce(i32 4, i32 5, ptr %dest, i64 %i, i32 0, i32 8, i64 0)
+  call void(i32, i32, ptr, i64, i32, i32, i64, ...) @llvm.kit.reduce(i32 4, i32 5, ptr %total, i64 %i, i32 0, i32 8, i64 0)
   br label %reattach
 
 reattach:
@@ -68,8 +68,6 @@ latch:
 exit:
   ret void
 }
-
-declare void @sum(ptr, i64)
 
 !0 = !{!"tapir.loop.target", i32 4}
 !1 = !{!"tapir.loop.perfect.level", i32 1}

@@ -29,6 +29,9 @@ namespace {
 // Base class to lower Kitsune's reduce intrinsic for execution on a GPU.
 class LowerGPUBase {
 protected:
+  LLVMContext &ctx;
+
+protected:
   template <typename... Args>
   Function *addImplFunc(Module &m, StringRef name, Type *ret, Args &&...args) {
     Function *f = getOrInsertFunction(m, name, ret, args...);
@@ -55,6 +58,9 @@ protected:
 protected:
   virtual void lower(const ReductionInfo &redxn) = 0;
 
+protected:
+  LowerGPUBase(LLVMContext &ctx) : ctx(ctx) {}
+
 public:
   bool run(const ReductionInfo &redxn) {
     CallInst *call = redxn.call;
@@ -68,29 +74,99 @@ public:
 
 //===----------------------------- LowerNaive -----------------------------===//
 
-static bool lowerNaive(const ReductionInfo &redxn) {
-  CallInst *call = redxn.call;
-  FunctionType *reducerTy = redxn.getReducerType();
-  Value *reducer = redxn.getReducer();
-  SmallVector<Value *, 2> args = redxn.getReducerArgs();
-  CallInst *newCall = CallInst::Create(reducerTy, reducer, args);
+namespace {
 
-  ReplaceInstWithInst(call, newCall);
+// Lower the reduction to a standard operation (arithmetic, or min-max intrinsic
+// call), or a call to a custom reducer.
+class LowerNaive : public LowerGPUBase {
+protected:
+  IRBuilder<> builder;
 
-  return true;
+protected:
+  Value *emitIntr(Value *curr, Value *v, Intrinsic::ID intr, bool nsz = false);
+  Value *emitRHS(Value *curr, Value *v, ReduceOp op);
+  void lowerCustom(const ReductionInfo &redxn);
+  void lowerBuiltin(const ReductionInfo &redxn);
+  void lower(const ReductionInfo &redxn) override;
+
+public:
+  LowerNaive(LLVMContext &ctx) : LowerGPUBase(ctx), builder(ctx) {}
+};
+
+} // namespace
+
+void LowerNaive::lowerCustom(const ReductionInfo &redxn) {
+  Value *reducer = redxn.getCustomReducer();
+  FunctionType *reducerTy = redxn.getCustomReducerType();
+  SmallVector<Value *, 2> reducerArgs = {redxn.getDest(), redxn.getValue()};
+  reducerArgs.append(redxn.getCustomReducerArgs());
+
+  (void)builder.CreateCall(reducerTy, reducer, reducerArgs);
+}
+
+Value *LowerNaive::emitIntr(Value *l, Value *r, Intrinsic::ID intr, bool nsz) {
+  Type *ty = r->getType();
+  auto *inst = cast<Instruction>(builder.CreateIntrinsic(intr, {ty}, {l, r}));
+  if (nsz)
+    inst->setHasNoSignedZeros(nsz);
+  return inst;
+}
+
+Value *LowerNaive::emitRHS(Value *l, Value *r, ReduceOp op) {
+  switch (op) {
+  case ReduceOp::And: return builder.CreateAnd(l, r);
+  case ReduceOp::Or: return builder.CreateOr(l, r);
+  case ReduceOp::Xor: return builder.CreateXor(l, r);
+  case ReduceOp::Add: return builder.CreateAdd(l, r);
+  case ReduceOp::FAdd: return builder.CreateFAdd(l, r);
+  case ReduceOp::Mul: return builder.CreateMul(l, r);
+  case ReduceOp::FMul: return builder.CreateFMul(l, r);
+  case ReduceOp::FMax: return emitIntr(l, r, Intrinsic::maxnum, /*nsz=*/true);
+  case ReduceOp::FMaximum: return emitIntr(l, r, Intrinsic::maximum);
+  case ReduceOp::FMaximumNum: return emitIntr(l, r, Intrinsic::maximumnum);
+  case ReduceOp::SMax: return emitIntr(l, r, Intrinsic::smax);
+  case ReduceOp::UMax: return emitIntr(l, r, Intrinsic::umax);
+  case ReduceOp::FMin: return emitIntr(l, r, Intrinsic::minnum, /*nsz=*/true);
+  case ReduceOp::FMinimum: return emitIntr(l, r, Intrinsic::minimum);
+  case ReduceOp::FMinimumNum: return emitIntr(l, r, Intrinsic::minimumnum);
+  case ReduceOp::SMin: return emitIntr(l, r, Intrinsic::smin);
+  case ReduceOp::UMin: return emitIntr(l, r, Intrinsic::umin);
+  case ReduceOp::Custom:
+    llvm_unreachable("emitRHS: ReduceOp::Custom not expected");
+  }
+  llvm_unreachable("emitRHS: ReduceOp not handled");
+}
+
+void LowerNaive::lowerBuiltin(const ReductionInfo &redxn) {
+  Value *dest = redxn.getDest();
+  Value *v = redxn.getValue();
+  Type *type = redxn.getType();
+  ReduceOp op = redxn.reduceOp;
+
+  Value *curr = builder.CreateLoad(type, dest);
+  Value *nw = emitRHS(curr, v, op);
+  builder.CreateStore(nw, dest);
+}
+
+void LowerNaive::lower(const ReductionInfo &redxn) {
+  builder.SetInsertPoint(redxn.call);
+  if (redxn.reduceOp == ReduceOp::Custom)
+    lowerCustom(redxn);
+  else
+    lowerBuiltin(redxn);
 }
 
 //===----------------------------- LowerDirect ----------------------------===//
 
 namespace {
 
-// The contributions of each thread in a warp will be reduced to a warp-level
-// contribution using the warp shuffle technique. A single thread in a each
-// warp will write accumulate this contribution directly into the global result
-// using an atomic operation.
+// The reduction intrinsic is replaced with an atomic operation.
 class LowerDirect : public LowerGPUBase {
 protected:
   void lower(const ReductionInfo &redxn) override;
+
+public:
+  LowerDirect(LLVMContext &ctx) : LowerGPUBase(ctx) {}
 };
 
 } // namespace
@@ -130,6 +206,9 @@ protected:
   Function *getOrInsertShuffleImpl(Module &m, unsigned dims,
                                    const ReductionInfo &redxn);
   void lower(const ReductionInfo &redxn) override;
+
+public:
+  LowerWarpShuffle(LLVMContext &ctx) : LowerGPUBase(ctx) {}
 };
 
 } // namespace
@@ -167,7 +246,6 @@ LowerWarpShuffle::getOrInsertFinalReduceImpl(Module &m, unsigned dims,
   Value *op = redxn.getReduceOpV();
   Value *elemSize = redxn.getElemSizeV();
   Value *unit = redxn.getUnit();
-  Value *reducer = redxn.getReducer();
   Type *ty = redxn.getType();
 
   Function *f = addImplFunc(m, implName, voidTy, ptr, ty);
@@ -192,9 +270,11 @@ LowerWarpShuffle::getOrInsertFinalReduceImpl(Module &m, unsigned dims,
   builder.SetInsertPoint(bbReduce);
   Constant *strategy = toConstant(ReductionStrategy::Direct, ctx);
   SmallVector<Type *, 2> overloadTys = redxn.getOverloadTypes();
-  SmallVector<Value *, 8> args = {tt,       op,       dest, val,
-                                  strategy, elemSize, unit, reducer};
-  args.append(redxn.getExtraArgs());
+  SmallVector<Value *, 8> args = {tt, op, dest, val, strategy, elemSize, unit};
+  if (Value *reducer = redxn.getCustomReducer()) {
+    args.push_back(reducer);
+    args.append(redxn.getCustomReducerArgs());
+  }
   builder.CreateIntrinsic(Intrinsic::kit_reduce, overloadTys, args);
   builder.CreateBr(bbExit);
 
@@ -247,7 +327,6 @@ Function *LowerWarpShuffle::getOrInsertShuffleImpl(Module &m, unsigned dims,
   Value *op = redxn.getReduceOpV();
   Value *size = redxn.getElemSizeV();
   Value *unit = redxn.getUnit();
-  Value *reducer = redxn.getReducer();
   Type *ty = redxn.getType();
   Constant *zero = ConstantInt::get(i32, 0, /*isSigned=*/false);
   Constant *two = ConstantInt::get(i32, 2, /*isSigned=*/false);
@@ -279,9 +358,11 @@ Function *LowerWarpShuffle::getOrInsertShuffleImpl(Module &m, unsigned dims,
   Value *naive = toConstant(ReductionStrategy::Naive, ctx);
   Value *res0 = builder.CreateAddrSpaceCast(res, ptr);
   SmallVector<Type *, 2> overloadTys = redxn.getOverloadTypes();
-  SmallVector<Value *, 8> args = {tt,    op,   res0, newVal,
-                                  naive, size, unit, reducer};
-  args.append(redxn.getExtraArgs());
+  SmallVector<Value *, 8> args = {tt, op, res0, newVal, naive, size, unit};
+  if (Value *reducer = redxn.getCustomReducer()) {
+    args.push_back(reducer);
+    args.append(redxn.getCustomReducerArgs());
+  }
   builder.CreateIntrinsic(Intrinsic::kit_reduce, overloadTys, args);
 
   Value *newOff = builder.CreateUDiv(off, two, "offset.next");
@@ -333,6 +414,9 @@ protected:
   void lower(const ReductionInfo &redxn) override {
     llvm_unreachable("NOT YET IMPLEMENTED: ReduceSharedMemory");
   }
+
+public:
+  LowerSharedMemory(LLVMContext &ctx) : LowerGPUBase(ctx) {}
 };
 
 } // namespace
@@ -351,6 +435,9 @@ protected:
   void lower(const ReductionInfo &redxn) override {
     llvm_unreachable("NOT YET IMPLEMENTED: ReduceWarpShuffleWithSharedMemory");
   }
+
+public:
+  LowerWarpShuffleWithSharedMemory(LLVMContext &ctx) : LowerGPUBase(ctx) {}
 };
 
 }; // namespace
@@ -358,7 +445,8 @@ protected:
 //===----------------------------------------------------------------------===//
 
 template <typename C> static bool run(const ReductionInfo &redxn) {
-  return C().run(redxn);
+  LLVMContext &ctx = redxn.call->getContext();
+  return C(ctx).run(redxn);
 }
 
 bool detail::LowerIntrinsicsImpl::lowerReduceIntrinsic(CallInst *call) {
@@ -366,7 +454,7 @@ bool detail::LowerIntrinsicsImpl::lowerReduceIntrinsic(CallInst *call) {
   switch (redxn.strategy) {
   case ReductionStrategy::Auto:
     llvm_unreachable("Unexpected reduction strategy: 'auto'");
-  case ReductionStrategy::Naive: return lowerNaive(redxn);
+  case ReductionStrategy::Naive: return run<LowerNaive>(redxn);
   case ReductionStrategy::Direct: return run<LowerDirect>(redxn);
   case ReductionStrategy::GPUSharedMemory: return run<LowerSharedMemory>(redxn);
   case ReductionStrategy::GPUWarpShuffle: return run<LowerWarpShuffle>(redxn);

@@ -73,6 +73,13 @@ enum class ReduceOp : uint32_t {
   UMin = 27,        ///< Minimum of two unsigned integers
 };
 
+/// Get an AtomicRMWInst::BinOp corresponding to a reduction operator, if one
+/// exists. Otherwise, return std::nullopt.
+std::optional<AtomicRMWInst::BinOp> getAtomicOp(ReduceOp op);
+
+/// Get the unit value with type \p ty for a reduction operator \p op.
+Constant *getUnitValue(ReduceOp op, Type *ty, bool isSigned = false);
+
 /// Information about a reduction obtained by parsing a call to Kitsune's reduce
 /// intrinsic. This is tightly coupled with the call itself. If the call object
 /// is erased, this object will no longer be valid.
@@ -119,9 +126,6 @@ public:
   /// Get the unit value for this reduction.
   Value *getUnit() const { return call->getArgOperand(argNumUnit); }
 
-  /// Get the reducer for this reduction.
-  Value *getReducer() const { return call->getArgOperand(argNumReducer); }
-
   /// Get the type of the value being reduced. This simply returns the type of
   /// the value being reduced. If we ever support pointer operands here, the
   /// result of this function will not be correct since we will almost
@@ -138,15 +142,18 @@ public:
   /// creating an equivalent call to this intrinsic.
   SmallVector<Type *, 2> getOverloadTypes() const;
 
-  /// Get the extra arguments that are to be passed to the reducer function.
-  SmallVector<Value *, 0> getExtraArgs() const;
+  /// Get the custom reducer for this reduction. This must only be called if the
+  /// reduction is known to be a custom reduction.
+  Value *getCustomReducer() const;
 
   /// Get the type of the reducer function. This is inferred from the types of
   /// the value and any extra arguments that might be provided.
-  FunctionType *getReducerType() const;
+  FunctionType *getCustomReducerType() const;
 
-  /// Get all arguments that will be passed to a call to the reducer.
-  SmallVector<Value *, 2> getReducerArgs() const;
+  /// Custom reducers will always be passed at least the destination and the
+  /// value to be reduced. But the reducer may require additional arguments.
+  /// This will return only those additional arguments.
+  SmallVector<Value *, 0> getCustomReducerArgs() const;
 
   /// Check the uses of the destination of this reduction. The only uses of the
   /// destination in the reduction loop must be destinations of this, or other
@@ -166,17 +173,6 @@ Reductions getReductions(Loop &loop);
 
 /// Collect the reductions in a function.
 Reductions getReductions(Function &f);
-
-/// Get an AtomicRMWInst::BinOp corresponding to a reduction operator, if one
-/// exists. Otherwise, return std::nullopt.
-std::optional<AtomicRMWInst::BinOp> getAtomicOp(ReduceOp op);
-
-/// Get the unit value with type \p ty for a reduction operator \p op.
-Constant *getUnitValue(ReduceOp op, Type *ty, bool isSigned = false);
-
-/// Generate a reducer function in module \p m for the operator \p op. The
-/// values that it reduces are of type \p ty.
-Function *genReducer(ReduceOp op, Type *ty, Module &m);
 
 } // namespace llvm
 

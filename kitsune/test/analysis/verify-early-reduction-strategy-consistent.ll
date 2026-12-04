@@ -16,8 +16,8 @@ header:
   detach within %sr, label %body, label %latch
 
 body:
-  call void(i32, i32, ptr, i64, i32, i32, i64, ptr, ...) @llvm.kit.reduce(i32 1, i32 1, ptr %res, i64 %i, i32 2, i32 8, i64 0, ptr @sum)
-  call void(i32, i32, ptr, i64, i32, i32, i64, ptr, ...) @llvm.kit.reduce(i32 1, i32 1, ptr %res, i64 %i, i32 2, i32 8, i64 0, ptr @sum)
+  call void(i32, i32, ptr, i64, i32, i32, i64, ...) @llvm.kit.reduce(i32 1, i32 1, ptr %res, i64 %i, i32 2, i32 8, i64 0)
+  call void(i32, i32, ptr, i64, i32, i32, i64, ...) @llvm.kit.reduce(i32 1, i32 1, ptr %res, i64 %i, i32 2, i32 8, i64 0)
   reattach within %sr, label %latch
 
 latch:
@@ -28,8 +28,6 @@ latch:
 exit:
   ret void
 }
-
-declare void @sum(ptr, i64)
 
 !0 = !{!"tapir.loop.target", i32 1024}
 !1 = !{!"tapir.loop.reduction"}

@@ -27,7 +27,6 @@
 ; CHECK-SAME: i32 1
 ; CHECK-SAME: i32 8
 ; CHECK-SAME: i64 1
-; CHECK-SAME: ptr @mul
 ; CHECK-NEXT: %[[INC2:.+]] = add i64 %[[I2]], 1
 ; CHECK-NEXT: %[[CMP2:.+]] = icmp eq i64 %[[INC2]], %[[N]]
 ; CHECK-NEXT: br i1 %[[CMP2]], label %[[REATTACH1:.+]], label %[[HEADER2]]
@@ -42,7 +41,6 @@
 ; CHECK-SAME: i32 0
 ; CHECK-SAME: i32 8
 ; CHECK-SAME: i64 1
-; CHECK-SAME: ptr @mul
 ; CHECK-NEXT: reattach within %[[SR1]]
 ; CHECK: br i1
 ; CHECK-SAME: !llvm.loop ![[LOOP1:[0-9]+]]
@@ -64,7 +62,7 @@ body1:
 
 header2:
   %i2 = phi i64 [ 0, %body1 ], [ %inc2, %header2 ]
-  call void(i32, i32, ptr, i64, i32, i32, i64, ptr, ...) @llvm.kit.reduce(i32 4, i32 7, ptr %res, i64 %i2, i32 0, i32 8, i64 1, ptr @mul)
+  call void(i32, i32, ptr, i64, i32, i32, i64, ...) @llvm.kit.reduce(i32 4, i32 7, ptr %res, i64 %i2, i32 0, i32 8, i64 1)
   %inc2 = add i64 %i2, 1
   %cmp2 = icmp eq i64 %inc2, %n
   br i1 %cmp2, label %reattach1, label %header2, !llvm.loop !5
@@ -83,8 +81,6 @@ sync1:
 exit:
   ret void
 }
-
-declare void @mul(ptr, i64)
 
 !0 = !{!"tapir.loop.target", i32 4}
 !1 = !{!"tapir.loop.perfect.level", i32 1}

@@ -7,8 +7,6 @@
 ;
 ; CHECK-NOT: {{^.+$}}
 
-declare void @sum(ptr, i64)
-
 define void @f2(ptr %res, i64 %n) {
 entry:
   %sr = call token @llvm.syncregion.start()
@@ -23,8 +21,8 @@ header:
   detach within %sr, label %body, label %latch
 
 body:
-  call void(i32, i32, ptr, i64, i32, i32, i64, ptr, ...) @llvm.kit.reduce(i32 1, i32 5, ptr %res, i64 %i, i32 0, i32 8, i64 0, ptr @sum)
-  call void(i32, i32, ptr, i64, i32, i32, i64, ptr, ...) @llvm.kit.reduce(i32 1, i32 5, ptr %res, i64 %i, i32 0, i32 8, i64 0, ptr @sum)
+  call void(i32, i32, ptr, i64, i32, i32, i64, ...) @llvm.kit.reduce(i32 1, i32 5, ptr %res, i64 %i, i32 0, i32 8, i64 0)
+  call void(i32, i32, ptr, i64, i32, i32, i64, ...) @llvm.kit.reduce(i32 1, i32 5, ptr %res, i64 %i, i32 0, i32 8, i64 0)
   reattach within %sr, label %latch
 
 latch:
@@ -42,6 +40,8 @@ exit:
   ret void
 }
 
-!0 = !{!"tapir.loop.reduction"}
-!1 = !{!"tapir.loop.target", i32 1}
-!2 = distinct !{!2, !0, !1}
+!0 = !{!0, !1, !2, !3, !4}
+!1 = !{!"tapir.loop.reduction"}
+!2 = !{!"tapir.loop.target", i32 1}
+!3 = !{!"tapir.loop.perfect.depth", i32 1}
+!4 = !{!"tapir.loop.perfect.level", i32 1}

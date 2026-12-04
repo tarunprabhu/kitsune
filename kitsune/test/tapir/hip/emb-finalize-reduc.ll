@@ -61,8 +61,8 @@ body:
 header:
   %i64 = phi i64 [ 0, %body ], [ %inc, %header ]
   %i32 = trunc i64 %i64 to i32
-  call void (i32, i32, ptr, i32, i32, i32, i32, ptr, ...) @llvm.kit.reduce.i32(i32 4, i32 27, ptr %l32, i32 %i32, i32 1, i32 4, i32 -1, ptr @umin)
-  call void (i32, i32, ptr, i64, i32, i32, i64, ptr, ...) @llvm.kit.reduce.i64(i32 4, i32 5, ptr %l64, i64 %i64, i32 1, i32 8, i64 0, ptr @sum)
+  call void (i32, i32, ptr, i32, i32, i32, i32, ...) @llvm.kit.reduce.i32(i32 4, i32 27, ptr %l32, i32 %i32, i32 1, i32 4, i32 -1)
+  call void (i32, i32, ptr, i64, i32, i32, i64, ...) @llvm.kit.reduce.i64(i32 4, i32 5, ptr %l64, i64 %i64, i32 1, i32 8, i64 0)
   %inc = add i64 %i64, 1
   %cmp = icmp eq i64 %inc, %end
   br i1 %cmp, label %final, label %header, !llvm.loop !0
@@ -70,8 +70,8 @@ header:
 final:
   %v32 = load i32, ptr %l32
   %v64 = load i64, ptr %l64
-  call void (i32, i32, ptr, i32, i32, i32, i32, ptr, ...) @llvm.kit.reduce.i32(i32 4, i32 27, ptr %r32, i32 %v32, i32 10, i32 4, i32 -1, ptr @umin)
-  call void (i32, i32, ptr, i64, i32, i32, i64, ptr, ...) @llvm.kit.reduce.i64(i32 4, i32 5, ptr %r64, i64 %v64, i32 10, i32 8, i64 0, ptr @sum)
+  call void (i32, i32, ptr, i32, i32, i32, i32, ...) @llvm.kit.reduce.i32(i32 4, i32 27, ptr %r32, i32 %v32, i32 10, i32 4, i32 -1)
+  call void (i32, i32, ptr, i64, i32, i32, i64, ...) @llvm.kit.reduce.i64(i32 4, i32 5, ptr %r64, i64 %v64, i32 10, i32 8, i64 0)
   br label %exit
 
 exit:
@@ -133,8 +133,8 @@ body:
 header:
   %i64 = phi i64 [ 0, %body ], [ %inc, %header ]
   %i32 = trunc i64 %i64 to i32
-  call void (i32, i32, ptr, i32, i32, i32, i32, ptr, ...) @llvm.kit.reduce.i32(i32 4, i32 27, ptr %l32, i32 %i32, i32 1, i32 4, i32 -1, ptr @umin)
-  call void (i32, i32, ptr, i64, i32, i32, i64, ptr, ...) @llvm.kit.reduce.i64(i32 4, i32 5, ptr %l64, i64 %i64, i32 1, i32 8, i64 0, ptr @sum)
+  call void (i32, i32, ptr, i32, i32, i32, i32, ...) @llvm.kit.reduce.i32(i32 4, i32 27, ptr %l32, i32 %i32, i32 1, i32 4, i32 -1)
+  call void (i32, i32, ptr, i64, i32, i32, i64, ...) @llvm.kit.reduce.i64(i32 4, i32 5, ptr %l64, i64 %i64, i32 1, i32 8, i64 0)
   %inc = add i64 %i64, 1
   %cmp = icmp eq i64 %inc, %end
   br i1 %cmp, label %final, label %header, !llvm.loop !3
@@ -142,8 +142,8 @@ header:
 final:
   %v32 = load i32, ptr %l32
   %v64 = load i64, ptr %l64
-  call void (i32, i32, ptr, i32, i32, i32, i32, ptr, ...) @llvm.kit.reduce.i32(i32 4, i32 27, ptr %r32, i32 %v32, i32 14, i32 4, i32 -1, ptr @umin)
-  call void (i32, i32, ptr, i64, i32, i32, i64, ptr, ...) @llvm.kit.reduce.i64(i32 4, i32 5, ptr %r64, i64 %v64, i32 14, i32 8, i64 0, ptr @sum)
+  call void (i32, i32, ptr, i32, i32, i32, i32, ...) @llvm.kit.reduce.i32(i32 4, i32 27, ptr %r32, i32 %v32, i32 14, i32 4, i32 -1)
+  call void (i32, i32, ptr, i64, i32, i32, i64, ...) @llvm.kit.reduce.i64(i32 4, i32 5, ptr %r64, i64 %v64, i32 14, i32 8, i64 0)
   br label %exit
 
 exit:
@@ -151,8 +151,6 @@ exit:
 }
 
 declare i64 @index()
-declare void @umin(ptr, i32)
-declare void @sum(ptr, i64)
 
 !0 = distinct !{!0, !4}
 !1 = distinct !{!1}

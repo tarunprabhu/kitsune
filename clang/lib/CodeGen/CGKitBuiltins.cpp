@@ -115,12 +115,6 @@ static ReduceOp getReduceOp(Value *v, bool isFloat, bool isUnsigned) {
   }
 }
 
-Value *getReducer(ReduceOp op, llvm::Type *ty, llvm::Module &m) {
-  if (op == ReduceOp::Custom)
-    llvm_unreachable("getReducer: ReduceOp::Custom not yet implemented");
-  return genReducer(op, ty, m);
-}
-
 static RValue emitKitReduceCall(const CallExpr &theCall, CodeGenFunction &cgf,
                                 ReturnValueSlot rv) {
   CodeGenModule &cgm = cgf.CGM;
@@ -134,7 +128,6 @@ static RValue emitKitReduceCall(const CallExpr &theCall, CodeGenFunction &cgf,
 
   LLVMContext &ctx = cgm.getLLVMContext();
   const DataLayout &layout = cgm.getDataLayout();
-  llvm::Module &m = cgm.getModule();
 
   const Expr *destExpr = theCall.getArg(0);
   const Expr *opExpr = theCall.getArg(1);
@@ -155,12 +148,11 @@ static RValue emitKitReduceCall(const CallExpr &theCall, CodeGenFunction &cgf,
   Value *strategy = toConstant(ReductionStrategy::Auto, ctx);
   Value *valueSz = toConstant((uint32_t)layout.getTypeStoreSize(valueTy), ctx);
   Value *unit = getUnitValue(reduceOp, valueTy, !isUnsigned);
-  Value *reducer = getReducer(reduceOp, valueTy, m);
 
   CGBuilderTy &builder = cgf.Builder;
   Value *call = builder.CreateIntrinsic(
       Intrinsic::kit_reduce, {valueTy},
-      {tt, reduceOpV, dest, value, strategy, valueSz, unit, reducer});
+      {tt, reduceOpV, dest, value, strategy, valueSz, unit});
 
   return RValue::get(call);
 }

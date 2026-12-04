@@ -22,21 +22,21 @@
 ; CHECK-NEXT: atomicrmw umin ptr %result, i32 %i monotonic
 ; CHECK-NEXT: ret void
 define void @f(ptr %result, i32 %i, double %d) {
-  call void(i32, i32, ptr, i32, i32, i32, i32, ptr, ...) @llvm.kit.reduce(i32 512, i32 1, ptr %result, i32 %i, i32 2, i32 4, i32 0, ptr @and)
-  call void(i32, i32, ptr, i32, i32, i32, i32, ptr, ...) @llvm.kit.reduce(i32 512, i32 2, ptr %result, i32 %i, i32 2, i32 4, i32 0, ptr @or)
-  call void(i32, i32, ptr, i32, i32, i32, i32, ptr, ...) @llvm.kit.reduce(i32 512, i32 3, ptr %result, i32 %i, i32 2, i32 4, i32 0, ptr @xor)
-  call void(i32, i32, ptr, i32, i32, i32, i32, ptr, ...) @llvm.kit.reduce(i32 512, i32 5, ptr %result, i32 %i, i32 2, i32 4, i32 0, ptr @add)
-  call void(i32, i32, ptr, double, i32, i32, double, ptr, ...) @llvm.kit.reduce(i32 512, i32 6, ptr %result, double %d, i32 2, i32 8, double 0.000000E+00, ptr @fadd)
-  call void(i32, i32, ptr, double, i32, i32, double, ptr, ...) @llvm.kit.reduce(i32 512, i32 16, ptr %result, double %d, i32 2, i32 8, double 0.000000E+00, ptr @fmax)
-  call void(i32, i32, ptr, double, i32, i32, double, ptr, ...) @llvm.kit.reduce(i32 512, i32 17, ptr %result, double %d, i32 2, i32 8, double 0.000000E+00, ptr @fmaximum)
-  call void(i32, i32, ptr, double, i32, i32, double, ptr, ...) @llvm.kit.reduce(i32 512, i32 18, ptr %result, double %d, i32 2, i32 8, double 0.000000E+00, ptr @fmaximumnum)
-  call void(i32, i32, ptr, double, i32, i32, double, ptr, ...) @llvm.kit.reduce(i32 512, i32 20, ptr %result, double %d, i32 2, i32 8, double 0.000000E+00, ptr @fmin)
-  call void(i32, i32, ptr, double, i32, i32, double, ptr, ...) @llvm.kit.reduce(i32 512, i32 21, ptr %result, double %d, i32 2, i32 8, double 0.000000E+00, ptr @fminimum)
-  call void(i32, i32, ptr, double, i32, i32, double, ptr, ...) @llvm.kit.reduce(i32 512, i32 22, ptr %result, double %d, i32 2, i32 8, double 0.000000E+00, ptr @fminimumnum)
-  call void(i32, i32, ptr, i32, i32, i32, i32, ptr, ...) @llvm.kit.reduce(i32 512, i32 24, ptr %result, i32 %i, i32 2, i32 4, i32 0, ptr @smax)
-  call void(i32, i32, ptr, i32, i32, i32, i32, ptr, ...) @llvm.kit.reduce(i32 512, i32 25, ptr %result, i32 %i, i32 2, i32 4, i32 0, ptr @smin)
-  call void(i32, i32, ptr, i32, i32, i32, i32, ptr, ...) @llvm.kit.reduce(i32 512, i32 26, ptr %result, i32 %i, i32 2, i32 4, i32 0, ptr @umax)
-  call void(i32, i32, ptr, i32, i32, i32, i32, ptr, ...) @llvm.kit.reduce(i32 512, i32 27, ptr %result, i32 %i, i32 2, i32 4, i32 0, ptr @umin)
+  call void(i32, i32, ptr, i32, i32, i32, i32, ...) @llvm.kit.reduce(i32 512, i32 1, ptr %result, i32 %i, i32 2, i32 4, i32 0)
+  call void(i32, i32, ptr, i32, i32, i32, i32, ...) @llvm.kit.reduce(i32 512, i32 2, ptr %result, i32 %i, i32 2, i32 4, i32 0)
+  call void(i32, i32, ptr, i32, i32, i32, i32, ...) @llvm.kit.reduce(i32 512, i32 3, ptr %result, i32 %i, i32 2, i32 4, i32 0)
+  call void(i32, i32, ptr, i32, i32, i32, i32, ...) @llvm.kit.reduce(i32 512, i32 5, ptr %result, i32 %i, i32 2, i32 4, i32 0)
+  call void(i32, i32, ptr, double, i32, i32, double, ...) @llvm.kit.reduce(i32 512, i32 6, ptr %result, double %d, i32 2, i32 8, double 0.000000E+00)
+  call void(i32, i32, ptr, double, i32, i32, double, ...) @llvm.kit.reduce(i32 512, i32 16, ptr %result, double %d, i32 2, i32 8, double 0.000000E+00)
+  call void(i32, i32, ptr, double, i32, i32, double, ...) @llvm.kit.reduce(i32 512, i32 17, ptr %result, double %d, i32 2, i32 8, double 0.000000E+00)
+  call void(i32, i32, ptr, double, i32, i32, double, ...) @llvm.kit.reduce(i32 512, i32 18, ptr %result, double %d, i32 2, i32 8, double 0.000000E+00)
+  call void(i32, i32, ptr, double, i32, i32, double, ...) @llvm.kit.reduce(i32 512, i32 20, ptr %result, double %d, i32 2, i32 8, double 0.000000E+00)
+  call void(i32, i32, ptr, double, i32, i32, double, ...) @llvm.kit.reduce(i32 512, i32 21, ptr %result, double %d, i32 2, i32 8, double 0.000000E+00)
+  call void(i32, i32, ptr, double, i32, i32, double, ...) @llvm.kit.reduce(i32 512, i32 22, ptr %result, double %d, i32 2, i32 8, double 0.000000E+00)
+  call void(i32, i32, ptr, i32, i32, i32, i32, ...) @llvm.kit.reduce(i32 512, i32 24, ptr %result, i32 %i, i32 2, i32 4, i32 0)
+  call void(i32, i32, ptr, i32, i32, i32, i32, ...) @llvm.kit.reduce(i32 512, i32 25, ptr %result, i32 %i, i32 2, i32 4, i32 0)
+  call void(i32, i32, ptr, i32, i32, i32, i32, ...) @llvm.kit.reduce(i32 512, i32 26, ptr %result, i32 %i, i32 2, i32 4, i32 0)
+  call void(i32, i32, ptr, i32, i32, i32, i32, ...) @llvm.kit.reduce(i32 512, i32 27, ptr %result, i32 %i, i32 2, i32 4, i32 0)
   ret void
 }
 
@@ -45,23 +45,7 @@ define void @f(ptr %result, i32 %i, double %d) {
 ; CHECK-NEXT: call void {{.+}} @llvm.kit.reduce.i32(i32 4,
 ; CHECK-NEXT: ret void
 define void @g(ptr %result, i32 %i) {
-  call void(i32, i32, ptr, i32, i32, i32, i32, ptr, ...) @llvm.kit.reduce(i32 2, i32 5, ptr %result, i32 %i, i32 2, i32 4, i32 0, ptr @add)
-  call void(i32, i32, ptr, i32, i32, i32, i32, ptr, ...) @llvm.kit.reduce(i32 4, i32 5, ptr %result, i32 %i, i32 2, i32 4, i32 0, ptr @add)
+  call void(i32, i32, ptr, i32, i32, i32, i32, ...) @llvm.kit.reduce(i32 2, i32 5, ptr %result, i32 %i, i32 2, i32 4, i32 0)
+  call void(i32, i32, ptr, i32, i32, i32, i32, ...) @llvm.kit.reduce(i32 4, i32 5, ptr %result, i32 %i, i32 2, i32 4, i32 0)
   ret void
 }
-
-declare void @and(ptr, i32)
-declare void @or(ptr, i32)
-declare void @xor(ptr, i32)
-declare void @add(ptr, i32)
-declare void @fadd(ptr, double)
-declare void @fmax(ptr, double)
-declare void @fmaximum(ptr, double)
-declare void @fmaximumnum(ptr, double)
-declare void @fmin(ptr, double)
-declare void @fminimum(ptr, double)
-declare void @fminimumnum(ptr, double)
-declare void @smax(ptr, i32)
-declare void @smin(ptr, i32)
-declare void @umax(ptr, i32)
-declare void @umin(ptr, i32)

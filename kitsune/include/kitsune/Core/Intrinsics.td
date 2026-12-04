@@ -668,12 +668,10 @@ def int_kit_reduce
                     llvm_i32_ty,     // The reduction algorithm to use
                     llvm_i32_ty,     // Size, in bytes, of the reduced result
                     LLVMMatchType<0>,// The unit value for the reducer
-                    llvm_ptr_ty,     // The reducer function
-                    llvm_vararg_ty], // Additional reducer arguments
+                    llvm_vararg_ty], // Additional arguments
                    [ImmArg<ArgIndex<0>>, ImmArg<ArgIndex<1>>,
                     NonNull<ArgIndex<2>>, ImmArg<ArgIndex<4>>,
-                    ImmArg<ArgIndex<5>>, NonNull<ArgIndex<7>>,
-                    ReadOnly<ArgIndex<7>>]> {
+                    ImmArg<ArgIndex<5>>]> {
   let Doc = KitReduceDoc;
   let LowerMode = LowerCustom;
 }

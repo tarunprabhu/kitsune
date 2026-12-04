@@ -48,7 +48,6 @@
 ; ALL-SAME: i32 0
 ; ALL-SAME: i32 4
 ; ALL-SAME: i32 0
-; ALL-SAME: ptr @sum
 ; ALL-NEXT: reattach within %[[SR1]], label %[[LATCH1]]
 ; ALL-EMPTY:
 ; ALL-NEXT: [[LATCH1]]:
@@ -79,8 +78,6 @@
 
 ; ALL-DAG: ![[LOOP1]] = distinct !{![[LOOP1]], ![[TARGET]], ![[DEPTH]], ![[L1]], ![[REDUCTION]], ![[PREPARED]]}
 
-declare void @sum(ptr, i32)
-
 define void @f1(ptr %result, i64 %n1) {
 entry:
   %sr1 = tail call token @llvm.syncregion.start()
@@ -96,7 +93,7 @@ header1:
 
 body1:
   %trunc = trunc i64 %i1 to i32
-  call void(i32, i32, ptr, i32, i32, i32, i32, ptr, ...) @llvm.kit.reduce(i32 4, i32 5, ptr %result, i32 %trunc, i32 0, i32 4, i32 0, ptr @sum)
+  call void(i32, i32, ptr, i32, i32, i32, i32, ...) @llvm.kit.reduce(i32 4, i32 5, ptr %result, i32 %trunc, i32 0, i32 4, i32 0)
   reattach within %sr1, label %latch1
 
 latch1:

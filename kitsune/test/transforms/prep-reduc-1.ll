@@ -52,7 +52,6 @@
 ; CHECK-SAME: i32 0
 ; CHECK-SAME: i32 8
 ; CHECK-SAME: i64 0
-; CHECK-SAME: ptr @sum
 ; CHECK-NEXT: br label %[[LATCH1:.+]]
 ; CHECK-EMPTY:
 ; CHECK-NEXT: [[LATCH1]]:
@@ -109,7 +108,7 @@ header1:
   detach within %sr1, label %body1, label %latch1
 
 body1:
-  call void (i32, i32, ptr, i64, i32, i32, i64, ptr, ...) @llvm.kit.reduce(i32 1024, i32 5, ptr %result, i64 %i1, i32 0, i32 8, i64 0, ptr @sum)
+  call void (i32, i32, ptr, i64, i32, i32, i64, ...) @llvm.kit.reduce(i32 1024, i32 5, ptr %result, i64 %i1, i32 0, i32 8, i64 0)
   reattach within %sr1, label %latch1
 
 latch1:
@@ -126,8 +125,6 @@ sync1:
 exit:
   ret void
 }
-
-declare void @sum(ptr, i64)
 
 !0 = !{!"tapir.loop.target", i32 1024}
 !1 = !{!"tapir.loop.perfect.depth", i32 1}

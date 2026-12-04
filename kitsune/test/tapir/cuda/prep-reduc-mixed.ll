@@ -34,7 +34,6 @@
 ; CHECK-SAME: i32 0
 ; CHECK-SAME: i32 8
 ; CHECK-SAME: i64 0
-; CHECK-SAME: ptr @and
 ; CHECK-NEXT: call {{.+}} @llvm.kit.reduce
 ; CHECK-SAME: i32 2
 ; CHECK-SAME: i32 5
@@ -43,7 +42,6 @@
 ; CHECK-SAME: i32 0
 ; CHECK-SAME: i32 8
 ; CHECK-SAME: i64 0
-; CHECK-SAME: ptr @sum
 ; CHECK-NEXT: reattach within %[[SR1]], label %[[LATCH1]]
 ; CHECK-EMPTY:
 ; CHECK-NEXT: [[LATCH1]]:
@@ -87,8 +85,8 @@ header1:
 
 body1:
   %r = addrspacecast ptr addrspace(67) %res67 to ptr
-  call void(i32, i32, ptr, i64, i32, i32, i64, ptr, ...) @llvm.kit.reduce(i32 2, i32 1, ptr %res, i64 %i1, i32 0, i32 8, i64 0, ptr @and)
-  call void(i32, i32, ptr, i64, i32, i32, i64, ptr, ...) @llvm.kit.reduce(i32 2, i32 5, ptr %r, i64 %i1, i32 0, i32 8, i64 0, ptr @sum)
+  call void(i32, i32, ptr, i64, i32, i32, i64, ...) @llvm.kit.reduce(i32 2, i32 1, ptr %res, i64 %i1, i32 0, i32 8, i64 0)
+  call void(i32, i32, ptr, i64, i32, i32, i64, ...) @llvm.kit.reduce(i32 2, i32 5, ptr %r, i64 %i1, i32 0, i32 8, i64 0)
   reattach within %sr1, label %latch1
 
 latch1:
@@ -105,9 +103,6 @@ sync1:
 exit:
   ret void
 }
-
-declare void @and(ptr, i64)
-declare void @sum(ptr, i64)
 
 !0 = !{!"tapir.loop.target", i32 2}
 !1 = !{!"tapir.loop.perfect.depth", i32 1}

@@ -21,11 +21,11 @@
 ; ------------------------------------------------------------------------------
 ;
 ; DIRECT: call {{.+}} @llvm.kit.reduce
+; DIRECT-SAME: i32 6
 ; DIRECT-SAME: i32 2
-; DIRECT-SAME: ptr @fadd
 ; DIRECT: call {{.+}} @llvm.kit.reduce
+; DIRECT-SAME: i32 5
 ; DIRECT-SAME: i32 2
-; DIRECT-SAME: ptr @iadd
 
 define void @f(ptr %fsum, ptr %isum, i64 %n) {
 entry:
@@ -38,8 +38,8 @@ header1:
 
 body1:
   %f1 = uitofp i64 %i1 to double
-  call void(i32, i32, ptr, double, i32, i32, double, ptr, ...) @llvm.kit.reduce(i32 512, i32 5, ptr %fsum, double %f1, i32 0, i32 8, double 0.0, ptr @fadd)
-  call void(i32, i32, ptr, i64, i32, i32, i64, ptr, ...) @llvm.kit.reduce(i32 512, i32 5, ptr %isum, i64 %i1, i32 0, i32 8, i64 0, ptr @iadd)
+  call void(i32, i32, ptr, double, i32, i32, double, ...) @llvm.kit.reduce(i32 512, i32 6, ptr %fsum, double %f1, i32 0, i32 8, double 0.0)
+  call void(i32, i32, ptr, i64, i32, i32, i64, ...) @llvm.kit.reduce(i32 512, i32 5, ptr %isum, i64 %i1, i32 0, i32 8, i64 0)
   reattach within %sr, label %latch1
 
 latch1:
@@ -53,9 +53,6 @@ sync1:
 exit:
   ret void
 }
-
-declare void @fadd(ptr, double)
-declare void @iadd(ptr, i64)
 
 !0 = !{!"tapir.loop.target", i32 512}
 !1 = !{!"tapir.loop.perfect.level", i32 1}

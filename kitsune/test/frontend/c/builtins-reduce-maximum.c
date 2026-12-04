@@ -7,16 +7,7 @@
 // CHECK-NEXT: %[[V:.+]] = load float, ptr %[[R]]
 // CHECK-NEXT: call {{.+}} @llvm.kit.reduce{{[^(]+}}
 // CHECK-SAME: (i32 0, i32 17, ptr %[[R]], float %[[V]], i32 0, i32 4,
-// CHECK-SAME: float f0x00800000,
-// CHECK-SAME: ptr @__kitsune_reduce.maximum.f32)
-//
-// CHECK-LABEL: define linkonce_odr void @__kitsune_reduce.maximum.f32
-// CHECK-SAME: ptr %[[PTR:[^,]+]]
-// CHECK-SAME: float {{.*}}%[[V:[^)]+]]
-// CHECK-NEXT: %[[CURR:.+]] = load float, ptr %[[PTR]]
-// CHECK-NEXT: %[[UPD:.+]] = call float @llvm.maximum.f32(float %[[CURR]], float %[[V]])
-// CHECK-NEXT: store float %[[UPD]], ptr %[[PTR]]
-// CHECK-NEXT: ret void
+// CHECK-SAME: float f0x00800000)
 void reduce_f32() {
   float r;
   __kitsune_reduce(&r, KIT_MAXIMUM, r);
@@ -27,30 +18,8 @@ void reduce_f32() {
 // CHECK-NEXT: %[[V:.+]] = load double, ptr %[[R]]
 // CHECK-NEXT: call {{.+}} @llvm.kit.reduce{{[^(]+}}
 // CHECK-SAME: (i32 0, i32 17, ptr %[[R]], double %[[V]], i32 0, i32 8,
-// CHECK-SAME: double f0x0010000000000000,
-// CHECK-SAME: ptr @__kitsune_reduce.maximum.f64)
-//
-// CHECK-LABEL: define linkonce_odr void @__kitsune_reduce.maximum.f64
-// CHECK-SAME: ptr %[[PTR:[^,]+]]
-// CHECK-SAME: double {{.*}}%[[V:[^)]+]]
-// CHECK-NEXT: %[[CURR:.+]] = load double, ptr %[[PTR]]
-// CHECK-NEXT: %[[UPD:.+]] = call double @llvm.maximum.f64(double %[[CURR]], double %[[V]])
-// CHECK-NEXT: store double %[[UPD]], ptr %[[PTR]]
-// CHECK-NEXT: ret void
+// CHECK-SAME: double f0x0010000000000000)
 void reduce_f64() {
   double r;
   __kitsune_reduce(&r, KIT_MAXIMUM, r);
-}
-
-// If reducing with the same type more than once, the reducer should not be
-// regenerated.
-//
-// CHECK-NOT: define linkonce_odr void @__kitsune_reduce.maximum.f32
-// CHECK-NOT: define linkonce_odr void @__kitsune_reduce.maximum.f64
-void reduce_max_2() {
-  float f32;
-  double f64;
-
-  __kitsune_reduce(&f32, KIT_MAXIMUM, f32);
-  __kitsune_reduce(&f64, KIT_MAXIMUM, f64);
 }

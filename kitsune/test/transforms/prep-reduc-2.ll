@@ -71,7 +71,6 @@
 ; CHECK-SAME: i32 0
 ; CHECK-SAME: i32 8
 ; CHECK-SAME: i64 0
-; CHECK-SAME: ptr @umax
 ; CHECK-NEXT: br label %[[LATCH2]]
 ; CHECK-EMPTY:
 ; CHECK-NEXT: [[LATCH2]]:
@@ -156,7 +155,7 @@ header2:
   detach within %sr2, label %body2, label %latch2
 
 body2:
-  call void (i32, i32, ptr, i64, i32, i32, i64, ptr, ...) @llvm.kit.reduce(i32 512, i32 26, ptr %result, i64 %i2, i32 0, i32 8, i64 0, ptr @umax)
+  call void (i32, i32, ptr, i64, i32, i32, i64, ...) @llvm.kit.reduce(i32 512, i32 26, ptr %result, i64 %i2, i32 0, i32 8, i64 0)
   reattach within %sr2, label %latch2
 
 latch2:
@@ -187,8 +186,6 @@ sync1:
 exit:
   ret void
 }
-
-declare void @umax(ptr, i64)
 
 !0 = !{!"tapir.loop.target", i32 512}
 !1 = !{!"tapir.loop.perfect.depth", i32 2}

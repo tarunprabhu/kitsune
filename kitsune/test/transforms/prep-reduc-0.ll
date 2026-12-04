@@ -118,8 +118,6 @@ exit:
   ret void
 }
 
-declare void @sum(ptr, i64)
-
 !0 = !{!"tapir.loop.target", i32 512}
 !1 = !{!"tapir.loop.perfect.depth", i32 1}
 !2 = !{!"tapir.loop.perfect.level", i32 1}

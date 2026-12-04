@@ -14,7 +14,6 @@
 ; CHECK-SAME: i32 1
 ; CHECK-SAME: i32 8
 ; CHECK-SAME: i64 1
-; CHECK-SAME: ptr @mul
 
 define void @f(ptr %res, i64 %n) {
 entry:
@@ -26,7 +25,7 @@ header1:
   detach within %sr, label %body1, label %latch1
 
 body1:
-  call void(i32, i32, ptr, i64, i32, i32, i64, ptr, ...) @llvm.kit.reduce(i32 1, i32 7, ptr %res, i64 %i1, i32 0, i32 8, i64 1, ptr @mul)
+  call void(i32, i32, ptr, i64, i32, i32, i64, ...) @llvm.kit.reduce(i32 1, i32 7, ptr %res, i64 %i1, i32 0, i32 8, i64 1)
   reattach within %sr, label %latch1
 
 latch1:
@@ -40,8 +39,6 @@ sync1:
 exit:
   ret void
 }
-
-declare void @mul(ptr, i64)
 
 !0 = !{!"tapir.loop.target", i32 1}
 !1 = !{!"tapir.loop.perfect.level", i32 1}
