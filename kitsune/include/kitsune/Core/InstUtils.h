@@ -64,6 +64,10 @@ std::string getName(const Instruction &inst);
 /// instance, "BinaryOperator", "ICmpInst", "FCmpInst", "DetachInst" etc.
 StringRef getInstClassName(const Instruction &inst);
 
+/// Get the \p i th argument operand in the call instruction \p call, or nullptr
+/// if such an argument does not exist. \p i is 0-indexed.
+Value *getArgOperandOrNull(const CallBase &call, unsigned i);
+
 /// Get the number of non-variadic arguments in \p call. The callee need not be
 /// a variadic function. \p call must be a direct call.
 unsigned getNumNonVariadicArgs(const CallBase &call);

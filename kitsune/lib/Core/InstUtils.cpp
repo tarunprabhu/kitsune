@@ -105,6 +105,12 @@ StringRef llvm::getInstClassName(const Instruction &inst) {
   llvm_unreachable("getClassName: Instruction opcode not handled");
 }
 
+Value* llvm::getArgOperandOrNull(const CallBase &call, unsigned i) {
+  if (call.arg_size() > i)
+    return call.getArgOperand(i);
+  return nullptr;
+}
+
 unsigned llvm::getNumNonVariadicArgs(const CallBase &call) {
   assert(call.getCalledFunction() && "Call must be a direct call");
 

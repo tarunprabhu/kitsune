@@ -8,6 +8,7 @@
 
 #include "kitsune/Core/InstUtils.h"
 #include "TestUtils.h"
+#include "kitsune/Core/ModuleUtils.h"
 #include "llvm/IR/Constants.h"
 #include "llvm/IR/IRBuilder.h"
 #include "llvm/IR/InstIterator.h"
@@ -150,11 +151,31 @@ TEST(KitInstUtils, getInstClassName) {
   EXPECT_EQ(getInstClassName(*phi), "PHINode");
 }
 
-TEST(KitInstUtils, getNumNonVariadicArgs) {
-  auto addFunc = [](Module &m, StringRef name, FunctionType *ty) -> Function * {
-    return cast<Function>(m.getOrInsertFunction(name, ty).getCallee());
-  };
+TEST(KitInstUtils, getArgOperandOrNull) {
+  LLVMContext ctx;
+  Type *voidTy = Type::getVoidTy(ctx);
+  PointerType *ptr = PointerType::getUnqual(ctx);
+  FunctionType *fty0 = FunctionType::get(voidTy, {}, /*isVarArg=*/false);
+  FunctionType *fty1 = FunctionType::get(voidTy, {ptr}, /*isVarArg=*/false);
 
+  Value *cnull = ConstantPointerNull::get(ptr);
+
+  Module m("", ctx);
+  Function *f0 = getOrInsertFunction(m, "f0", fty0);
+  Function *f1 = getOrInsertFunction(m, "f1", fty1);
+
+  CallInst *c0 = CallInst::Create(fty0, f0, {}, "");
+  CallInst *c1 = CallInst::Create(fty1, f1, {cnull});
+
+  EXPECT_FALSE(getArgOperandOrNull(*c0, 0));
+  EXPECT_FALSE(getArgOperandOrNull(*c1, 1));
+  EXPECT_EQ(getArgOperandOrNull(*c1, 0), cnull);
+
+  c0->deleteValue();
+  c1->deleteValue();
+}
+
+TEST(KitInstUtils, getNumNonVariadicArgs) {
   LLVMContext ctx;
   Type *voidTy = Type::getVoidTy(ctx);
   PointerType *ptr = PointerType::getUnqual(ctx);
@@ -169,10 +190,10 @@ TEST(KitInstUtils, getNumNonVariadicArgs) {
   Value *ci32 = ConstantInt::get(i32, 11);
 
   Module m("", ctx);
-  Function *f0 = addFunc(m, "f0", fty0);
-  Function *f1 = addFunc(m, "f1", fty1);
-  Function *vf0 = addFunc(m, "vf0", vty0);
-  Function *vf1 = addFunc(m, "vf1", vty1);
+  Function *f0 = getOrInsertFunction(m, "f0", fty0);
+  Function *f1 = getOrInsertFunction(m, "f1", fty1);
+  Function *vf0 = getOrInsertFunction(m, "vf0", vty0);
+  Function *vf1 = getOrInsertFunction(m, "vf1", vty1);
 
   CallInst *c0 = CallInst::Create(fty0, f0, {}, "");
   CallInst *c1 = CallInst::Create(fty1, f1, {cnull});
