@@ -305,6 +305,21 @@ def ErrMobileInitExpectExtra
 def ErrMobileInitUnsupportedType
   : Error<"unsupported initializer type '{}' in call '{}'">;
 
+def ErrReduceOpUnknown
+  : Error<"unknown reduction operator '{}'">;
+
+def ErrReduceStrategyUnknown
+  : Error<"unknown reduction strategy '{}'">;
+
+def ErrReduceBuiltinReducer
+  : Error<"non-custom reductions must not provide a reducer">;
+
+def ErrReduceMissingReducer
+  : Error<"missing reducer in custom reduction">;
+
+def ErrReduceElemSizeInvalid
+  : Error<"invalid element size in reduction '{}'">;
+
 def ErrReduceDestLoopVariant
   : Error<"destination of reduction, '{}' is not loop-invariant">;
 

@@ -20,6 +20,7 @@
 #include "ModuleAttrsImpl.h"
 #include "VerifierImpl.h"
 #include "kitsune/Core/Attrs.h"
+#include "kitsune/Core/InstUtils.h"
 #include "kitsune/Core/IntrinsicUtils.h"
 #include "kitsune/Core/LoopUtils.h"
 #include "kitsune/Core/Reductions.h"
@@ -116,14 +117,28 @@ KitVerifier &KitVerifier::verifyIntrMobileInit(const CallBase &call) {
 }
 
 KitVerifier &KitVerifier::verifyIntrReduce(const CallBase &call) {
-  // This is a best effort attempt at verifying the call. The reducer may have
-  // been passed as an argument to the function containing this call, in which
-  // case, it cannot be cast to a Function object.
-  if (call.arg_size() <= ReductionInfo::argNumReducer)
-    return *this;
+  Value *opV = call.getArgOperand(ReductionInfo::argNumOp);
+  Value *strategyV = call.getArgOperand(ReductionInfo::argNumStrategy);
+  Value *size = call.getArgOperand(ReductionInfo::argNumElemSize);
+  Value *reducerV = getArgOperandOrNull(call, ReductionInfo::argNumReducer);
 
-  Function *reducer = dyn_cast_or_null<Function>(
-      call.getArgOperand(ReductionInfo::argNumReducer));
+  auto op = fromValue<ReduceOp>(*opV);
+  check(op.has_value(), DiagID::ErrReduceOpUnknown, *opV);
+
+  auto strategy = fromValue<ReduceStrategy>(*strategyV);
+  check(strategy.has_value(), DiagID::ErrReduceStrategyUnknown, *strategyV);
+
+  check(fromValue<int>(*size) > 0, DiagID::ErrReduceElemSizeInvalid, *size);
+
+  if (op != ReduceOp::Custom)
+    check(!reducerV, DiagID::ErrReduceBuiltinReducer);
+  else
+    check(reducerV, DiagID::ErrReduceMissingReducer);
+
+  // A custom reducer may have been passed as an argument to the function
+  // containing this call. There is no guarantee that it can be cast to a
+  // Function, but that is permitted.
+  Function *reducer = dyn_cast_or_null<Function>(reducerV);
   if (!reducer)
     return *this;
 

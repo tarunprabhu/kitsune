@@ -14,21 +14,17 @@
 #include "kitsune/Core/ConstantUtils.h"
 #include "kitsune/Core/FuncUtils.h"
 #include "kitsune/Core/LoopUtils.h"
+#include "kitsune/Core/ValueUtils.h"
 #include "llvm/ADT/SmallSet.h"
 #include "llvm/ADT/SmallVector.h"
 
 using namespace llvm;
 
-template <typename T>
-static std::optional<T> fromConstantOp(CallInst *call, unsigned argNo) {
-  return fromConstant<T>(*cast<Constant>(call->getArgOperand(argNo)));
-}
-
 ReductionInfo::ReductionInfo(CallInst *call) : call(call) {
-  tt = *fromConstantOp<TTID>(call, argNumTTID);
-  reduceOp = *fromConstantOp<ReduceOp>(call, argNumReduceOp);
-  strategy = *fromConstantOp<ReduceStrategy>(call, argNumStrategy);
-  elemSize = *fromConstantOp<unsigned>(call, argNumElemSize);
+  tt = *fromValue<TTID>(*call->getArgOperand(argNumTTID));
+  reduceOp = *fromValue<ReduceOp>(*call->getArgOperand(argNumOp));
+  strategy = *fromValue<ReduceStrategy>(*call->getArgOperand(argNumStrategy));
+  elemSize = *fromValue<unsigned>(*call->getArgOperand(argNumElemSize));
 }
 
 SmallVector<Type *, 2> ReductionInfo::getOverloadTypes() const {

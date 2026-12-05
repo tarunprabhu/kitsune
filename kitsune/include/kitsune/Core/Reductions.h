@@ -38,7 +38,7 @@ class Type;
 class ReductionInfo {
 public:
   static constexpr unsigned argNumTTID = 0;
-  static constexpr unsigned argNumReduceOp = 1;
+  static constexpr unsigned argNumOp = 1;
   static constexpr unsigned argNumDest = 2;
   static constexpr unsigned argNumValue = 3;
   static constexpr unsigned argNumStrategy = 4;
@@ -61,7 +61,7 @@ public:
   Value *getTTV() const { return call->getArgOperand(argNumTTID); }
 
   /// Get the operand corresponding to the reduce operator in the call.
-  Value *getReduceOpV() const { return call->getArgOperand(argNumReduceOp); }
+  Value *getReduceOpV() const { return call->getArgOperand(argNumOp); }
 
   /// Get the destination of the reduction.
   Value *getDest() const { return call->getArgOperand(argNumDest); }
