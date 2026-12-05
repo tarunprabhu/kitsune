@@ -89,7 +89,8 @@ TEST(KitConstantUtils, fromConstant) {
   Constant *ci64 = ConstantInt::get(i64, 79);
   Constant *cf32 = ConstantFP::get(f32, 3.14F);
   Constant *cf64 = ConstantFP::get(f64, 2.71828);
-  Constant *cstr = ConstantDataArray::getString(ctx, "glasgow");
+  Constant *cstr =
+      ConstantDataArray::getString(ctx, "glasgow", /*AddNull=*/false);
   Constant *one = ConstantInt::get(i32, 1);
 
   EXPECT_FALSE(fromConstant<int32_t>(*ci64));
@@ -110,6 +111,12 @@ TEST(KitConstantUtils, fromConstant) {
   EXPECT_FALSE(fromConstant<TTID>(*ci64));
   EXPECT_FALSE(fromConstant<TTID>(*cf64));
   EXPECT_FALSE(fromConstant<TTID>(*cf32));
+
+  EXPECT_EQ(fromConstant<int32_t>(*ci32), 99);
+  EXPECT_EQ(fromConstant<int64_t>(*ci64), 79);
+  EXPECT_EQ(fromConstant<float>(*cf32), 3.14F);
+  EXPECT_EQ(fromConstant<double>(*cf64), 2.71828);
+  EXPECT_EQ(fromConstant<StringRef>(*cstr), "glasgow");
   EXPECT_EQ(fromConstant<TTID>(*one), TTID::Serial);
 }
 
