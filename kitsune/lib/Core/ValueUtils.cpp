@@ -14,7 +14,6 @@
 #include "kitsune/Core/AddrSpace.h"
 #include "kitsune/Core/ArgUtils.h"
 #include "kitsune/Core/BasicBlockUtils.h"
-#include "kitsune/Core/ConstantUtils.h"
 #include "kitsune/Core/FuncUtils.h"
 #include "kitsune/Core/GVUtils.h"
 #include "kitsune/Core/InstUtils.h"
@@ -200,3 +199,25 @@ bool llvm::isMobileToDefaultCast(const Value &v) {
       return true;
   return false;
 }
+
+template <typename T,
+          std::enable_if_t<
+              std::can_convert_from_llvm_value_v<T> && !std::is_enum_v<T>, int>>
+std::optional<T> llvm::fromValue(const Value &v) {
+  if (const auto *c = dyn_cast<Constant>(&v))
+    return fromConstant<T>(*c);
+  return std::nullopt;
+}
+
+template std::optional<bool> llvm::fromValue(const Value &v);
+template std::optional<int8_t> llvm::fromValue(const Value &v);
+template std::optional<uint8_t> llvm::fromValue(const Value &v);
+template std::optional<int16_t> llvm::fromValue(const Value &v);
+template std::optional<uint16_t> llvm::fromValue(const Value &v);
+template std::optional<int32_t> llvm::fromValue(const Value &v);
+template std::optional<uint32_t> llvm::fromValue(const Value &v);
+template std::optional<int64_t> llvm::fromValue(const Value &v);
+template std::optional<uint64_t> llvm::fromValue(const Value &v);
+template std::optional<float> llvm::fromValue(const Value &v);
+template std::optional<double> llvm::fromValue(const Value &v);
+template std::optional<StringRef> llvm::fromValue(const Value &v);

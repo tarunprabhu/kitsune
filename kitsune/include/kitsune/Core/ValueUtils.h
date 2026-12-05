@@ -13,6 +13,8 @@
 #ifndef KITSUNE_CORE_VALUE_UTILS_H
 #define KITSUNE_CORE_VALUE_UTILS_H
 
+#include "kitsune/Core/ConstantUtils.h"
+#include "kitsune/Support/TypeTraits.h"
 #include "llvm/ADT/StringRef.h"
 
 namespace llvm {
@@ -120,6 +122,23 @@ bool isCanonicalIVIncr(Value &v, PHINode &iv);
 /// Is the value \p an address space cast instruction from Kitsune's mobile
 /// address space to the default address space.
 bool isMobileToDefaultCast(const Value &v);
+
+/// Utilities to convert LLVM Value's to C++ values.
+/// @{
+
+template <typename T, std::enable_if_t<std::can_convert_from_llvm_value_v<T> &&
+                                           !std::is_enum_v<T>,
+                                       int> = 0>
+std::optional<T> fromValue(const Value &v);
+
+template <typename T, std::enable_if_t<std::is_enum_v<T>, int> = 0>
+std::optional<T> fromValue(const Value &v) {
+  if (const auto *c = dyn_cast<Constant>(&v))
+    return fromConstant<T>(*c);
+  return std::nullopt;
+}
+
+/// @}
 
 /// @}
 

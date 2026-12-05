@@ -9,6 +9,7 @@
 #include "kitsune/Core/ValueUtils.h"
 #include "TestUtils.h"
 #include "kitsune/Core/AddrSpace.h"
+#include "kitsune/Core/TTID.h"
 #include "llvm/IR/Constants.h"
 #include "llvm/IR/Instructions.h"
 #include "llvm/IR/LLVMContext.h"
@@ -61,6 +62,59 @@ TEST(KitValueUtils, getName) {
   EXPECT_EQ(names[i++], "<br label %end>"); // Branches have no name
   EXPECT_EQ(names[i++], "end");             // The basic block is named
   EXPECT_EQ(names[i++], "<ret i64 %0>");    // Returns have no name
+}
+
+TEST(KitValueUtils, fromValue) {
+  LLVMContext ctx;
+  Type *i32 = Type::getInt32Ty(ctx);
+  Type *i64 = Type::getInt64Ty(ctx);
+  Type *f32 = Type::getFloatTy(ctx);
+  Type *f64 = Type::getDoubleTy(ctx);
+  PointerType *ptr = PointerType::getUnqual(ctx);
+
+  Value *cnull = ConstantPointerNull::get(ptr);
+  Value *ci32 = ConstantInt::get(i32, 99);
+  Value *ci64 = ConstantInt::get(i64, 79);
+  Value *cf32 = ConstantFP::get(f32, 3.14F);
+  Value *cf64 = ConstantFP::get(f64, 2.71828);
+  Value *cstr =
+      ConstantDataArray::getString(ctx, "sheffield", /*AddNull=*/false);
+  Value *one = ConstantInt::get(i32, 1);
+
+  Argument ai32(i32);
+
+  EXPECT_FALSE(fromValue<int32_t>(*ci64));
+  EXPECT_FALSE(fromValue<int32_t>(*cf32));
+  EXPECT_FALSE(fromValue<int64_t>(*ci32));
+  EXPECT_FALSE(fromValue<int64_t>(*cf64));
+
+  EXPECT_FALSE(fromValue<float>(*cf64));
+  EXPECT_FALSE(fromValue<float>(*ci32));
+  EXPECT_FALSE(fromValue<double>(*cf32));
+  EXPECT_FALSE(fromValue<double>(*ci64));
+
+  EXPECT_FALSE(fromValue<int32_t>(*cstr));
+  EXPECT_FALSE(fromValue<int64_t>(*cnull));
+  EXPECT_FALSE(fromValue<double>(*cnull));
+  EXPECT_FALSE(fromValue<StringRef>(*cnull));
+
+  EXPECT_FALSE(fromValue<TTID>(*ci64));
+  EXPECT_FALSE(fromValue<TTID>(*cf64));
+  EXPECT_FALSE(fromValue<TTID>(*cf32));
+
+  EXPECT_FALSE(fromValue<int32_t>(ai32));
+  EXPECT_FALSE(fromValue<TTID>(ai32));
+  EXPECT_FALSE(fromValue<int64_t>(ai32));
+  EXPECT_FALSE(fromValue<float>(ai32));
+  EXPECT_FALSE(fromValue<double>(ai32));
+  EXPECT_FALSE(fromValue<StringRef>(ai32));
+
+  EXPECT_EQ(fromValue<int32_t>(*ci32), 99);
+  EXPECT_EQ(fromValue<int64_t>(*ci64), 79);
+  EXPECT_EQ(fromValue<float>(*cf32), 3.14F);
+  EXPECT_EQ(fromValue<double>(*cf64), 2.71828);
+  EXPECT_EQ(fromValue<StringRef>(*cstr), "sheffield");
+  EXPECT_EQ(fromValue<TTID>(*one), TTID::Serial);
 }
 
 TEST(KitValueUtils, isFalse) {
