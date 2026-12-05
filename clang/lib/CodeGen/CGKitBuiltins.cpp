@@ -145,7 +145,7 @@ static RValue emitKitReduceCall(const CallExpr &theCall, CodeGenFunction &cgf,
 
   ReduceOp reduceOp = getReduceOp(op, isFloat, isUnsigned);
   Value *reduceOpV = toConstant(reduceOp, ctx);
-  Value *strategy = toConstant(ReductionStrategy::Auto, ctx);
+  Value *strategy = toConstant(ReduceStrategy::Auto, ctx);
   Value *valueSz = toConstant((uint32_t)layout.getTypeStoreSize(valueTy), ctx);
   Value *unit = getUnitValue(reduceOp, valueTy, !isUnsigned);
 

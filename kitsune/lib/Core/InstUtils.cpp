@@ -193,7 +193,7 @@ BasicBlock *llvm::getNonMatchingSuccessor(Instruction &inst, BasicBlock *bb) {
     return inst.getSuccessor(0);
 }
 
-bool llvm::replaceStrategy(Instruction &inst, ReductionStrategy newStrategy) {
+bool llvm::replaceStrategy(Instruction &inst, ReduceStrategy newStrategy) {
   assert(isa<CallInst>(inst) && "Instruction is a call instruction");
   assert(cast<CallInst>(inst).getIntrinsicID() == Intrinsic::kit_reduce &&
          "Instruction is a call to Kitsune's reduce intrinsic");

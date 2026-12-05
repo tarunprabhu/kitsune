@@ -32,7 +32,7 @@ static std::optional<T> fromConstantOp(CallInst *call, unsigned argNo) {
 ReductionInfo::ReductionInfo(CallInst *call) : call(call) {
   tt = *fromConstantOp<TTID>(call, argNumTTID);
   reduceOp = *fromConstantOp<ReduceOp>(call, argNumReduceOp);
-  strategy = *fromConstantOp<ReductionStrategy>(call, argNumStrategy);
+  strategy = *fromConstantOp<ReduceStrategy>(call, argNumStrategy);
   elemSize = *fromConstantOp<unsigned>(call, argNumElemSize);
 }
 

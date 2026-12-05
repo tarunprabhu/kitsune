@@ -3,7 +3,7 @@
 ;
 ; RUN: not opt -passes='kit-verify-early' -S %s 2>&1 | FileCheck %s
 ;
-; CHECK: inconsistent reduction strategies
+; CHECK: inconsistent reduce strategies
 
 define void @fcpu(ptr %res, i64 %n) {
 entry:

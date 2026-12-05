@@ -81,20 +81,20 @@ bool VerifyFunction::verifyReductions(Function &f) {
     // All reductions in a tapir loop nest must have consistent strategies, i.e.
     // all strategies must be identical.
     if (!identicalStrategies(redxns))
-      return emitDiagnostic(*loop, DiagID::ErrInconsistentReductionStrategies);
+      return emitDiagnostic(*loop, DiagID::ErrInconsistentReduceStrategies);
 
     // The reduction strategies are identical. Now check if the strategy is
     // consistent with the tapir target on the loop. Picking any reduction at
     // random is sufficient since we know that all the strategies are identical.
-    ReductionStrategy strategy = redxns[0].strategy;
+    ReduceStrategy strategy = redxns[0].strategy;
     TTID tt = *getTargetAttr(*loop);
     if (isCPUTT(tt)) {
       if (!isCPUStrategy(strategy))
-        return emitDiagnostic(*loop, DiagID::ErrInvalidReductionStrategyForTT,
+        return emitDiagnostic(*loop, DiagID::ErrInvalidReduceStrategyForTT,
                               strategy, tt);
     } else if (isGPUTT(tt)) {
       if (!isGPUStrategy(strategy))
-        return emitDiagnostic(*loop, DiagID::ErrInvalidReductionStrategyForTT,
+        return emitDiagnostic(*loop, DiagID::ErrInvalidReduceStrategyForTT,
                               strategy, tt);
     } else if (tt != TTID::Custom) {
       // We ignore the custom tapir target because it is not clear what we ought

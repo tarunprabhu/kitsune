@@ -109,7 +109,7 @@ BasicBlock *getNonMatchingSuccessor(Instruction &inst, BasicBlock *bb);
 
 /// Replace the strategy in a call to Kitsune's reduce intrinsic. Always return
 /// true.
-bool replaceStrategy(Instruction &inst, ReductionStrategy newStrategy);
+bool replaceStrategy(Instruction &inst, ReduceStrategy newStrategy);
 
 /// @}
 

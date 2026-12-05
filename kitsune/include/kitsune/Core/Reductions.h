@@ -14,7 +14,7 @@
 #define KITSUNE_CORE_REDUCTIONS_H
 
 #include "kitsune/Core/Diagnostics.h"
-#include "kitsune/Core/ReductionStrategy.h"
+#include "kitsune/Core/ReduceStrategy.h"
 #include "kitsune/Core/TTID.h"
 #include "kitsune/Support/FromInt.h"
 #include "kitsune/Support/ToString.h"
@@ -96,11 +96,11 @@ public:
   static constexpr unsigned argNumExtra = 8;
 
 public:
-  CallInst *call = nullptr;   ///< The call to a reduce intrinsic
-  TTID tt;                    ///< The TTID of the tapir reduction loop
-  ReduceOp reduceOp;          ///< The reduction operator
-  ReductionStrategy strategy; ///< The reduction strategy to use
-  unsigned elemSize = 0;      ///< The size (in bytes) of the reduced result
+  CallInst *call = nullptr; ///< The call to a reduce intrinsic
+  TTID tt;                  ///< The TTID of the tapir reduction loop
+  ReduceOp reduceOp;        ///< The reduction operator
+  ReduceStrategy strategy;  ///< The reduction strategy to use
+  unsigned elemSize = 0;    ///< The size (in bytes) of the reduced result
 
 public:
   ReductionInfo(CallInst *call);

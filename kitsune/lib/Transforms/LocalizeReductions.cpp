@@ -142,7 +142,7 @@ void LocalizeReductions::genReduceIntoLocal(Loop &loop,
   // the reduction strategy to naive since this is always a straightforward
   // serial reduction.
   LLVMContext &ctx = getContext(loop);
-  Value *strategy = toConstant(ReductionStrategy::Naive, ctx);
+  Value *strategy = toConstant(ReduceStrategy::Naive, ctx);
   AllocaInst *local = locals.at(redxn.getDest());
 
   redxn.call->setArgOperand(ReductionInfo::argNumDest, local);

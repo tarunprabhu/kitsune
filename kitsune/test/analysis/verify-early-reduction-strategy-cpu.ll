@@ -3,7 +3,7 @@
 ;
 ; RUN: not opt -passes='kit-verify-early' %s 2>&1 | FileCheck %s
 ;
-; CHECK: invalid reduction strategy 'wshfl' for tapir target 'serial'
+; CHECK: invalid reduce strategy 'wshfl' for tapir target 'serial'
 
 define void @fcpu(ptr %res, i64 %n) {
 entry:

@@ -19,10 +19,10 @@
 //       local1 = <unit1>;
 //       local2 = <unit2>;
 //       ...
-//       kit.reduce(&local1, ReductionStrategy::Naive, ...)
-//       kit.reduce(&local2, ReductionStrategy::Naive, ...)
-//       kit.reduce(&res1, ReductionStrategy::GPUWarpShuffle, local1, ...);
-//       kit.reduce(&res2, ReductionStrategy::GPUWarpShuffle, local2, ...);
+//       kit.reduce(&local1, ReduceStrategy::Naive, ...)
+//       kit.reduce(&local2, ReduceStrategy::Naive, ...)
+//       kit.reduce(&res1, ReduceStrategy::GPUWarpShuffle, local1, ...);
+//       kit.reduce(&res2, ReduceStrategy::GPUWarpShuffle, local2, ...);
 //     }
 //
 // Here, local is a variable into which a per-thread local reduction is
@@ -42,13 +42,13 @@
 //     local2 = <unit2>;
 //     if (idx_x < tc_x && ...) {
 //       ...
-//       kit.reduce(&local1, ReductionStrategy::Naive, ...)
-//       kit.reduce(&local2, ReductionStrategy::Naive, ...)
+//       kit.reduce(&local1, ReduceStrategy::Naive, ...)
+//       kit.reduce(&local2, ReduceStrategy::Naive, ...)
 //     }
 //    __syncwarp();
-//    kit.reduce(&res1, ReductionStrategy::GPUWarpShuffle, local1, ...);
+//    kit.reduce(&res1, ReduceStrategy::GPUWarpShuffle, local1, ...);
 //    __syncwarp();
-//    kit.reduce(&res2, ReductionStrategy::GPUWarpShuffle, local2, ...);
+//    kit.reduce(&res2, ReduceStrategy::GPUWarpShuffle, local2, ...);
 //
 // This ensures that every thread in a warp performs a reduction. This
 // transformation is only valid if all of the following are true:
@@ -96,9 +96,9 @@ public:
 
 } // namespace
 
-static bool isWarpShuffle(ReductionStrategy strategy) {
-  return strategy == ReductionStrategy::GPUWarpShuffle ||
-         strategy == ReductionStrategy::GPUWarpShuffleWithSharedMemory;
+static bool isWarpShuffle(ReduceStrategy strategy) {
+  return strategy == ReduceStrategy::GPUWarpShuffle ||
+         strategy == ReduceStrategy::GPUWarpShuffleWithSharedMemory;
 }
 
 Reductions EmbFinalizeReductions::getReductions(Function &f) {

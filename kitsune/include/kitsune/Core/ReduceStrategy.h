@@ -1,4 +1,4 @@
-//===- ReductionStrategy.h - The reduction strategy enum --------*- C++ -*-===//
+//===- ReduceStrategy.h - The ReduceStrategy enum ---------------*- C++ -*-===//
 //
 // Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
 // See https://llvm.org/LICENSE.txt for license information.
@@ -10,8 +10,8 @@
 //
 //===----------------------------------------------------------------------===//
 
-#ifndef KITSUNE_CORE_REDUCTION_STRATEGY_H
-#define KITSUNE_CORE_REDUCTION_STRATEGY_H
+#ifndef KITSUNE_CORE_REDUCE_STRATEGY_H
+#define KITSUNE_CORE_REDUCE_STRATEGY_H
 
 #include "kitsune/Support/FromInt.h"
 #include "kitsune/Support/FromString.h"
@@ -59,7 +59,7 @@ class raw_ostream;
 /// Not all combination of bits is reasonable. It is not clear if this approach
 /// will allow any form of extensibility, but it might. The third LSB is unused
 /// in case we ever develop a different strategy for CPU's.
-enum class ReductionStrategy : uint32_t {
+enum class ReduceStrategy : uint32_t {
   /// Let the compiler pick a suitable strategy. This should only be used by the
   /// frontend when first generating an intrinsic. By the time the intrinsic is
   /// to be lowered, any uses of this should have been replaced with a specific
@@ -109,17 +109,17 @@ enum class ReductionStrategy : uint32_t {
 
 /// Check if the reduction strategy is valid for reductions that are computed on
 /// a CPU.
-bool isCPUStrategy(ReductionStrategy strategy);
+bool isCPUStrategy(ReduceStrategy strategy);
 
 /// Check if the reduction strategy is valid for reductions that are computed on
 /// a GPU.
-bool isGPUStrategy(ReductionStrategy strategy);
+bool isGPUStrategy(ReduceStrategy strategy);
 
-/// Stream a ReductionStrategy using LLVM's streams.
-raw_ostream &operator<<(raw_ostream &os, const ReductionStrategy &v);
+/// Stream a ReduceStrategy using LLVM's streams.
+raw_ostream &operator<<(raw_ostream &os, const ReduceStrategy &v);
 
 /// @}
 
 } // namespace llvm
 
-#endif // KITSUNE_CORE_REDUCTION_STRATEGY_H
+#endif // KITSUNE_CORE_REDUCE_STRATEGY_H

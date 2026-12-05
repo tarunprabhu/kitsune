@@ -268,7 +268,7 @@ LowerWarpShuffle::getOrInsertFinalReduceImpl(Module &m, unsigned dims,
   builder.CreateCondBr(is0, bbReduce, bbExit);
 
   builder.SetInsertPoint(bbReduce);
-  Constant *strategy = toConstant(ReductionStrategy::Direct, ctx);
+  Constant *strategy = toConstant(ReduceStrategy::Direct, ctx);
   SmallVector<Type *, 2> overloadTys = redxn.getOverloadTypes();
   SmallVector<Value *, 8> args = {tt, op, dest, val, strategy, elemSize, unit};
   if (Value *reducer = redxn.getCustomReducer()) {
@@ -355,7 +355,7 @@ Function *LowerWarpShuffle::getOrInsertShuffleImpl(Module &m, unsigned dims,
       builder.CreateIntrinsic(Intrinsic::kit_gpu_warp_shfl_down_sync, {ty, ty},
                               {tt, val, off}, /*FMFSource=*/{}, "v");
 
-  Value *naive = toConstant(ReductionStrategy::Naive, ctx);
+  Value *naive = toConstant(ReduceStrategy::Naive, ctx);
   Value *res0 = builder.CreateAddrSpaceCast(res, ptr);
   SmallVector<Type *, 2> overloadTys = redxn.getOverloadTypes();
   SmallVector<Value *, 8> args = {tt, op, res0, newVal, naive, size, unit};
@@ -452,14 +452,14 @@ template <typename C> static bool run(const ReductionInfo &redxn) {
 bool detail::LowerIntrinsicsImpl::lowerReduceIntrinsic(CallInst *call) {
   ReductionInfo redxn(call);
   switch (redxn.strategy) {
-  case ReductionStrategy::Auto:
+  case ReduceStrategy::Auto:
     llvm_unreachable("Unexpected reduction strategy: 'auto'");
-  case ReductionStrategy::Naive: return run<LowerNaive>(redxn);
-  case ReductionStrategy::Direct: return run<LowerDirect>(redxn);
-  case ReductionStrategy::GPUSharedMemory: return run<LowerSharedMemory>(redxn);
-  case ReductionStrategy::GPUWarpShuffle: return run<LowerWarpShuffle>(redxn);
-  case ReductionStrategy::GPUWarpShuffleWithSharedMemory:
+  case ReduceStrategy::Naive: return run<LowerNaive>(redxn);
+  case ReduceStrategy::Direct: return run<LowerDirect>(redxn);
+  case ReduceStrategy::GPUSharedMemory: return run<LowerSharedMemory>(redxn);
+  case ReduceStrategy::GPUWarpShuffle: return run<LowerWarpShuffle>(redxn);
+  case ReduceStrategy::GPUWarpShuffleWithSharedMemory:
     return run<LowerWarpShuffleWithSharedMemory>(redxn);
   }
-  llvm_unreachable("lowerReduceIntrinsic: ReductionStrategy not handled");
+  llvm_unreachable("lowerReduceIntrinsic: ReduceStrategy not handled");
 }
