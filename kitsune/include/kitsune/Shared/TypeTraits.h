@@ -1,4 +1,4 @@
-//===- traits.h - Type traits -----------------------------------*- C++ -*-===//
+//==- TypeTraits.h - Type traits shared by compiler and runtime --*- C++ -*-==//
 //
 // Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
 // See https://llvm.org/LICENSE.txt for license information.
@@ -6,12 +6,12 @@
 //
 //===----------------------------------------------------------------------===//
 //
-// Type traits
+// Type traits that are shared between the compiler and Kitsune's runtime.
 //
 //===----------------------------------------------------------------------===//
 
-#ifndef KITRT_COMMON_TRAITS_H
-#define KITRT_COMMON_TRAITS_H
+#ifndef KITRT_SHARED_TRAITS_H
+#define KITRT_SHARED_TRAITS_H
 
 #include <type_traits>
 
@@ -68,4 +68,4 @@ static constexpr bool is_interop_v =
 
 } // namespace std
 
-#endif // KITRT_COMMON_TRAITS_H
+#endif // KITRT_SHARED_TRAITS_H
