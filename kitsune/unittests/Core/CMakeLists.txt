@@ -32,6 +32,7 @@ add_kitsune_unittest(KitCore
   ModuleUtilsTest.cpp
   PrintfDebuggingTest.cpp
   ReductionsTest.cpp
+  ReduceOpTest.cpp
   ReduceStrategyTest.cpp
   SCEVUtilsTest.cpp
   SpawnStrategyTest.cpp

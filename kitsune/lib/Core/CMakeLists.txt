@@ -28,6 +28,7 @@ add_llvm_component_library(LLVMKitCore
   OptimizationLevelUtils.cpp
   PrintfDebugging.cpp
   Reductions.cpp
+  ReduceOp.cpp
   ReduceStrategy.cpp
   SCEVUtils.cpp
   SpawnStrategy.cpp
