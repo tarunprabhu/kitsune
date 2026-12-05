@@ -206,4 +206,31 @@ TEST(KitTypeTraits, isSmallVector) {
   EXPECT_FALSE(std::is_small_vector_v<std::vector<int>>);
 }
 
+enum class Enum {
+  Zero,
+  One,
+};
+
+TEST(KitTypeTraits, canConvertFromLLVMValue) {
+  EXPECT_TRUE(std::can_convert_from_llvm_value_v<int8_t>);
+  EXPECT_TRUE(std::can_convert_from_llvm_value_v<uint8_t>);
+  EXPECT_TRUE(std::can_convert_from_llvm_value_v<int16_t>);
+  EXPECT_TRUE(std::can_convert_from_llvm_value_v<uint16_t>);
+  EXPECT_TRUE(std::can_convert_from_llvm_value_v<int32_t>);
+  EXPECT_TRUE(std::can_convert_from_llvm_value_v<int64_t>);
+  EXPECT_TRUE(std::can_convert_from_llvm_value_v<uint64_t>);
+  EXPECT_TRUE(std::can_convert_from_llvm_value_v<float>);
+  EXPECT_TRUE(std::can_convert_from_llvm_value_v<double>);
+  EXPECT_TRUE(std::can_convert_from_llvm_value_v<llvm::StringRef>);
+  EXPECT_TRUE(std::can_convert_from_llvm_value_v<Enum>);
+
+  EXPECT_FALSE(std::can_convert_from_llvm_value_v<long double>);
+  EXPECT_FALSE(std::can_convert_from_llvm_value_v<std::vector<int>>);
+  EXPECT_FALSE(std::can_convert_from_llvm_value_v<std::string>);
+  EXPECT_FALSE(std::can_convert_from_llvm_value_v<const char *>);
+  EXPECT_FALSE(std::can_convert_from_llvm_value_v<void *>);
+
+  EXPECT_TRUE(std::can_convert_from_llvm_value_v<int8_t>);
+}
+
 } // namespace

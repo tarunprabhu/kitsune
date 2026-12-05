@@ -151,6 +151,16 @@ static constexpr bool is_string_like_v =
     std::is_same_v<std::remove_cv_t<T>, llvm::StringRef> ||
     std::is_small_string_v<std::remove_cv_t<T>>;
 
+/// Check if a value of type \p T can be read from an LLVM Value.
+///
+/// NOTE: We currently do not support reading a C++ string out of an LLVM Value.
+/// This will generally create a duplicate of a string which is not usually what
+/// we want, so we just don't allow it.
+template <typename T>
+static constexpr bool can_convert_from_llvm_value_v =
+    std::is_bool_v<T> || std::is_integer_v<T> || std::is_float_v<T> ||
+    std::is_double_v<T> || std::is_enum_v<T> || std::is_stringref_v<T>;
+
 /// @}
 
 } // namespace std
