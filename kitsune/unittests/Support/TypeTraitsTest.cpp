@@ -92,6 +92,50 @@ TEST(KitTypeTraits, isInteger) {
   EXPECT_FALSE(std::is_integer_v<Bool>);
 }
 
+TEST(KitTypeTraits, isFloat) {
+  using Float = float;
+
+  EXPECT_FALSE(std::is_float_v<int32_t>);
+  EXPECT_FALSE(std::is_float_v<double>);
+  EXPECT_FALSE(std::is_float_v<long double>);
+  EXPECT_FALSE(std::is_float_v<float *>);
+  EXPECT_FALSE(std::is_float_v<float &>);
+  EXPECT_FALSE(std::is_float_v<const float &>);
+
+  EXPECT_TRUE(std::is_float_v<Float>);
+  EXPECT_TRUE(std::is_float_v<float>);
+  EXPECT_TRUE(std::is_float_v<const float>);
+}
+
+TEST(KitTypeTraits, isDouble) {
+  using Double = double;
+
+  EXPECT_FALSE(std::is_double_v<int64_t>);
+  EXPECT_FALSE(std::is_double_v<float>);
+  EXPECT_FALSE(std::is_double_v<long double>);
+  EXPECT_FALSE(std::is_double_v<double *>);
+  EXPECT_FALSE(std::is_double_v<double &>);
+  EXPECT_FALSE(std::is_double_v<const double &>);
+
+  EXPECT_TRUE(std::is_double_v<Double>);
+  EXPECT_TRUE(std::is_double_v<double>);
+  EXPECT_TRUE(std::is_double_v<const double>);
+}
+
+TEST(KitTypeTraits, isLongDouble) {
+  using LongDouble = long double;
+
+  EXPECT_FALSE(std::is_long_double_v<int64_t>);
+  EXPECT_FALSE(std::is_long_double_v<double>);
+  EXPECT_FALSE(std::is_long_double_v<long double *>);
+  EXPECT_FALSE(std::is_long_double_v<long double &>);
+  EXPECT_FALSE(std::is_long_double_v<const long double &>);
+
+  EXPECT_TRUE(std::is_long_double_v<LongDouble>);
+  EXPECT_TRUE(std::is_long_double_v<long double>);
+  EXPECT_TRUE(std::is_long_double_v<const long double>);
+}
+
 struct Iterable {
   int begin();
   int end();
