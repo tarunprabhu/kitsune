@@ -117,6 +117,11 @@ template <typename T>
 static constexpr bool is_long_double_v =
     std::is_same_v<std::remove_cv_t<T>, long double>;
 
+/// Check if the type is an llvm::StringRef.
+template <typename T>
+static constexpr bool is_stringref_v =
+    std::is_same_v<std::remove_cv_t<T>, llvm::StringRef>;
+
 /// Check if the type is an instance of LLVM's SmallString type.
 template <typename C>
 static constexpr bool is_small_string_v =

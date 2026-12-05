@@ -136,6 +136,16 @@ TEST(KitTypeTraits, isLongDouble) {
   EXPECT_TRUE(std::is_long_double_v<const long double>);
 }
 
+TEST(KitTypeTraits, isStringRef) {
+  EXPECT_FALSE(std::is_stringref_v<std::string>);
+  EXPECT_FALSE(std::is_stringref_v<const char *>);
+  EXPECT_FALSE(std::is_stringref_v<llvm::StringLiteral>);
+  EXPECT_FALSE(std::is_stringref_v<const llvm::StringRef &>);
+
+  EXPECT_TRUE(std::is_stringref_v<llvm::StringRef>);
+  EXPECT_TRUE(std::is_stringref_v<const llvm::StringRef>);
+}
+
 struct Iterable {
   int begin();
   int end();
