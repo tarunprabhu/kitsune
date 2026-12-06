@@ -23,7 +23,7 @@ class Use;
 
 /// Check if the user of the given use, \p use, is an instruction in the basic
 /// block \p bb.
-bool isUseInBlock(Use &use, BasicBlock &bb);
+bool isUseInBlock(Use &use, const BasicBlock &bb);
 
 /// Check if the user of the given use, \p use, is a constant. This will
 /// typically be the initializer of a global variable, but it need not be.

@@ -15,9 +15,9 @@
 
 using namespace llvm;
 
-bool llvm::isUseInBlock(Use &use, BasicBlock &bb) {
-  if (User *user = use.getUser())
-    if (auto *inst = dyn_cast<Instruction>(user))
+bool llvm::isUseInBlock(Use &use, const BasicBlock &bb) {
+  if (const User *user = use.getUser())
+    if (const auto *inst = dyn_cast<Instruction>(user))
       if (inst->getParent() == &bb)
         return true;
   return false;
