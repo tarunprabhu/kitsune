@@ -88,6 +88,8 @@ static ReduceOp getReduceOp(Value *v, bool isFloat, bool isUnsigned) {
     return isFloat ? ReduceOp::FAdd : ReduceOp::Add;
   case 7: // KIT_MUL
     return isFloat ? ReduceOp::FMul : ReduceOp::Mul;
+  case 9: // KIT_SUB
+    return isFloat ? ReduceOp::FSub : ReduceOp::Sub;
   case 16: // KIT_MAX
     if (isFloat)
       return ReduceOp::FMax;

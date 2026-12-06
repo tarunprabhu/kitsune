@@ -137,17 +137,18 @@ void LocalizeReductions::genReduceIntoLocal(Loop &loop,
                                             const ReductionInfo &redxn,
                                             const Locals &locals) {
   // Since we are guaranteed that the destination of the reduction is not used
-  // elsewhere in the loop (except perhaps as the destination of other
-  // reductions in the loop), to reduce into the local instead, we only need to
+  // elsewhere in the loop, to reduce into the local instead, we only need to
   // replace the destination in the call to the reduce intrinsic. We also update
   // the reduction strategy to naive since this is always a straightforward
   // serial reduction.
   LLVMContext &ctx = getContext(loop);
+  Value *opV = redxn.getReduceOpV();
   Value *strategy = toConstant(ReduceStrategy::Naive, ctx);
   AllocaInst *local = locals.at(redxn.getDest());
 
   redxn.call->setArgOperand(ReductionInfo::argNumDest, local);
   redxn.call->setArgOperand(ReductionInfo::argNumStrategy, strategy);
+  redxn.call->setArgOperand(ReductionInfo::argNumOp, getLocalReduceOpFor(*opV));
 }
 
 void LocalizeReductions::genReduceIntoFinal(Loop &loop,

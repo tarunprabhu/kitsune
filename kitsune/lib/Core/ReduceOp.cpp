@@ -12,6 +12,8 @@
 
 #include "kitsune/Core/ReduceOp.h"
 #include "kitsune/Core/ConstantUtils.h"
+#include "kitsune/Core/Diagnostics.h"
+#include "kitsune/Core/ValueUtils.h"
 #include "llvm/IR/Constants.h"
 
 using namespace llvm;
@@ -26,6 +28,8 @@ template <> std::optional<ReduceOp> llvm::fromInt(int64_t i) {
   case 6: return ReduceOp::FAdd;
   case 7: return ReduceOp::Mul;
   case 8: return ReduceOp::FMul;
+  case 9: return ReduceOp::Sub;
+  case 10: return ReduceOp::FSub;
   case 16: return ReduceOp::FMax;
   case 17: return ReduceOp::FMaximum;
   case 18: return ReduceOp::FMaximumNum;
@@ -50,6 +54,8 @@ template <> std::string llvm::toString(const ReduceOp &op) {
   case ReduceOp::FAdd: return "add";
   case ReduceOp::Mul:
   case ReduceOp::FMul: return "mul";
+  case ReduceOp::Sub:
+  case ReduceOp::FSub: return "sub";
   case ReduceOp::FMax: return "fmax";
   case ReduceOp::SMax: return "smax";
   case ReduceOp::UMax: return "umax";
@@ -71,6 +77,8 @@ std::optional<AtomicRMWInst::BinOp> llvm::getAtomicOp(ReduceOp op) {
   case ReduceOp::Xor: return AtomicRMWInst::Xor;
   case ReduceOp::Add: return AtomicRMWInst::Add;
   case ReduceOp::FAdd: return AtomicRMWInst::FAdd;
+  case ReduceOp::Sub: return AtomicRMWInst::Sub;
+  case ReduceOp::FSub: return AtomicRMWInst::FSub;
   case ReduceOp::FMax: return AtomicRMWInst::FMax;
   case ReduceOp::FMaximum: return AtomicRMWInst::FMaximum;
   case ReduceOp::FMaximumNum: return AtomicRMWInst::FMaximumNum;
@@ -170,6 +178,50 @@ static Constant *getOnes(Type *type, bool isSigned) {
     return getMaxInt(cast<IntegerType>(type), isSigned);
 }
 
+ReduceOp llvm::getLocalReduceOpFor(ReduceOp op) {
+  switch (op) {
+  case ReduceOp::Sub: return ReduceOp::Add;
+  case ReduceOp::FSub: return ReduceOp::FAdd;
+  case ReduceOp::And:
+  case ReduceOp::Or:
+  case ReduceOp::Xor:
+  case ReduceOp::Add:
+  case ReduceOp::FAdd:
+  case ReduceOp::Mul:
+  case ReduceOp::FMul:
+  case ReduceOp::FMax:
+  case ReduceOp::FMaximum:
+  case ReduceOp::FMaximumNum:
+  case ReduceOp::FMin:
+  case ReduceOp::FMinimum:
+  case ReduceOp::FMinimumNum:
+  case ReduceOp::SMax:
+  case ReduceOp::UMax:
+  case ReduceOp::SMin:
+  case ReduceOp::UMin: return op;
+  case ReduceOp::Custom:
+    // FIXME: This is definitely not correct. It assumes that the custom reducer
+    // is applicable for both local and global reductions. It is definitely a
+    // limitation of Kitsune for the moment, but we don't support custom
+    // operators properly anyway, so as a placeholder, this will do. But emit a
+    // warning so users aren't completely surprised if things go sideways.
+    emitDiagnostic(
+        DiagID::WarnGeneric,
+        "Custom reducer function used for both local and global reductions");
+    return op;
+  }
+  llvm_unreachable("getLocalReduceOpFor: ReduceOp not handled");
+}
+
+Value *llvm::getLocalReduceOpFor(const Value &opV) {
+  if (std::optional<ReduceOp> op = fromValue<ReduceOp>(opV)) {
+    LLVMContext &ctx = opV.getContext();
+    ReduceOp localOp = getLocalReduceOpFor(*op);
+    return toConstant(localOp, ctx);
+  }
+  llvm_unreachable("Could not get ReduceOp from Value");
+}
+
 Constant *llvm::getUnitValue(ReduceOp op, Type *type, bool isSigned) {
   switch (op) {
   case ReduceOp::Custom:
@@ -177,7 +229,9 @@ Constant *llvm::getUnitValue(ReduceOp op, Type *type, bool isSigned) {
   case ReduceOp::Or:
   case ReduceOp::Xor:
   case ReduceOp::Add:
-  case ReduceOp::FAdd: return getZero(type);
+  case ReduceOp::FAdd:
+  case ReduceOp::Sub:
+  case ReduceOp::FSub: return getZero(type);
   case ReduceOp::Mul:
   case ReduceOp::FMul: return getOne(type);
   case ReduceOp::And: return getOnes(type, isSigned);

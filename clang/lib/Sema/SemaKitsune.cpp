@@ -301,6 +301,8 @@ static bool checkReduceValueType(llvm::ReduceOp op, QualType argType) {
   case llvm::ReduceOp::FAdd:
   case llvm::ReduceOp::Mul:
   case llvm::ReduceOp::FMul:
+  case llvm::ReduceOp::Sub:
+  case llvm::ReduceOp::FSub:
   case llvm::ReduceOp::SMax:
   case llvm::ReduceOp::UMax:
   case llvm::ReduceOp::FMax:

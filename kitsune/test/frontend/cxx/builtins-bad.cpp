@@ -200,6 +200,13 @@ void reduce_incompatible_minimum_num() {
   __kitsune_reduce(&i, KIT_MINIMUM_NUM, i);
 }
 
+void reduce_incompatible_add() {
+  bool b;
+
+  // expected-error-re@+1 {{{{.+}} operator {{.+}} not valid for {{.+}} 'bool'}}
+  __kitsune_reduce(&b, KIT_ADD, b);
+}
+
 void reduce_incompatible_mul() {
   bool b;
 
@@ -207,11 +214,11 @@ void reduce_incompatible_mul() {
   __kitsune_reduce(&b, KIT_MUL, b);
 }
 
-void reduce_incompatible_add() {
+void reduce_incompatible_sub() {
   bool b;
 
   // expected-error-re@+1 {{{{.+}} operator {{.+}} not valid for {{.+}} 'bool'}}
-  __kitsune_reduce(&b, KIT_ADD, b);
+  __kitsune_reduce(&b, KIT_SUB, b);
 }
 
 void reduce_unsupported() {

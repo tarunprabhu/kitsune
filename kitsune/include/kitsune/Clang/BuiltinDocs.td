@@ -148,8 +148,9 @@ Operator                Description           Supported Types
 :code:`KIT_AND`         Bitwise AND           Boolean, Integers
 :code:`KIT_OR`          Bitwise OR            Boolean, Integers
 :code:`KIT_XOR`         Bitwise XOR           Boolean, Integers
-:code:`KIT_ADD`         Sum                   Floats, Integers
-:code:`KIT_MUL`         Product               Floats, Integers
+:code:`KIT_ADD`         Addition              Floats, Integers
+:code:`KIT_MUL`         Multiplication        Floats, Integers
+:code:`KIT_SUB`         Subtraction           Floats, Integers
 :code:`KIT_MAX`         Maximum of two values Floats, Integers
 :code:`KIT_MAXIMUM`
 :code:`KIT_MAXIMUM_NUM`

@@ -100,6 +100,30 @@ define void @fmul(ptr %res, double %n) {
   ret void
 }
 
+; CHECK-LABEL: @sub
+; CHECK-SAME: ptr %[[RES:[^,]+]]
+; CHECK-SAME: i64 %[[N:[^)]+]]
+; CHECK-NEXT: %[[CURR:.+]] = load i64, ptr %[[RES]]
+; CHECK-NEXT: %[[NEW:.+]] = sub i64 %[[CURR]], %[[N]]
+; CHECK-NEXT: store i64 %[[NEW]], ptr %[[RES]]
+; CHECK-NEXT: ret void
+define void @sub(ptr %res, i64 %n) {
+  call void (i32, i32, ptr, i64, i32, i32, i64, ...) @llvm.kit.reduce(i32 1, i32 9, ptr %res, i64 %n, i32 1, i32 8, i64 0)
+  ret void
+}
+
+; CHECK-LABEL: @fsub
+; CHECK-SAME: ptr %[[RES:[^,]+]]
+; CHECK-SAME: float %[[N:[^)]+]]
+; CHECK-NEXT: %[[CURR:.+]] = load float, ptr %[[RES]]
+; CHECK-NEXT: %[[NEW:.+]] = fsub float %[[CURR]], %[[N]]
+; CHECK-NEXT: store float %[[NEW]], ptr %[[RES]]
+; CHECK-NEXT: ret void
+define void @fsub(ptr %res, float %n) {
+  call void (i32, i32, ptr, float, i32, i32, float, ...) @llvm.kit.reduce(i32 1, i32 10, ptr %res, float %n, i32 1, i32 4, float 0.0)
+  ret void
+}
+
 ; CHECK-LABEL: @fmax
 ; CHECK-SAME: ptr %[[RES:[^,]+]]
 ; CHECK-SAME: double %[[N:[^)]+]]

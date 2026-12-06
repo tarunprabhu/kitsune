@@ -96,6 +96,7 @@ EXTERN_C inline void kitsune_mobile_free(void *ptr) { free(ptr); }
 #define KIT_XOR 3U
 #define KIT_ADD 5U
 #define KIT_MUL 7U
+#define KIT_SUB 9U
 #define KIT_MAX 16U
 #define KIT_MAXIMUM 17U
 #define KIT_MAXIMUM_NUM 18U

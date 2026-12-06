@@ -157,6 +157,30 @@ void reduce_minimum_num() {
   __kitsune_reduce(&f64, KIT_MINIMUM_NUM, f64);
 }
 
+void reduce_add() {
+  int8_t i8;
+  int16_t i16;
+  int32_t i32;
+  int64_t i64;
+  uint8_t u8;
+  uint16_t u16;
+  uint32_t u32;
+  uint64_t u64;
+  float f32;
+  double f64;
+
+  __kitsune_reduce(&i8, KIT_ADD, i8);
+  __kitsune_reduce(&u8, KIT_ADD, u8);
+  __kitsune_reduce(&i16, KIT_ADD, i16);
+  __kitsune_reduce(&u16, KIT_ADD, u16);
+  __kitsune_reduce(&i32, KIT_ADD, i32);
+  __kitsune_reduce(&u32, KIT_ADD, u32);
+  __kitsune_reduce(&i64, KIT_ADD, i64);
+  __kitsune_reduce(&u64, KIT_ADD, u64);
+  __kitsune_reduce(&f32, KIT_ADD, f32);
+  __kitsune_reduce(&f64, KIT_ADD, f64);
+}
+
 void reduce_mul() {
   int8_t i8;
   int16_t i16;
@@ -181,7 +205,7 @@ void reduce_mul() {
   __kitsune_reduce(&f64, KIT_MUL, f64);
 }
 
-void reduce_add() {
+void reduce_sub() {
   int8_t i8;
   int16_t i16;
   int32_t i32;
@@ -193,14 +217,14 @@ void reduce_add() {
   float f32;
   double f64;
 
-  __kitsune_reduce(&i8, KIT_ADD, i8);
-  __kitsune_reduce(&u8, KIT_ADD, u8);
-  __kitsune_reduce(&i16, KIT_ADD, i16);
-  __kitsune_reduce(&u16, KIT_ADD, u16);
-  __kitsune_reduce(&i32, KIT_ADD, i32);
-  __kitsune_reduce(&u32, KIT_ADD, u32);
-  __kitsune_reduce(&i64, KIT_ADD, i64);
-  __kitsune_reduce(&u64, KIT_ADD, u64);
-  __kitsune_reduce(&f32, KIT_ADD, f32);
-  __kitsune_reduce(&f64, KIT_ADD, f64);
+  __kitsune_reduce(&i8, KIT_SUB, i8);
+  __kitsune_reduce(&u8, KIT_SUB, u8);
+  __kitsune_reduce(&i16, KIT_SUB, i16);
+  __kitsune_reduce(&u16, KIT_SUB, u16);
+  __kitsune_reduce(&i32, KIT_SUB, i32);
+  __kitsune_reduce(&u32, KIT_SUB, u32);
+  __kitsune_reduce(&i64, KIT_SUB, i64);
+  __kitsune_reduce(&u64, KIT_SUB, u64);
+  __kitsune_reduce(&f32, KIT_SUB, f32);
+  __kitsune_reduce(&f64, KIT_SUB, f64);
 }

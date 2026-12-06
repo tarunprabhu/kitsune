@@ -19,6 +19,8 @@
 
 namespace llvm {
 
+class Value;
+
 /// \addtogroup kitsune
 /// @{
 
@@ -49,6 +51,8 @@ enum class ReduceOp : uint32_t {
   FAdd = 6,         ///< Floating point addition
   Mul = 7,          ///< Integer multiplication
   FMul = 8,         ///< Floating point multiplication
+  Sub = 9,          ///< Integer subtraction
+  FSub = 10,        ///< Floating point subtraction
   FMax = 16,        ///< Equivalent to the llvm.maxnum intrinsic with nsz flag
   FMaximum = 17,    ///< Equivalent to the llvm.maximum intrinsic
   FMaximumNum = 18, ///< Equivalent to the llvm.maximumnum intrinsic
@@ -60,6 +64,40 @@ enum class ReduceOp : uint32_t {
   UMax = 26,        ///< Maximum of two unsigned integers
   UMin = 27,        ///< Minimum of two unsigned integers
 };
+
+/// Assume that a reduction over N values a0, a1, ..., aN is being performed
+/// with the reduction operator being +. The equation below shows how this may
+/// be expressed.
+///
+///     r = r0 + a0 + a1 + a2 + a3 + ... + aN
+///
+/// Here, r is the final result, r0 is the initial value of the final result.
+///
+/// When parallelizing reductions, what we are doing is essentially dividing up
+/// the values being reduced across some number of "threads" or "workers" that
+/// will each reduce a subset of the values. Each of these will then accumulate
+/// these contributions into the final result. In the example above, this is
+/// equivalent to the following:
+///
+///     r = r0 + (a0 + a1) + (a2 + a3) + ...
+///
+/// Here, we assume that each thread will reduce a pair of values, which we have
+/// grouped using the parenthesis. In this case, the operator for each of these
+/// "local" reductions is the same as the original operator. However, for some
+/// operators, this is not the case. Assume that the reduction operator is -:
+///
+///     r = r0 - a0 - a1 - a2 - a3 - ...
+///
+/// In this case, once we group the values being reduced as we did for +, we get
+///
+///     r = r0 - (a0 + a1) - (a2 + a3) - ...
+///
+/// Note here, that the "local" reduction operator is different from the
+/// original.
+///
+/// Given an operator \p op, this will return the local reduction operator.
+ReduceOp getLocalReduceOpFor(ReduceOp op);
+Value *getLocalReduceOpFor(const Value &op);
 
 /// Get the unit value with type \p ty for a reduction operator \p op.
 Constant *getUnitValue(ReduceOp op, Type *ty, bool isSigned = false);

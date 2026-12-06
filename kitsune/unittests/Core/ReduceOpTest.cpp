@@ -40,6 +40,30 @@ TEST(KitReduceOp, fromIntReduceOp) {
   EXPECT_FALSE(fromInt<ReduceOp>(32).has_value());
 }
 
+TEST(KitReduceOp, getLocalReduceOpFor) {
+  EXPECT_EQ(getLocalReduceOpFor(ReduceOp::And), ReduceOp::And);
+  EXPECT_EQ(getLocalReduceOpFor(ReduceOp::Or), ReduceOp::Or);
+  EXPECT_EQ(getLocalReduceOpFor(ReduceOp::Xor), ReduceOp::Xor);
+  EXPECT_EQ(getLocalReduceOpFor(ReduceOp::Add), ReduceOp::Add);
+  EXPECT_EQ(getLocalReduceOpFor(ReduceOp::FAdd), ReduceOp::FAdd);
+  EXPECT_EQ(getLocalReduceOpFor(ReduceOp::Sub), ReduceOp::Add);
+  EXPECT_EQ(getLocalReduceOpFor(ReduceOp::FSub), ReduceOp::FAdd);
+  EXPECT_EQ(getLocalReduceOpFor(ReduceOp::Mul), ReduceOp::Mul);
+  EXPECT_EQ(getLocalReduceOpFor(ReduceOp::FMul), ReduceOp::FMul);
+  EXPECT_EQ(getLocalReduceOpFor(ReduceOp::FMax), ReduceOp::FMax);
+  EXPECT_EQ(getLocalReduceOpFor(ReduceOp::FMaximum), ReduceOp::FMaximum);
+  EXPECT_EQ(getLocalReduceOpFor(ReduceOp::FMaximumNum), ReduceOp::FMaximumNum);
+  EXPECT_EQ(getLocalReduceOpFor(ReduceOp::FMin), ReduceOp::FMin);
+  EXPECT_EQ(getLocalReduceOpFor(ReduceOp::FMinimum), ReduceOp::FMinimum);
+  EXPECT_EQ(getLocalReduceOpFor(ReduceOp::FMinimumNum), ReduceOp::FMinimumNum);
+  EXPECT_EQ(getLocalReduceOpFor(ReduceOp::SMax), ReduceOp::SMax);
+  EXPECT_EQ(getLocalReduceOpFor(ReduceOp::UMax), ReduceOp::UMax);
+  EXPECT_EQ(getLocalReduceOpFor(ReduceOp::SMin), ReduceOp::SMin);
+  EXPECT_EQ(getLocalReduceOpFor(ReduceOp::UMin), ReduceOp::UMin);
+
+  EXPECT_EQ(getLocalReduceOpFor(ReduceOp::Custom), ReduceOp::Custom);
+}
+
 TEST(KitReduceOp, getUnitAnd) {
   auto check = [](Type *ty) {
     Constant *c = getUnitValue(ReduceOp::And, ty);

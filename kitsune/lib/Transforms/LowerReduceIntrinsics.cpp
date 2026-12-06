@@ -122,6 +122,8 @@ Value *LowerNaive::emitRHS(Value *l, Value *r, ReduceOp op) {
   case ReduceOp::FAdd: return builder.CreateFAdd(l, r);
   case ReduceOp::Mul: return builder.CreateMul(l, r);
   case ReduceOp::FMul: return builder.CreateFMul(l, r);
+  case ReduceOp::Sub: return builder.CreateSub(l, r);
+  case ReduceOp::FSub: return builder.CreateFSub(l, r);
   case ReduceOp::FMax: return emitIntr(l, r, Intrinsic::maxnum, /*nsz=*/true);
   case ReduceOp::FMaximum: return emitIntr(l, r, Intrinsic::maximum);
   case ReduceOp::FMaximumNum: return emitIntr(l, r, Intrinsic::maximumnum);
@@ -361,7 +363,9 @@ Function *LowerWarpShuffle::getOrInsertShuffleImpl(Module &m, unsigned dims,
   Value *naive = toConstant(ReduceStrategy::Naive, ctx);
   Value *res0 = builder.CreateAddrSpaceCast(res, ptr);
   SmallVector<Type *, 2> overloadTys = redxn.getOverloadTypes();
-  SmallVector<Value *, 8> args = {tt, op, res0, newVal, naive, size, unit};
+  SmallVector<Value *, 8> args = {tt};
+  args.push_back(getLocalReduceOpFor(*op));
+  args.append({res0, newVal, naive, size, unit});
   args.append(getVariadicArgs(*redxn.call));
   builder.CreateIntrinsic(Intrinsic::kit_reduce, overloadTys, args);
 

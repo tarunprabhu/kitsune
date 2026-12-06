@@ -5,21 +5,26 @@
 ; RUN: opt -passes=kit-lower-intrinsics-early -S %s | FileCheck %s
 
 ; CHECK-LABEL: @f
-; CHECK-NEXT: atomicrmw and ptr %result, i32 %i monotonic
-; CHECK-NEXT: atomicrmw or ptr %result, i32 %i monotonic
-; CHECK-NEXT: atomicrmw xor ptr %result, i32 %i monotonic
-; CHECK-NEXT: atomicrmw add ptr %result, i32 %i monotonic
-; CHECK-NEXT: atomicrmw fadd ptr %result, double %d monotonic
-; CHECK-NEXT: atomicrmw fmax ptr %result, double %d monotonic
-; CHECK-NEXT: atomicrmw fmaximum ptr %result, double %d monotonic
-; CHECK-NEXT: atomicrmw fmaximumnum ptr %result, double %d monotonic
-; CHECK-NEXT: atomicrmw fmin ptr %result, double %d monotonic
-; CHECK-NEXT: atomicrmw fminimum ptr %result, double %d monotonic
-; CHECK-NEXT: atomicrmw fminimumnum ptr %result, double %d monotonic
-; CHECK-NEXT: atomicrmw max ptr %result, i32 %i monotonic
-; CHECK-NEXT: atomicrmw min ptr %result, i32 %i monotonic
-; CHECK-NEXT: atomicrmw umax ptr %result, i32 %i monotonic
-; CHECK-NEXT: atomicrmw umin ptr %result, i32 %i monotonic
+; CHECK-SAME: ptr %[[RESULT:[^,]+]]
+; CHECK-SAME: i32 %[[I:[^,]+]]
+; CHECK-SAME: double %[[D:[^)]+]]
+; CHECK-NEXT: atomicrmw and ptr %[[RESULT]], i32 %[[I]] monotonic
+; CHECK-NEXT: atomicrmw or ptr %[[RESULT]], i32 %[[I]] monotonic
+; CHECK-NEXT: atomicrmw xor ptr %[[RESULT]], i32 %[[I]] monotonic
+; CHECK-NEXT: atomicrmw add ptr %[[RESULT]], i32 %[[I]] monotonic
+; CHECK-NEXT: atomicrmw fadd ptr %[[RESULT]], double %[[D]] monotonic
+; CHECK-NEXT: atomicrmw sub ptr %[[RESULT]], i32 %[[I]] monotonic
+; CHECK-NEXT: atomicrmw fsub ptr %[[RESULT]], double %[[D]] monotonic
+; CHECK-NEXT: atomicrmw fmax ptr %[[RESULT]], double %[[D]] monotonic
+; CHECK-NEXT: atomicrmw fmaximum ptr %[[RESULT]], double %[[D]] monotonic
+; CHECK-NEXT: atomicrmw fmaximumnum ptr %[[RESULT]], double %[[D]] monotonic
+; CHECK-NEXT: atomicrmw fmin ptr %[[RESULT]], double %[[D]] monotonic
+; CHECK-NEXT: atomicrmw fminimum ptr %[[RESULT]], double %[[D]] monotonic
+; CHECK-NEXT: atomicrmw fminimumnum ptr %[[RESULT]], double %[[D]] monotonic
+; CHECK-NEXT: atomicrmw max ptr %[[RESULT]], i32 %[[I]] monotonic
+; CHECK-NEXT: atomicrmw min ptr %[[RESULT]], i32 %[[I]] monotonic
+; CHECK-NEXT: atomicrmw umax ptr %[[RESULT]], i32 %[[I]] monotonic
+; CHECK-NEXT: atomicrmw umin ptr %[[RESULT]], i32 %[[I]] monotonic
 ; CHECK-NEXT: ret void
 define void @f(ptr %result, i32 %i, double %d) {
   call void(i32, i32, ptr, i32, i32, i32, i32, ...) @llvm.kit.reduce(i32 512, i32 1, ptr %result, i32 %i, i32 2, i32 4, i32 0)
@@ -27,6 +32,8 @@ define void @f(ptr %result, i32 %i, double %d) {
   call void(i32, i32, ptr, i32, i32, i32, i32, ...) @llvm.kit.reduce(i32 512, i32 3, ptr %result, i32 %i, i32 2, i32 4, i32 0)
   call void(i32, i32, ptr, i32, i32, i32, i32, ...) @llvm.kit.reduce(i32 512, i32 5, ptr %result, i32 %i, i32 2, i32 4, i32 0)
   call void(i32, i32, ptr, double, i32, i32, double, ...) @llvm.kit.reduce(i32 512, i32 6, ptr %result, double %d, i32 2, i32 8, double 0.000000E+00)
+  call void(i32, i32, ptr, i32, i32, i32, i32, ...) @llvm.kit.reduce(i32 512, i32 9, ptr %result, i32 %i, i32 2, i32 4, i32 0)
+  call void(i32, i32, ptr, double, i32, i32, double, ...) @llvm.kit.reduce(i32 512, i32 10, ptr %result, double %d, i32 2, i32 8, double 0.000000E+00)
   call void(i32, i32, ptr, double, i32, i32, double, ...) @llvm.kit.reduce(i32 512, i32 16, ptr %result, double %d, i32 2, i32 8, double 0.000000E+00)
   call void(i32, i32, ptr, double, i32, i32, double, ...) @llvm.kit.reduce(i32 512, i32 17, ptr %result, double %d, i32 2, i32 8, double 0.000000E+00)
   call void(i32, i32, ptr, double, i32, i32, double, ...) @llvm.kit.reduce(i32 512, i32 18, ptr %result, double %d, i32 2, i32 8, double 0.000000E+00)
