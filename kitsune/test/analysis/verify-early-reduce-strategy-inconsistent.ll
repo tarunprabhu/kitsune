@@ -22,7 +22,7 @@ body:
 latch:
   %inc = add i64 %i, 1
   %cmp = icmp eq i64 %inc, %n
-  br i1 %cmp, label %exit, label %header, !llvm.loop !2
+  br i1 %cmp, label %exit, label %header, !llvm.loop !4
 
 exit:
   ret void
@@ -30,4 +30,6 @@ exit:
 
 !0 = !{!"tapir.loop.target", i32 512}
 !1 = !{!"tapir.loop.reduction"}
-!2 = distinct !{!2, !0, !1}
+!2 = !{!"tapir.loop.perfect.depth", i32 1}
+!3 = !{!"tapir.loop.perfect.level", i32 1}
+!4 = distinct !{!4, !0, !1, !2, !3}

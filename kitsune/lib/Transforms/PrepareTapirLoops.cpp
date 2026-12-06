@@ -124,19 +124,6 @@ static bool checkReductionLoop(TapirLoopInfo &tapirLoop, DominatorTree &dt,
   Loop &root = *tapirLoop.getLoop();
   Reductions redxns = getReductions(root);
 
-  // The transformations for parallel reductions, especially on the GPU, might
-  // result in incorrect code if the destination of the reduction is used
-  // anywhere except in a reduction intrinsic. This is certainly the case for
-  // side-effecting uses such as passing it to printf. But it is less clear if
-  // this is true in other cases. To be safe, we require the only uses of the
-  // destination of a reduction to be in an equivalent reduction intrinsic. We
-  // cannot require exactly one use because the reduction intrinsic could be in
-  // an unrolled sequential loop within this tapir loop, which would appear as
-  // multiple uses, though that case is not actually an error.
-  for (const ReductionInfo &redxn : redxns)
-    if (std::optional<DiagID> err = redxn.checkUsesOfDest(li))
-      return emitDiagnostic(root, *err, getName(*redxn.getDest()));
-
   if (isGPUTT(*getTargetAttr(root))) {
     // We only need the top-level loop in the nest to have a non-dead-end exit
     // block because the lowering will involve allocating temporary GPU memory

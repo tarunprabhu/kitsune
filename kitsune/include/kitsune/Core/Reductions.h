@@ -106,14 +106,6 @@ public:
   /// value to be reduced. But the reducer may require additional arguments.
   /// This will return only those additional arguments.
   SmallVector<Value *, 0> getCustomReducerArgs() const;
-
-  /// Check the uses of the destination of this reduction. The only uses of the
-  /// destination in the reduction loop must be destinations of this, or other
-  /// reductions. If the destination is used in more than one reduction call,
-  /// the reduction operators must be identical. If any of these constraints are
-  /// not satisfied, a diagnostic identifier will be returned. If the uses of
-  /// the destination is valid, return std::nullopt.
-  std::optional<DiagID> checkUsesOfDest(LoopInfo &li) const;
 };
 
 /// Type for a container that contains an info object for every reduction in an

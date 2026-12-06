@@ -222,16 +222,11 @@ bool LocalizeReductions::localizeGPU(Loop &root, const ReductionInfo &redxn,
 bool LocalizeReductions::check(const Loop &loop, const Reductions &redxns) {
   if (!loop.isLoopSimplifyForm())
     return emitDiagnostic(loop, DiagID::ErrLoopNotSimplifyForm);
-
-  for (const ReductionInfo &redxn : redxns)
-    if (std::optional<DiagID> err = redxn.checkUsesOfDest(li))
-      return emitDiagnostic(loop, *err, getName(*redxn.getDest()));
-
   return true;
 }
 
 bool LocalizeReductions::run(Loop &loop) {
-  assert(isTapirLoop(loop) && "Loop is a tapir loop");
+  assert(isTopLevelTapirLoop(loop) && "Loop is a tapir loop");
   assert(hasReductionAttr(loop) && "Loop is a reduction loop");
   assert(getUniqueInstInLoopOnly<DetachInst>(loop) &&
          "Tapir loop has a unique detach instruction");

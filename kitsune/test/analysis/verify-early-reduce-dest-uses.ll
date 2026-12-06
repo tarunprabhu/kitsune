@@ -1,7 +1,6 @@
-; The destination of a reduction must be used exactly once in a loop, unless
-; it is used as the destination of other reduction calls with the same operator.
+; The destination of a reduction must be used exactly once in a loop.
 ;
-; RUN: not opt -passes=kit-prepare %s 2>&1 | FileCheck %s
+; RUN: not opt -passes='kit-verify-early' %s 2>&1 | FileCheck %s
 ;
 ; CHECK: value 'res' must only be used as destination of reduction in loop
 
@@ -30,7 +29,7 @@ header2:
   detach within %sr2, label %body2, label %latch2
 
 body2:
-  call void(i32, i32, ptr, i64, i32, i32, i64, ...) @llvm.kit.reduce(i32 1, i32 5, ptr %res, i64 %i2, i32 0, i32 8, i64 0)
+  call void(i32, i32, ptr, i64, i32, i32, i64, ...) @llvm.kit.reduce(i32 1, i32 0, ptr %res, i64 %i2, i32 0, i32 8, i64 0, ptr %res)
   reattach within %sr2, label %latch2
 
 latch2:
@@ -45,7 +44,6 @@ sync2:
   sync within %sr2, label %reattach1
 
 reattach1:
-  %tmp = load i64, ptr %res
   reattach within %sr1, label %latch1
 
 latch1:
