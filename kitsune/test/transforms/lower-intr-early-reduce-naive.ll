@@ -4,6 +4,18 @@
 ;
 ; RUN: opt -passes=kit-lower-intrinsics-early -S %s | FileCheck %s
 
+declare void @reducer(ptr, i32, ptr)
+
+; CHECK-LABEL: @custom
+; CHECK-SAME: ptr %[[RES:[^,]+]]
+; CHECK-SAME: i32 %[[N:[^)]+]]
+; CHECK-NEXT: call void @reducer(ptr %[[RES]], i32 %[[N]], ptr null)
+; CHECK-NEXT: ret void
+define void @custom(ptr %res, i32 %n) {
+  call void (i32, i32, ptr, i32, i32, i32, i32, ...) @llvm.kit.reduce(i32 1, i32 0, ptr %res, i32 %n, i32 1, i32 2, i32 1, ptr @reducer, ptr null)
+  ret void
+}
+
 ; CHECK-LABEL: @and
 ; CHECK-SAME: ptr %[[RES:[^,]+]]
 ; CHECK-SAME: i16 %[[N:[^)]+]]

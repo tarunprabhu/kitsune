@@ -13,6 +13,7 @@
 #include "LowerIntrinsics.h"
 #include "kitsune/Core/ConstantUtils.h"
 #include "kitsune/Core/FuncAttrs.h"
+#include "kitsune/Core/InstUtils.h"
 #include "kitsune/Core/ModuleUtils.h"
 #include "kitsune/Core/Reductions.h"
 #include "kitsune/Core/TypeUtils.h"
@@ -180,15 +181,20 @@ void LowerDirect::lower(const ReductionInfo &redxn) {
   Module &m = *call->getModule();
   Function &f = *call->getFunction();
 
-  std::optional<AtomicRMWInst::BinOp> atomicOp = getAtomicOp(reduceOp);
-  if (!atomicOp)
-    emitDiagnostic(f, DiagID::ErrNYI,
+  if (reduceOp == ReduceOp::Custom) {
+    emitDiagExit(f, DiagID::ErrNYI,
+                 "Custom reductions with the 'Direct' strategy");
+  } else {
+    std::optional<AtomicRMWInst::BinOp> atomicOp = getAtomicOp(reduceOp);
+    if (!atomicOp)
+      emitDiagExit(f, DiagID::ErrNYI,
                    "Reduction operator not supported by AtomicRMWInst");
 
-  Align align = getPointerAlignment(m);
-  (void)new AtomicRMWInst(*atomicOp, result, value, align,
-                          AtomicOrdering::Monotonic, SyncScope::System,
-                          /*ElementWise=*/false, call->getIterator());
+    Align align = getPointerAlignment(m);
+    (void)new AtomicRMWInst(*atomicOp, result, value, align,
+                            AtomicOrdering::Monotonic, SyncScope::System,
+                            /*ElementWise=*/false, call->getIterator());
+  }
 }
 
 //===-------------------------- LowerWarpShuffle --------------------------===//
@@ -271,10 +277,7 @@ LowerWarpShuffle::getOrInsertFinalReduceImpl(Module &m, unsigned dims,
   Constant *strategy = toConstant(ReduceStrategy::Direct, ctx);
   SmallVector<Type *, 2> overloadTys = redxn.getOverloadTypes();
   SmallVector<Value *, 8> args = {tt, op, dest, val, strategy, elemSize, unit};
-  if (Value *reducer = redxn.getCustomReducer()) {
-    args.push_back(reducer);
-    args.append(redxn.getCustomReducerArgs());
-  }
+  args.append(getVariadicArgs(*redxn.call));
   builder.CreateIntrinsic(Intrinsic::kit_reduce, overloadTys, args);
   builder.CreateBr(bbExit);
 
@@ -359,10 +362,7 @@ Function *LowerWarpShuffle::getOrInsertShuffleImpl(Module &m, unsigned dims,
   Value *res0 = builder.CreateAddrSpaceCast(res, ptr);
   SmallVector<Type *, 2> overloadTys = redxn.getOverloadTypes();
   SmallVector<Value *, 8> args = {tt, op, res0, newVal, naive, size, unit};
-  if (Value *reducer = redxn.getCustomReducer()) {
-    args.push_back(reducer);
-    args.append(redxn.getCustomReducerArgs());
-  }
+  args.append(getVariadicArgs(*redxn.call));
   builder.CreateIntrinsic(Intrinsic::kit_reduce, overloadTys, args);
 
   Value *newOff = builder.CreateUDiv(off, two, "offset.next");

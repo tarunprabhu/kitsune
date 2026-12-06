@@ -1,6 +1,6 @@
 ; Direct reductions of multiplication reductions are not yet implemented.
 ;
-; RUN: not --crash opt -passes='kit-lower-intrinsics-early' -S %s 2>&1 \
+; RUN: not opt -passes='kit-lower-intrinsics-early' -S %s 2>&1 \
 ; RUN:     | FileCheck %s
 ;
 ; CHECK: NOT YET IMPLEMENTED: Reduction operator not supported by AtomicRMWInst

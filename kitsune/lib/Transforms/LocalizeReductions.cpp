@@ -35,6 +35,7 @@
 #include "kitsune/Transforms/LocalizeReductions.h"
 #include "kitsune/Core/ConstantUtils.h"
 #include "kitsune/Core/Diagnostics.h"
+#include "kitsune/Core/InstUtils.h"
 #include "kitsune/Core/LoopAttrs.h"
 #include "kitsune/Core/LoopUtils.h"
 #include "kitsune/Core/Reductions.h"
@@ -174,10 +175,8 @@ void LocalizeReductions::genReduceIntoFinal(Loop &loop,
   LoadInst *value = builder.CreateLoad(type, local);
   SmallVector<Type *, 2> overloadTys = redxn.getOverloadTypes();
   SmallVector<Value *, 8> args = {tt, op, dest, value, strategy, size, unit};
-  if (Value *reducer = redxn.getCustomReducer()) {
-    args.push_back(reducer);
-    args.append(redxn.getCustomReducerArgs());
-  }
+  args.append(getVariadicArgs(*redxn.call));
+
   builder.CreateIntrinsic(Intrinsic::kit_reduce, overloadTys, args);
 }
 
