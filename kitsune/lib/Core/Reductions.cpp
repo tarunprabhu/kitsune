@@ -22,7 +22,7 @@ using namespace llvm;
 
 ReductionInfo::ReductionInfo(CallInst *call) : call(call) {
   tt = *fromValue<TTID>(*call->getArgOperand(argNumTTID));
-  reduceOp = *fromValue<ReduceOp>(*call->getArgOperand(argNumOp));
+  op = *fromValue<ReduceOp>(*call->getArgOperand(argNumOp));
   strategy = *fromValue<ReduceStrategy>(*call->getArgOperand(argNumStrategy));
   elemSize = *fromValue<unsigned>(*call->getArgOperand(argNumElemSize));
 }
@@ -48,7 +48,7 @@ Type *ReductionInfo::getResultBufferType() const {
 };
 
 Value *ReductionInfo::getCustomReducer() const {
-  if (reduceOp == ReduceOp::Custom)
+  if (op == ReduceOp::Custom)
     return call->getArgOperand(argNumReducer);
   return nullptr;
 }

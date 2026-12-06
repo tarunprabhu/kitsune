@@ -50,7 +50,7 @@ public:
 public:
   CallInst *call = nullptr; ///< The call to a reduce intrinsic
   TTID tt;                  ///< The TTID of the tapir reduction loop
-  ReduceOp reduceOp;        ///< The reduction operator
+  ReduceOp op;              ///< The reduction operator
   ReduceStrategy strategy;  ///< The reduction strategy to use
   unsigned elemSize = 0;    ///< The size (in bytes) of the reduced result
 
@@ -61,7 +61,7 @@ public:
   Value *getTTV() const { return call->getArgOperand(argNumTTID); }
 
   /// Get the operand corresponding to the reduce operator in the call.
-  Value *getReduceOpV() const { return call->getArgOperand(argNumOp); }
+  Value *getOpV() const { return call->getArgOperand(argNumOp); }
 
   /// Get the destination of the reduction.
   Value *getDest() const { return call->getArgOperand(argNumDest); }

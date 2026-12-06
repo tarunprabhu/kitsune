@@ -142,7 +142,7 @@ void LocalizeReductions::genReduceIntoLocal(Loop &loop,
   // the reduction strategy to naive since this is always a straightforward
   // serial reduction.
   LLVMContext &ctx = getContext(loop);
-  Value *opV = redxn.getReduceOpV();
+  Value *opV = redxn.getOpV();
   Value *strategy = toConstant(ReduceStrategy::Naive, ctx);
   AllocaInst *local = locals.at(redxn.getDest());
 
@@ -165,7 +165,7 @@ void LocalizeReductions::genReduceIntoFinal(Loop &loop,
 
   // Now add the final reduction call.
   Value *tt = redxn.getTTV();
-  Value *op = redxn.getReduceOpV();
+  Value *op = redxn.getOpV();
   Value *dest = redxn.getDest();
   Value *size = redxn.getElemSizeV();
   Value *unit = redxn.getUnit();

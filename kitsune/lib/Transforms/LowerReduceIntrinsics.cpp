@@ -50,7 +50,7 @@ protected:
   std::string makeImplName(StringRef base, unsigned dims,
                            const ReductionInfo &redxn) {
     TTID tt = redxn.tt;
-    ReduceOp op = redxn.reduceOp;
+    ReduceOp op = redxn.op;
     Type *type = redxn.getType();
     return join_items(".", "__kit.reduce", base, std::to_string(dims),
                       toString(tt), toString(op), getShortName(type));
@@ -144,7 +144,7 @@ void LowerNaive::lowerBuiltin(const ReductionInfo &redxn) {
   Value *dest = redxn.getDest();
   Value *v = redxn.getValue();
   Type *type = redxn.getType();
-  ReduceOp op = redxn.reduceOp;
+  ReduceOp op = redxn.op;
 
   Value *curr = builder.CreateLoad(type, dest);
   Value *nw = emitRHS(curr, v, op);
@@ -153,7 +153,7 @@ void LowerNaive::lowerBuiltin(const ReductionInfo &redxn) {
 
 void LowerNaive::lower(const ReductionInfo &redxn) {
   builder.SetInsertPoint(redxn.call);
-  if (redxn.reduceOp == ReduceOp::Custom)
+  if (redxn.op == ReduceOp::Custom)
     lowerCustom(redxn);
   else
     lowerBuiltin(redxn);
@@ -175,7 +175,7 @@ public:
 } // namespace
 
 void LowerDirect::lower(const ReductionInfo &redxn) {
-  ReduceOp reduceOp = redxn.reduceOp;
+  ReduceOp reduceOp = redxn.op;
   Value *result = redxn.getDest();
   Value *value = redxn.getValue();
   CallInst *call = redxn.call;
@@ -251,7 +251,7 @@ LowerWarpShuffle::getOrInsertFinalReduceImpl(Module &m, unsigned dims,
   Constant *zero = ConstantInt::get(i32, 0, /*isSigned=*/false);
 
   Value *tt = redxn.getTTV();
-  Value *op = redxn.getReduceOpV();
+  Value *op = redxn.getOpV();
   Value *elemSize = redxn.getElemSizeV();
   Value *unit = redxn.getUnit();
   Type *ty = redxn.getType();
@@ -329,7 +329,7 @@ Function *LowerWarpShuffle::getOrInsertShuffleImpl(Module &m, unsigned dims,
   Type *i32 = Type::getInt32Ty(ctx);
 
   Value *tt = redxn.getTTV();
-  Value *op = redxn.getReduceOpV();
+  Value *op = redxn.getOpV();
   Value *size = redxn.getElemSizeV();
   Value *unit = redxn.getUnit();
   Type *ty = redxn.getType();
