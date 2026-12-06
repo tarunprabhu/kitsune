@@ -75,7 +75,7 @@ unsigned getNumNonVariadicArgs(const CallBase &call);
 /// From a call to a variadic function, get the variadic arguments. If the call
 /// is to a non-variadic function, returns an empty list. \p call must be a
 /// direct call.
-SmallVector<Value *, 4> getVariadicArgs(const CallBase &call);
+SmallVector<Value *, 0> getVariadicArgs(const CallBase &call);
 
 /// Is the instruction a call to the llvm.syncregion.start() intrinsic.
 bool isCallSyncRegionStart(const Instruction &inst);

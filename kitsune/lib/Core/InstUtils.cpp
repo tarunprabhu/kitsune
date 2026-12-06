@@ -124,8 +124,8 @@ unsigned llvm::getNumNonVariadicArgs(const CallBase &call) {
   return calleeTy->getNumParams();
 }
 
-SmallVector<Value *, 4> llvm::getVariadicArgs(const CallBase &call) {
-  SmallVector<Value *, 4> args;
+SmallVector<Value *, 0> llvm::getVariadicArgs(const CallBase &call) {
+  SmallVector<Value *, 0> args;
   for (unsigned i = getNumNonVariadicArgs(call); i < call.arg_size(); ++i)
     args.push_back(call.getArgOperand(i));
   return args;
