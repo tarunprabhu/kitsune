@@ -326,16 +326,16 @@ llvm::populateKitEarlyPasses(PassBuilder &pb, OptimizationLevel optLevel,
                              ThinOrFullLTOPhase ltoPhase,
                              const PipelineTuningOptions &pto) {
   FunctionPassManager fpm;
+  if (optLevel == OptimizationLevel::O0)
+    return fpm;
 
-  if (optLevel != OptimizationLevel::O0) {
-    // TODO: Add a pipeline extension point to add passes early and late in
-    // this pipeline.
-    addFunctionPass<AnnotateEarlyPass>(fpm);
+  // TODO: Add a pipeline extension point to add passes early and late in this
+  // pipeline.
+  addFunctionPass<AnnotateEarlyPass>(fpm);
 
-    if (clVerify == Verify::AfterPipelines ||
-        clVerify == Verify::AfterEarlyPipeline)
-      addFunctionPass<VerifierPass>(fpm);
-  }
+  if (clVerify == Verify::AfterPipelines ||
+      clVerify == Verify::AfterEarlyPipeline)
+    addFunctionPass<VerifierPass>(fpm);
 
   return fpm;
 }
@@ -344,11 +344,11 @@ ModulePassManager llvm::populateKitEarlyVerificationPasses(
     PassBuilder &pb, OptimizationLevel optLevel, ThinOrFullLTOPhase ltoPhase,
     const PipelineTuningOptions &pto) {
   ModulePassManager mpm;
+  if (optLevel == OptimizationLevel::O0)
+    return mpm;
 
-  if (optLevel != OptimizationLevel::O0) {
-    // TODO: Do we want to add custom pipeline extension points here?
-    addModulePass<EarlyVerificationPass>(mpm);
-  }
+  // TODO: Do we want to add custom pipeline extension points here?
+  addModulePass<EarlyVerificationPass>(mpm);
 
   return mpm;
 }
@@ -358,72 +358,70 @@ llvm::populateKitPreparePasses(PassBuilder &pb, OptimizationLevel optLevel,
                                ThinOrFullLTOPhase ltoPhase,
                                const PipelineTuningOptions &pto) {
   FunctionPassManager fpm;
+  if (optLevel == OptimizationLevel::O0)
+    return fpm;
 
-  if (optLevel != OptimizationLevel::O0) {
-    // These passes are run soon after loop-rotate is run for the first time,
-    // at which point, not too many passes will have run. We need the predicate
-    // in the latch compare instruction to be equals so the trip count can be
-    // computed. instcombine needs to be run at least once to ensure that this
-    // is the case.
-    addFunctionPass<InstCombinePass>(fpm);
+  // These passes are run soon after loop-rotate is run for the first time,
+  // at which point, not too many passes will have run. We need the predicate
+  // in the latch compare instruction to be equals so the trip count can be
+  // computed. instcombine needs to be run at least once to ensure that this
+  // is the case.
+  addFunctionPass<InstCombinePass>(fpm);
 
-    // Tapir loops must have at least one canonical induction variable. This
-    // requires indvars to be run after instcombine.
-    addLoopPass<IndVarSimplifyPass>(fpm, /*WidenIndVars=*/true,
-                                    /*TapirLoopsOnly=*/true);
+  // Tapir loops must have at least one canonical induction variable. This
+  // requires indvars to be run after instcombine.
+  addLoopPass<IndVarSimplifyPass>(fpm, /*WidenIndVars=*/true,
+                                  /*TapirLoopsOnly=*/true);
 
-    // Here, only deep loop nests will be serialized. We generally want more
-    // optimization passes to have run before we check for other loops that must
-    // e serialized, such as "unresolved" loops. Loops may appear to be
-    // "unresolved" early in the pipeline because LICM has not had a chance to
-    // hoist a trip count calculation. Later in the pipeline, it may be able to
-    // do so, in which case the loop would "resolved".
-    SerializeOptions serializeOpts;
-    serializeOpts.serializeDeepLoops(true);
-    serializeOpts.serializeUnresolvedLoops(SerializeUnresolved::Never);
-    addFunctionPass<SerializePass>(fpm, serializeOpts);
+  // Here, only deep loop nests will be serialized. We generally want more
+  // optimization passes to have run before we check for other loops that must
+  // e serialized, such as "unresolved" loops. Loops may appear to be
+  // "unresolved" early in the pipeline because LICM has not had a chance to
+  // hoist a trip count calculation. Later in the pipeline, it may be able to
+  // do so, in which case the loop would "resolved".
+  SerializeOptions serializeOpts;
+  serializeOpts.serializeDeepLoops(true);
+  serializeOpts.serializeUnresolvedLoops(SerializeUnresolved::Never);
+  addFunctionPass<SerializePass>(fpm, serializeOpts);
 
-    // We run the secondary induction variable elimination pass because the
-    // GuardLoop pass requires loops to have a single induction variable.
-    addLoopPass<SecondaryIVEliminationPass>(fpm);
-    addFunctionPass<ADCEPass>(fpm);
+  // We run the secondary induction variable elimination pass because the
+  // GuardLoop pass requires loops to have a single induction variable.
+  addLoopPass<SecondaryIVEliminationPass>(fpm);
+  addFunctionPass<ADCEPass>(fpm);
 
-    // The tapir loops must be guarded before they can be prepared.
-    addLoopPassMSSA<GuardLoopPass>(fpm);
-    addFunctionPass<PrepareTapirLoopsPass>(fpm);
+  // The tapir loops must be guarded before they can be prepared.
+  addLoopPassMSSA<GuardLoopPass>(fpm);
+  addFunctionPass<PrepareTapirLoopsPass>(fpm);
 
-    // Localize the reductions immediately after the tapir loop has been
-    // prepared so we know the structure will not have been mangled by any
-    // intervening optimization passes.
-    addFunctionPass<LocalizeReductionsPass>(fpm);
+  // Localize the reductions immediately after the tapir loop has been prepared
+  // so we know the structure will not have been mangled by any intervening
+  // optimization passes.
+  addFunctionPass<LocalizeReductionsPass>(fpm);
 
-    // We might as well compute the reduction strategy soon after we have
-    // localized the reduction.
-    addFunctionPass<ComputeReductionStrategyPass>(fpm);
+  // We might as well compute the reduction strategy soon after we have
+  // localized the reduction.
+  addFunctionPass<ComputeReductionStrategyPass>(fpm);
 
-    // Reduction localization may have created opportunities for the CFG to be
-    // simplified. Do so before we run the early intrinsic lowering because
-    // that might modify the CFG as well. Might as well make things easier for
-    // that pass.
+  // Reduction localization may have created opportunities for the CFG to be
+  // simplified. Do so before we run the early intrinsic lowering because that
+  // might modify the CFG as well.
+  addFunctionPass<SimplifyCFGPass>(fpm);
+  addFunctionPass<LowerIntrinsicsEarlyPass>(fpm, pto.TTOpts);
+
+  // Intrinsic lowering may have broken the loop simplify structure. Re-simplify
+  // the loops because the instrumentation pass (if enabled) requires it.
+  addFunctionPass<LoopSimplifyPass>(fpm);
+
+  if (pto.KitInstrOpts.enabled()) {
+    // FIXME: The instrument pass should be fixed so it doesn't depend on the
+    // loop being in simplify form.
+    addFunctionPass<InstrumentPass>(fpm, pto.KitInstrOpts);
     addFunctionPass<SimplifyCFGPass>(fpm);
-    addFunctionPass<LowerIntrinsicsEarlyPass>(fpm, pto.TTOpts);
-
-    // Intrinsic lowering may have broken the loop simplify structure.
-    // Re-simplify the loops because the instrumentation pass (if enabled)
-    // requires it.
-    addFunctionPass<LoopSimplifyPass>(fpm);
-
-    if (pto.KitInstrOpts.enabled()) {
-      // FIXME: The instrument pass should be fixed so it doesn't depend on the
-      // loop being in simplify form.
-      addFunctionPass<InstrumentPass>(fpm, pto.KitInstrOpts);
-      addFunctionPass<SimplifyCFGPass>(fpm);
-    }
-
-    if (clVerify == Verify::AfterPipelines ||
-        clVerify == Verify::AfterPreparePipeline)
-      addFunctionPass<VerifierPass>(fpm);
   }
+
+  if (clVerify == Verify::AfterPipelines ||
+      clVerify == Verify::AfterPreparePipeline)
+    addFunctionPass<VerifierPass>(fpm);
 
   return fpm;
 }
@@ -433,23 +431,23 @@ llvm::populateKitPreVectorizePasses(PassBuilder &pb, OptimizationLevel optLevel,
                                     ThinOrFullLTOPhase ltoPhase,
                                     const PipelineTuningOptions &pto) {
   ModulePassManager mpm;
+  if (optLevel == OptimizationLevel::O0)
+    return mpm;
 
-  if (optLevel != OptimizationLevel::O0) {
-    addFunctionPass<LoopSimplifyPass>(mpm);
-    addLoopPass<LoopRotatePass>(mpm);
-    addLoopPass<IndVarSimplifyPass>(mpm, /*WidenIndVars=*/true,
-                                    /*TapirLoopsOnly=*/true);
-    addFunctionPass<TaskSimplifyPass>(mpm);
-    addLoopPass<SecondaryIVEliminationPass>(mpm);
+  addFunctionPass<LoopSimplifyPass>(mpm);
+  addLoopPass<LoopRotatePass>(mpm);
+  addLoopPass<IndVarSimplifyPass>(mpm, /*WidenIndVars=*/true,
+                                  /*TapirLoopsOnly=*/true);
+  addFunctionPass<TaskSimplifyPass>(mpm);
+  addLoopPass<SecondaryIVEliminationPass>(mpm);
 
-    FunctionPassManager fpm;
-    populateSimplifyPasses(fpm, pto);
-    mpm.addPass(createModuleToFunctionPassAdaptor(std::move(fpm)));
+  FunctionPassManager fpm;
+  populateSimplifyPasses(fpm, pto);
+  mpm.addPass(createModuleToFunctionPassAdaptor(std::move(fpm)));
 
-    if (clVerify == Verify::AfterPipelines ||
-        clVerify == Verify::AfterPreVectorizePipeline)
-      addModulePass<VerifierPass>(mpm);
-  }
+  if (clVerify == Verify::AfterPipelines ||
+      clVerify == Verify::AfterPreVectorizePipeline)
+    addModulePass<VerifierPass>(mpm);
 
   return mpm;
 }
@@ -459,39 +457,35 @@ llvm::populateKitPreSpawningPasses(PassBuilder &pb, OptimizationLevel optLevel,
                                    ThinOrFullLTOPhase ltoPhase,
                                    const PipelineTuningOptions &pto) {
   ModulePassManager mpm;
+  if (optLevel == OptimizationLevel::O0)
+    return mpm;
 
-  // At optimization level O0, loop spawning will not be run, so there is no
-  // point in running the other Kitsune-specific passes.
-  if (optLevel != OptimizationLevel::O0) {
-    addLoopPass<SecondaryIVEliminationPass>(mpm);
+  addLoopPass<SecondaryIVEliminationPass>(mpm);
 
-    // The secondary induction variable elimination pass may have left some
-    // cruft around, so clean it up right away.
-    FunctionPassManager fpm;
-    populateSimplifyPasses(fpm, pto);
-    mpm.addPass(createModuleToFunctionPassAdaptor(std::move(fpm)));
+  // The secondary induction variable elimination pass may have left some cruft
+  // around, so clean it up right away.
+  FunctionPassManager fpm;
+  populateSimplifyPasses(fpm, pto);
+  mpm.addPass(createModuleToFunctionPassAdaptor(std::move(fpm)));
 
-    // At this point, we should not have any deep tapir loop nests. We could
-    // check for them anyway, but it is not clear that there is any point in
-    // doing so. We definitely need to serialize unresolved loops before we
-    // spawn - otherwise we risk generating an invalid module. By default, we
-    // only serialize unresolved loops with the GPU-centric tapir target since
-    // lowering for the GPU requires trip counts to be known for all tapir loops
-    // in a nest. If -kit-serialize-unresolved is given, all unresolved loops
-    // will be serialized, regardless of the tapir target.
-    SerializeOptions serializeOpts;
-    serializeOpts.serializeDeepLoops(false);
-    serializeOpts.serializeUnresolvedLoops(SerializeUnresolved::GPU);
-    addFunctionPass<SerializePass>(mpm, serializeOpts);
+  // At this point, we should not have any deep tapir loop nests. We could check
+  // for them anyway, but it is not clear that there is any point in doing so.
+  // We definitely need to serialize unresolved loops before we spawn, or we
+  // risk generating an invalid module. By default, we only serialize unresolved
+  // loops with the GPU-centric tapir target since lowering for the GPU requires
+  // trip counts to be known for all tapir loops in a nest.
+  SerializeOptions serializeOpts;
+  serializeOpts.serializeDeepLoops(false);
+  serializeOpts.serializeUnresolvedLoops(SerializeUnresolved::GPU);
+  addFunctionPass<SerializePass>(mpm, serializeOpts);
 
-    addModulePass<PreLowerVerificationPass>(mpm);
-    addFunctionPass<AnnotatePreLowerPass>(mpm);
-    addFunctionPass<TapirLoopNormalizePass>(mpm);
+  addModulePass<PreLowerVerificationPass>(mpm);
+  addFunctionPass<AnnotatePreLowerPass>(mpm);
+  addFunctionPass<TapirLoopNormalizePass>(mpm);
 
-    if (clVerify == Verify::AfterPipelines ||
-        clVerify == Verify::AfterPreSpawningPipeline)
-      addModulePass<VerifierPass>(mpm);
-  }
+  if (clVerify == Verify::AfterPipelines ||
+      clVerify == Verify::AfterPreSpawningPipeline)
+    addModulePass<VerifierPass>(mpm);
 
   return mpm;
 }
@@ -501,15 +495,15 @@ llvm::populateKitSpawningPasses(PassBuilder &pb, OptimizationLevel optLevel,
                                 ThinOrFullLTOPhase ltoPhase,
                                 const PipelineTuningOptions &pto) {
   ModulePassManager mpm;
+  if (optLevel == OptimizationLevel::O0)
+    return mpm;
 
-  if (optLevel != OptimizationLevel::O0) {
-    addModulePass<TaskSpawningPass>(mpm);
-    addModulePass<LoopSpawningPass>(mpm, pto.TTOpts);
+  addModulePass<TaskSpawningPass>(mpm);
+  addModulePass<LoopSpawningPass>(mpm, pto.TTOpts);
 
-    if (clVerify == Verify::AfterPipelines ||
-        clVerify == Verify::AfterSpawningPipeline)
-      addModulePass<VerifierPass>(mpm);
-  }
+  if (clVerify == Verify::AfterPipelines ||
+      clVerify == Verify::AfterSpawningPipeline)
+    addModulePass<VerifierPass>(mpm);
 
   return mpm;
 }
@@ -519,17 +513,15 @@ llvm::populateKitPostSpawningPasses(PassBuilder &pb, OptimizationLevel optLevel,
                                     ThinOrFullLTOPhase ltoPhase,
                                     const PipelineTuningOptions &pto) {
   ModulePassManager mpm;
+  if (optLevel == OptimizationLevel::O0)
+    return mpm;
 
-  // At optimization level O0, loop spawning will not be run, so there is no
-  // point in running the other Kitsune-specific passes.
-  if (optLevel != OptimizationLevel::O0) {
-    addFunctionPass<HoistAllocasPass>(mpm);
-    addModulePass<EmbHoistAllocasPass>(mpm);
+  addFunctionPass<HoistAllocasPass>(mpm);
+  addModulePass<EmbHoistAllocasPass>(mpm);
 
-    if (clVerify == Verify::AfterPipelines ||
-        clVerify == Verify::AfterPostSpawningPipeline)
-      addModulePass<VerifierPass>(mpm);
-  }
+  if (clVerify == Verify::AfterPipelines ||
+      clVerify == Verify::AfterPostSpawningPipeline)
+    addModulePass<VerifierPass>(mpm);
 
   return mpm;
 }
@@ -539,58 +531,57 @@ llvm::populateKitPostTapirPasses(PassBuilder &pb, OptimizationLevel optLevel,
                                  ThinOrFullLTOPhase ltoPhase,
                                  const PipelineTuningOptions &pto) {
   ModulePassManager mpm;
+  if (optLevel == OptimizationLevel::O0)
+    return mpm;
 
-  // At optimization level O0, loop spawning will not have been run, so there
-  // is no reason to run the passes that operate on the code generated by it.
-  if (optLevel != OptimizationLevel::O0) {
-    const TTOptions &tto = pto.TTOpts;
+  const TTOptions &tto = pto.TTOpts;
 
-    if (clVerify == Verify::BeforePostTapirPipeline)
-      addModulePass<VerifierPass>(mpm);
+  if (clVerify == Verify::BeforePostTapirPipeline)
+    addModulePass<VerifierPass>(mpm);
 
-    pb.invokeKitsunePostTapirEarlyEPCallbacks(mpm, optLevel);
+  pb.invokeKitsunePostTapirEarlyEPCallbacks(mpm, optLevel);
 
-    addModulePass<PrefetchForDevicePass>(mpm, tto);
-    addModulePass<EmbSimplifyPass>(mpm);
-    addModulePass<EmbFinalizeReductionsPass>(mpm);
-    addModulePass<EmbLowerIntrinsicsPass>(mpm, tto);
-    addModulePass<EmbResolveLibDeviceCallsPass>(mpm, tto);
-    addModulePass<EmbPreparePass>(mpm, tto);
-    addModulePass<EmbLinkLibDeviceBitcodePass>(mpm, tto);
-    addModulePass<EmbOptimizePass>(mpm, tto);
+  addModulePass<PrefetchForDevicePass>(mpm, tto);
+  addModulePass<EmbSimplifyPass>(mpm);
+  addModulePass<EmbFinalizeReductionsPass>(mpm);
+  addModulePass<EmbLowerIntrinsicsPass>(mpm, tto);
+  addModulePass<EmbResolveLibDeviceCallsPass>(mpm, tto);
+  addModulePass<EmbPreparePass>(mpm, tto);
+  addModulePass<EmbLinkLibDeviceBitcodePass>(mpm, tto);
+  addModulePass<EmbOptimizePass>(mpm, tto);
 
-    pb.invokeKitsunePostTapirLateEPCallbacks(mpm, optLevel);
+  pb.invokeKitsunePostTapirLateEPCallbacks(mpm, optLevel);
 
-    addModulePass<RecomputeKernelPropertiesPass>(mpm);
-    addModulePass<GenerateCtorsPass>(mpm, tto);
+  addModulePass<RecomputeKernelPropertiesPass>(mpm);
+  addModulePass<GenerateCtorsPass>(mpm, tto);
 
-    pb.invokeKitsunePostTapirLastEPCallbacks(mpm, optLevel);
+  pb.invokeKitsunePostTapirLastEPCallbacks(mpm, optLevel);
 
-    if (clVerify == Verify::AfterPipelines ||
-        clVerify == Verify::AfterPostTapirPipeline)
-      addModulePass<VerifierPass>(mpm);
-  }
+  if (clVerify == Verify::AfterPipelines ||
+      clVerify == Verify::AfterPostTapirPipeline)
+    addModulePass<VerifierPass>(mpm);
 
   return mpm;
 }
 
 void llvm::populateKitCodeGenPasses(legacy::PassManager &pm,
                                     const TTOptions &tto) {
-  if (tto.hasTTID()) {
-    // Initialize some legacy passes. This is because we run some "middle-end"
-    // passes as part of the codegen pipeline and we would like the names of the
-    // passes to be printed correctly when we debug the pass manager.
-    PassRegistry *registry = PassRegistry::getPassRegistry();
-    initializeCore(*registry);
-    initializeIPO(*registry);
+  if (!tto.hasTTID())
+    return;
 
-    addPass(pm, createLowerIntrinsicsLegacyPass());
-    pm.add(createGlobalDCEPass());
-    addPass(pm, createStripKitAddrSpacesLegacyPass());
-    addPass(pm, createCodeGenFatBinariesLegacyPass(tto));
+  // Initialize some legacy passes. This is because we run some "middle-end"
+  // passes as part of the codegen pipeline and we would like the names of the
+  // passes to be printed correctly when we debug the pass manager.
+  PassRegistry *registry = PassRegistry::getPassRegistry();
+  initializeCore(*registry);
+  initializeIPO(*registry);
 
-    if (clVerify == Verify::AfterPipelines ||
-        clVerify == Verify::AfterCodeGenPipeline)
-      pm.add(createVerifierPass());
-  }
+  addPass(pm, createLowerIntrinsicsLegacyPass());
+  pm.add(createGlobalDCEPass());
+  addPass(pm, createStripKitAddrSpacesLegacyPass());
+  addPass(pm, createCodeGenFatBinariesLegacyPass(tto));
+
+  if (clVerify == Verify::AfterPipelines ||
+      clVerify == Verify::AfterCodeGenPipeline)
+    pm.add(createVerifierPass());
 }
