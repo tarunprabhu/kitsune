@@ -7,10 +7,17 @@
 ; the presence of any non-PHI instructions in the header does not result in
 ; incorrect code generation. But, obviously, this will not always be the case.
 ;
-; RUN: opt -passes=kit-verify-prelower %s -disable-output 2>&1 \
-; RUN:     | FileCheck %s
+; RUN: opt -passes=kit-verify-prelower %s \
+; RUN:     -disable-output 2>&1 \
+; RUN:     | FileCheck %s --check-prefix=NO-WARN --allow-empty
 ;
-; CHECK: warning: tapir loop header contains unexpected instruction '{{.+}}'
+; NO-WARN-NOT: {{^.+$}}
+;
+; RUN: opt -passes=kit-verify-prelower -kit-verify-prelower-wextra %s \
+; RUN:     -disable-output 2>&1 \
+; RUN:     | FileCheck %s --check-prefix=WARN
+;
+; WARN: tapir loop header contains unexpected instruction
 
 define void @f(i64 %n) {
 entry:

@@ -74,6 +74,11 @@ static cl::opt<bool> clDisableVerifyPreLower(
     cl::cat(cl::catKitClDevOpts),
     cl::desc("Disable Kitsune's pre-lowering verifier"));
 
+static cl::opt<bool> clVerifyPreLowerWextra(
+    "kit-verify-prelower-wextra", cl::init(false), cl::Hidden,
+    cl::cat(cl::catKitClDevOpts),
+    cl::desc("Enable extra warnings in Kitsune's pre-lowering verifier"));
+
 namespace {
 
 static SmallSet<const SyncInst *, 4> getSyncInstsFor(const Value &syncRegion) {
@@ -295,11 +300,17 @@ bool VerifierF::checkTapirLoopHeader(Loop &loop) {
       // because it causes too many codes to break. The underlying issue can
       // probably be fixed by making some LLVM passes - notably the loop
       // vectorizer - tapir-aware. Until then, we issue a warning instead of an
-      // error; the way Kitsune currently works, the presence of any non-PHI
-      // instructions in the header does not result in incorrect code
-      // generation. But, obviously, this will not always be the case.
-      return emitDiag(loop, DiagID::WarnTapirLoopHeaderInstNotPHI,
-                      getName(inst));
+      // error; the way Kitsune currently lowers tapir loops, the presence of
+      // any non-PHI instructions in the header does not result in incorrect
+      // code generation. Of course, Kitsune's lowering strategy may change.
+      //
+      // Kitsune's own passes add instructions to the tapir loop header in
+      // response to the LLVM passes doing so. As a result, this warning may be
+      // emitted more often than we like. For now, we disable the warnings to
+      // make it easier to notice other, potentially more relevant, diagnostics.
+      if (clVerifyPreLowerWextra)
+        return emitDiag(loop, DiagID::WarnTapirLoopHeaderInstNotPHI,
+                        getName(inst));
     }
   }
 
