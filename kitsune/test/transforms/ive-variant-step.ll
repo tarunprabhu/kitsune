@@ -18,7 +18,7 @@ body:
   reattach within %syncreg, label %latch
 
 latch:
-  %step = call i64 @ext(i64 %j)
+  %step = call i64 @ext()
   %inc.i = add i64 %i, 1
   %next.j = add i64 %j, %step
   %cmp.i = icmp eq i64 %inc.i, %n
@@ -28,7 +28,7 @@ exit:
   ret void
 }
 
-declare i64 @ext(i64)
+declare i64 @ext()
 
 !0 = !{!"tapir.loop.target", i32 1}
 !1 = distinct !{!1, !0}

@@ -386,6 +386,7 @@ llvm::populateKitPreparePasses(PassBuilder &pb, OptimizationLevel optLevel,
     // We run the secondary induction variable elimination pass because the
     // GuardLoop pass requires loops to have a single induction variable.
     addLoopPass<SecondaryIVEliminationPass>(fpm);
+    addFunctionPass<ADCEPass>(fpm);
 
     // The tapir loops must be guarded before they can be prepared.
     addLoopPassMSSA<GuardLoopPass>(fpm);

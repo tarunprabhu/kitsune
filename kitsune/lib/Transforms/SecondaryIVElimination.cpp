@@ -6,23 +6,23 @@
 //
 //===----------------------------------------------------------------------===//
 //
-// Eliminate non-primary induction variables from tapir loops. This ensures
+// Replace all uses of non-primary induction variables in tapir loops with a
+// value that is derived from the primary loop induction variable. This ensures
 // that all tapir loops have exactly one induction variable. This can only
 // replace secondary induction variables that are non-side-effecting functions
 // of the canonical induction variable of the tapir loop.
 //
-// NOTE: The current implementation is more restrictive than it needs to be. It
-// only supports replacing secondary induction variables, siv, whose updated
-// value, siv', is of the form
-//
-//     siv' = siv OP c
-//
-// where OP is a supported binary operator and c is a compile-time constant.
+// NOTE: This pass does not actually eliminate the secondary IV's. An earlier
+// implementation actually removed the IV as well, so the name actually
+// reflected the nature of the pass. However, secondary IV's sometimes have
+// dependencies on other secondary IV's - which makes it tricky to eliminate
+// them here. The logic would have duplicated some of the logic from the *DCE
+// family of passes. Rather than do that, we only replace all uses here, and
+// ensure that a DCE pass runs after this in the pipeline.
 //
 //===----------------------------------------------------------------------===//
 
 #include "kitsune/Transforms/SecondaryIVElimination.h"
-#include "kitsune/Core/ConstantUtils.h"
 #include "kitsune/Core/Diagnostics.h"
 #include "kitsune/Core/InstUtils.h"
 #include "kitsune/Core/LoopUtils.h"
@@ -30,8 +30,7 @@
 #include "kitsune/Support/ErrorHandling.h"
 #include "llvm/Analysis/LoopInfo.h"
 #include "llvm/Analysis/ScalarEvolution.h"
-#include "llvm/Analysis/TapirTaskInfo.h"
-#include "llvm/IR/Module.h"
+#include "llvm/IR/IRBuilder.h"
 #include "llvm/Transforms/Utils/ScalarEvolutionExpander.h"
 
 #define DEBUG_TYPE "kit-ive"
@@ -44,6 +43,7 @@ namespace {
 class SecondaryIVElimination {
 private:
   LoopInfo &li;
+  ScalarEvolution &se;
 
 private:
   bool checkIntOrFPInduction(PHINode &iv, Loop &loop);
@@ -51,7 +51,7 @@ private:
   bool checkInductionType(PHINode &iv, Loop &loop);
   bool check(Loop &loop);
 
-  bool eliminate(PHINode &iv, Value *repl, Loop &loop);
+  bool replaceUsesInLoop(PHINode &iv, Value *repl, Loop &loop);
 
   bool tryToEliminateFPAdd(PHINode &secIV, Value *step, Loop &loop);
   bool tryToEliminateFPSub(PHINode &secIV, Value *step, Loop &loop);
@@ -70,46 +70,50 @@ private:
   bool tryToEliminateIntLShr(PHINode &secIV, Value *step, Loop &loop);
   bool tryToEliminateIntAShr(PHINode &secIV, Value *step, Loop &loop);
 
-  bool tryToEliminateIntOrFPIV(PHINode &secIV, Loop &loop);
+  bool tryToEliminateIntIVWithSCEV(PHINode &secIV, Loop &loop);
+  bool tryToEliminateIntIV(PHINode &secIV, Loop &loop);
+  bool tryToEliminateFPIV(PHINode &secIV, Loop &loop);
+  bool tryToEliminatePtrIVWithSCEV(PHINode &secIV, Loop &loop);
   bool tryToEliminatePtrIV(PHINode &secIV, Loop &loop);
   bool tryToEliminate(PHINode &secIV, Loop &loop);
 
 public:
-  SecondaryIVElimination(LoopInfo &li) : li(li) {}
+  SecondaryIVElimination(LoopInfo &li, ScalarEvolution &se) : li(li), se(se) {}
 
   bool run(Loop &loop);
 };
 
 } // namespace
 
-static IRBuilder<> getIRBuilder(Loop &loop) {
-  BasicBlock *body = getTapirLoopDetachedBlock(loop);
-  return IRBuilder<>(&*body->getFirstNonPHIOrDbg());
+static inline IRBuilder<> getIRBuilder(Loop &loop) {
+  // We really should not be adding anything to the tapir loop header. The
+  // normalized form of the tapir loop should have only PHI nodes and a detach
+  // instruction in the header. However, other passes in LLVM such as
+  // InstCombine have not been updated to be aware of tapir loops and they will
+  // add instructions to it as they see fit.
+  //
+  // TODO: InstCombine and other passes should be fixed to be aware of tapir
+  // loops so they don't add instructions to the header.
+  //
+  // Until then, we add instructions to the header as well since other passes
+  // may have added instructions there. If we were to add the instructions to
+  // the detached block - as we ought to - we may end up with an invalid
+  // module since we may have a definition after a use.
+  BasicBlock *header = loop.getHeader();
+  return IRBuilder<>(&*header->getFirstNonPHIOrDbg());
 }
 
-bool SecondaryIVElimination::eliminate(PHINode &secIV, Value *repl,
-                                       Loop &loop) {
-  LLVM_DEBUG(dbgs() << "SecIVE:   Eliminating secondary induction '"
+bool SecondaryIVElimination::replaceUsesInLoop(PHINode &secIV, Value *repl,
+                                               Loop &loop) {
+  LLVM_DEBUG(dbgs() << "SecIVE:   Replacing uses of secondary induction '"
                     << getName(secIV) << "'\n");
 
   BasicBlock *latch = loop.getLoopLatch();
   secIV.replaceUsesWithIf(repl,
                           [latch](Use &u) { return !isUseInBlock(u, *latch); });
 
-  // The only remaining use of the secondary IV will be the increment in the
-  // loop latch.
-  Value *secIVNext = secIV.getIncomingValueForBlock(latch);
-
-  // There is a cyclic dependence between the secIV definition and its uses
-  // since the use is an incoming value in the definition. To remove the use,
-  // we must break the cycle. We do this by replacing the incoming value with
-  // a constant.
-  secIV.setIncomingValueForBlock(latch, getZero(secIV.getType()));
-
-  // Now, we can finally erase everything.
-  cast<Instruction>(secIVNext)->eraseFromParent();
-  secIV.eraseFromParent();
-
+  // Ideally, we should return false if no uses were actually replaced. But
+  // that is not the easiest thing to do cleanly, so we always return true.
   return true;
 }
 
@@ -139,7 +143,7 @@ bool SecondaryIVElimination::tryToEliminateFPAdd(PHINode &secIV, Value *step,
   Value *stride = builder.CreateFMul(cstPIV, step);
   Value *repl = builder.CreateFAdd(secInit, stride);
 
-  return eliminate(secIV, repl, loop);
+  return replaceUsesInLoop(secIV, repl, loop);
 }
 
 // Replace a secondary induction variable, `siv` with initial value `init`,
@@ -169,7 +173,7 @@ bool SecondaryIVElimination::tryToEliminateFPSub(PHINode &secIV, Value *step,
   Value *stride = builder.CreateFMul(cstPIV, step);
   Value *repl = builder.CreateFSub(secInit, stride);
 
-  return eliminate(secIV, repl, loop);
+  return replaceUsesInLoop(secIV, repl, loop);
 }
 
 // Replace a secondary induction variable, `siv` with initial value `init`,
@@ -202,7 +206,7 @@ bool SecondaryIVElimination::tryToEliminateFPMul(PHINode &secIV, Value *step,
                                           {step, primIV});
   Value *repl = builder.CreateFMul(secInit, stride);
 
-  return eliminate(secIV, repl, loop);
+  return replaceUsesInLoop(secIV, repl, loop);
 }
 
 // Replace a secondary induction variable, `siv` with initial value `init`,
@@ -235,7 +239,7 @@ bool SecondaryIVElimination::tryToEliminateFPDiv(PHINode &secIV, Value *step,
                                           {step, primIV});
   Value *repl = builder.CreateFDiv(secInit, stride);
 
-  return eliminate(secIV, repl, loop);
+  return replaceUsesInLoop(secIV, repl, loop);
 }
 
 // Replace a secondary induction variable, `siv` with initial value `init`,
@@ -264,7 +268,7 @@ bool SecondaryIVElimination::tryToEliminateIntAdd(PHINode &secIV, Value *step,
   Value *stride = builder.CreateMul(cstPIV, step);
   Value *repl = builder.CreateAdd(secInit, stride);
 
-  return eliminate(secIV, repl, loop);
+  return replaceUsesInLoop(secIV, repl, loop);
 }
 
 // Replace a secondary induction variable, `siv` with initial value `init`,
@@ -293,7 +297,7 @@ bool SecondaryIVElimination::tryToEliminateIntSub(PHINode &secIV, Value *step,
   Value *stride = builder.CreateMul(cstPIV, step);
   Value *repl = builder.CreateSub(secInit, stride);
 
-  return eliminate(secIV, repl, loop);
+  return replaceUsesInLoop(secIV, repl, loop);
 }
 
 // Replace a secondary induction variable, `siv` with initial value `init`,
@@ -380,7 +384,7 @@ bool SecondaryIVElimination::tryToEliminateIntLShl(PHINode &secIV, Value *step,
   Value *stride = builder.CreateMul(cstPIV, step);
   Value *repl = builder.CreateShl(secInit, stride);
 
-  return eliminate(secIV, repl, loop);
+  return replaceUsesInLoop(secIV, repl, loop);
 }
 
 // Replace a secondary induction variable, `siv` with initial value `init`,
@@ -409,7 +413,7 @@ bool SecondaryIVElimination::tryToEliminateIntLShr(PHINode &secIV, Value *step,
   Value *stride = builder.CreateMul(cstPIV, step);
   Value *repl = builder.CreateLShr(secInit, stride);
 
-  return eliminate(secIV, repl, loop);
+  return replaceUsesInLoop(secIV, repl, loop);
 }
 
 // Replace a secondary induction variable, `siv` with initial value `init`,
@@ -438,11 +442,44 @@ bool SecondaryIVElimination::tryToEliminateIntAShr(PHINode &secIV, Value *step,
   Value *stride = builder.CreateMul(cstPIV, step);
   Value *repl = builder.CreateAShr(secInit, stride);
 
-  return eliminate(secIV, repl, loop);
+  return replaceUsesInLoop(secIV, repl, loop);
 }
 
-bool SecondaryIVElimination::tryToEliminateIntOrFPIV(PHINode &secIV,
-                                                     Loop &loop) {
+bool SecondaryIVElimination::tryToEliminateIntIVWithSCEV(PHINode &secIV,
+                                                         Loop &loop) {
+  if (auto *scRec = dyn_cast_or_null<SCEVAddRecExpr>(se.getSCEV(&secIV))) {
+    IRBuilder<> builder = getIRBuilder(loop);
+    SCEVExpander scExpander(se, /*name=*/"");
+
+    const SCEV *scStart = scRec->getStart();
+    const SCEV *scStep = scRec->getStepRecurrence(se);
+    Instruction *insertPt = &*builder.GetInsertPoint();
+    assert(scExpander.isSafeToExpandAt(scStart, insertPt) &&
+           "Safe to expand start of secondary recurrence");
+    assert(scExpander.isSafeToExpandAt(scStep, insertPt) &&
+           "Safe to expand step of secondary recurrence");
+
+    PHINode *primIV = loop.getCanonicalInductionVariable();
+    Type *secType = secIV.getType();
+    Value *secInit = scExpander.expandCodeFor(scStart, secType, insertPt);
+    Value *secStep = scExpander.expandCodeFor(scStep, secType, insertPt);
+
+    Value *cstPIV = builder.CreateIntCast(primIV, secType, /*IsSigned=*/false);
+    Value *stride = builder.CreateMul(cstPIV, secStep);
+    Value *repl = builder.CreateAdd(secInit, stride);
+
+    return replaceUsesInLoop(secIV, repl, loop);
+  }
+  return false;
+}
+
+bool SecondaryIVElimination::tryToEliminateIntIV(PHINode &secIV, Loop &loop) {
+  // Check for the simple case first. If ScalarEvolution can compute a
+  // recurrence for the secondary IV, we can use that to compute the value of
+  // the IV as a function of the primary loop induction variable.
+  if (tryToEliminateIntIVWithSCEV(secIV, loop))
+    return true;
+
   // Don't need to check anything here because everything has been validated
   // in check(). The loop is in simplify form, so a preheader and unique latch
   // are guaranteed to exist.
@@ -460,16 +497,41 @@ bool SecondaryIVElimination::tryToEliminateIntOrFPIV(PHINode &secIV,
   case BinaryOperator::Shl: return tryToEliminateIntLShl(secIV, step, loop);
   case BinaryOperator::LShr: return tryToEliminateIntLShr(secIV, step, loop);
   case BinaryOperator::AShr: return tryToEliminateIntAShr(secIV, step, loop);
+  default: break;
+  }
+  llvm_unreachable("tryToEliminateIntIV: BinaryOperator not handled");
+}
+
+bool SecondaryIVElimination::tryToEliminateFPIV(PHINode &secIV, Loop &loop) {
+  // Don't need to check anything here because everything has been validated
+  // in check(). The loop is in simplify form, so a preheader and unique latch
+  // are guaranteed to exist.
+  Value *upd = secIV.getIncomingValueForBlock(loop.getLoopLatch());
+  BinaryOperator *binOp = cast<BinaryOperator>(upd);
+  Value *step = getNonMatchingOperand(*binOp, &secIV);
+  switch (binOp->getOpcode()) {
   case BinaryOperator::FAdd: return tryToEliminateFPAdd(secIV, step, loop);
   case BinaryOperator::FSub: return tryToEliminateFPSub(secIV, step, loop);
   case BinaryOperator::FMul: return tryToEliminateFPMul(secIV, step, loop);
   case BinaryOperator::FDiv: return tryToEliminateFPDiv(secIV, step, loop);
-  default:
-    llvm_unreachable("tryToEliminateIntOrFPIV: BinaryOperator not handled");
+  default: break;
   }
+  llvm_unreachable("tryToEliminateFPIV: BinaryOperator not handled");
+}
+
+bool SecondaryIVElimination::tryToEliminatePtrIVWithSCEV(PHINode &secIV,
+                                                         Loop &loop) {
+  // TODO: Implement this. Pointer types are SCEVable, but we currently don't
+  // have an example where we need to do this.
+  return false;
 }
 
 bool SecondaryIVElimination::tryToEliminatePtrIV(PHINode &secIV, Loop &loop) {
+  // Pointer types are SCEVable, so it may be that we can do something with
+  // ScalarEvolution.
+  if (tryToEliminatePtrIVWithSCEV(secIV, loop))
+    return true;
+
   // Currently, we only support the following case:
   //
   //     %obj = load ptr, ptr %p
@@ -503,8 +565,10 @@ bool SecondaryIVElimination::tryToEliminate(PHINode &secIV, Loop &loop) {
                     << "'\n");
 
   Type *ivTy = secIV.getType();
-  if (ivTy->isIntegerTy() || ivTy->isFloatingPointTy())
-    return tryToEliminateIntOrFPIV(secIV, loop);
+  if (ivTy->isIntegerTy())
+    return tryToEliminateIntIV(secIV, loop);
+  else if (ivTy->isFloatingPointTy())
+    return tryToEliminateFPIV(secIV, loop);
   else if (ivTy->isPointerTy())
     return tryToEliminatePtrIV(secIV, loop);
   else
@@ -565,8 +629,32 @@ bool SecondaryIVElimination::checkIntOrFPInduction(PHINode &iv, Loop &loop) {
 
   BasicBlock *latch = loop.getLoopLatch();
 
-  // We currently only support eliminating secondary arithmetic inductions of
-  // the form
+  // The only uses of the secondary IV in the loop latch must be the increment
+  // that flows back to the loop header. If that is not the case, we may not
+  // be able to safely eliminate the IV.
+  SmallVector<Value *, 1> usesInLatch;
+  for (Use &u : iv.uses())
+    if (isUseInBlock(u, *latch))
+      usesInLatch.push_back(u.getUser());
+
+  if (usesInLatch.size() > 1)
+    return emitDiagExit(iv, DiagID::ErrTapirLoopIVUsesInLatch);
+
+  // If the secondary induction can be described as a scalar recurrence, we can
+  // replace it fairly easily.
+  if (se.isSCEVable(iv.getType()) &&
+      dyn_cast_or_null<SCEVAddRecExpr>(se.getSCEV(&iv)))
+    return true;
+
+  // In certain cases, the secondary IV may not have been updated in the loop
+  // latch. In this case, ScalarEvolution must have computed a recurrence for
+  // the IV. If it was not able to do so, there is certainly nothing we can do.
+  if (usesInLatch.empty() ||
+      iv.getIncomingValueForBlock(latch) != usesInLatch[0])
+    return emitDiagExit(iv, DiagID::ErrTapirLoopIVNotUpdatedInLatch);
+
+  // Otherwise, we currently only support eliminating secondary arithmetic
+  // inductions of the form
   //
   //     x = x OP s
   //
@@ -582,19 +670,6 @@ bool SecondaryIVElimination::checkIntOrFPInduction(PHINode &iv, Loop &loop) {
   unsigned opcode = binOp->getOpcode();
   if (!isSupportedBinOp(opcode))
     return emitDiagExit(iv, DiagID::ErrSecIVOperator, getBinOpName(opcode));
-
-  // The only uses of the secondary IV in the loop latch must be the increment
-  // that flows back to the loop header. If that is not the case, we may not
-  // be able to safely eliminate the IV.
-  SmallVector<Value *, 1> usesInLatch;
-  for (Use &u : iv.uses())
-    if (isUseInBlock(u, *latch))
-      usesInLatch.push_back(u.getUser());
-
-  if (usesInLatch.size() != 1)
-    return emitDiagExit(iv, DiagID::ErrTapirLoopIVUsesInLatch);
-  else if (iv.getIncomingValueForBlock(latch) != usesInLatch[0])
-    return emitDiagExit(iv, DiagID::ErrTapirLoopIVNotUpdatedInLatch);
 
   return true;
 }
@@ -650,25 +725,7 @@ bool SecondaryIVElimination::checkInductionType(PHINode &iv, Loop &loop) {
 }
 
 bool SecondaryIVElimination::check(Loop &loop) {
-  // We have to ensure that there are no non-phi instructions in the header.
-  // This is strictly enforced for tapir loops just loop-spawning, but we have
-  // to do so here as well. The code to compute the secondary IV from the
-  // primary IV will be inserted in the detached block of the tapir loop. If
-  // any uses of the secondary IV are present in the header, this will result
-  // in an invalid module.
-  BasicBlock *header = loop.getHeader();
-  if (!isa<DetachInst>(header->getTerminator()))
-    return emitDiagExit(loop, DiagID::ErrTapirLoopBlockTerminator, "header",
-                        "detach");
-
-  // This is a sanity check in case a pass that ran before this broke the tapir
-  // loop in some way. The code in this pass expects the detach instruction to
-  // be present.
-  for (Instruction &inst : *header)
-    if (!isa<PHINode>(inst) && !isa<DetachInst>(inst))
-      return emitDiagExit(loop, DiagID::ErrTapirLoopHeaderInstNotPHI);
-
-  // Th computation of the secondary IV as a function of the primary IV assumes
+  // The computation of the secondary IV as a function of the primary IV assumes
   // that the primary IV is canonical.
   PHINode *primIV = loop.getCanonicalInductionVariable();
   if (!primIV)
@@ -727,8 +784,9 @@ SecondaryIVEliminationPass::run(Loop &loop, LoopAnalysisManager &am,
                                 LoopStandardAnalysisResults &ar,
                                 LPMUpdater &updater) {
   LoopInfo &li = ar.LI;
+  ScalarEvolution &se = ar.SE;
 
-  if (!SecondaryIVElimination(li).run(loop))
+  if (!SecondaryIVElimination(li, se).run(loop))
     return PreservedAnalyses::all();
   return getLoopPassPreservedAnalyses();
 }
