@@ -110,9 +110,10 @@ raw_ostream &llvm::detail::emitDiagnostic(raw_ostream &os,
   emitPrefix(os, loc);
   emitMsg(os, msg);
   if (loc.empty() && severity != DiagnosticSeverity::DS_Note) {
+    if (!inst.getType()->isVoidTy())
+      emitDiagnosticTo(os, DiagID::NoteFromInstruction, getName(inst));
     if (const BasicBlock *bb = inst.getParent())
-      if (bb->hasName())
-        emitDiagnosticTo(os, DiagID::NoteFromBasicBlock, getName(*bb));
+      emitDiagnosticTo(os, DiagID::NoteFromBasicBlock, getName(*bb));
     if (const Function *f = inst.getFunction())
       emitDiagnosticTo(os, DiagID::NoteFromFunction, getName(*f));
   }
