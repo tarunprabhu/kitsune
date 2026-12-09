@@ -29,19 +29,19 @@ class Value;
 /// \addtogroup kitsune
 /// @{
 
-/// Insert a call to fprintf to write to stdout. The call will be inserted at
-/// the insertion point of the given IRBuilder. \p args are passed as is to
-/// printf. Their types must be consistent with the contents of the format
-/// string \p fmt. Returns the inserted call.
+/// Insert a call to printf. The call will be inserted at the insertion point of
+/// the given IRBuilder. \p args are passed as is to printf. Their types must be
+/// consistent with the contents of the format string \p fmt. Returns the
+/// inserted call.
 ///
 /// The insertion point of the builder must be valid.
 Value *insertPrintStdout(IRBuilder<> &builder, StringRef fmt,
                          ArrayRef<Value *> args, StringRef name = "");
 
-/// Insert a call to fprintf to write to stdout. The call will be inserted
-/// before the insertion point \p insertPt. \p args are passed as is to printf.
-/// Their types must be consistent with the contents of the format string
-/// \p fmt. Returns the inserted call.
+/// Insert a call to printf. The call will be inserted before the insertion
+/// point \p insertPt. \p args are passed as is to printf. Their types must be
+/// consistent with the contents of the format string \p fmt. Returns the
+/// inserted call.
 ///
 /// \p insertPt must be valid.
 Value *insertPrintStdout(InsertPosition insertPt, StringRef fmt,

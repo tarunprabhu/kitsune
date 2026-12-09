@@ -18,7 +18,7 @@ using namespace llvm;
 
 namespace {
 
-static void checkInsertPrintf(Function &f, StringRef stream) {
+static void checkInsertPrintf(Function &f, StringRef func) {
   std::string buf;
   raw_string_ostream os(buf);
   os << f << "\n";
@@ -27,13 +27,21 @@ static void checkInsertPrintf(Function &f, StringRef stream) {
   SmallVector<StringRef, 8> lines;
   SplitString(buf, lines, "\n\r");
 
-  SmallVector<std::string, 8> expected = {
-      "define void @f() {",
-      llvm::formatv("  %1 = load ptr, ptr @{0}", stream),
-      "  %2 = call i32 (ptr, ptr, ...) @fprintf(ptr %1, ptr @0, i32 21)",
+  SmallVector<std::string, 4> expected = {"define void @f() {"};
+  if (func == "fprintf") {
+    expected.append({
+        "  %1 = load ptr, ptr @stderr",
+        "  %2 = call i32 (ptr, ptr, ...) @fprintf(ptr %1, ptr @0, i32 21)",
+    });
+  } else {
+    expected.append({
+        "  %1 = call i32 (ptr, ...) @printf(ptr @0, i32 21)",
+    });
+  }
+  expected.append({
       "  ret void",
       "}",
-  };
+  });
 
   EXPECT_EQ(lines.size(), expected.size());
   for (unsigned i = 0, e = lines.size(); i < e; ++i)
@@ -58,7 +66,7 @@ TEST(KitPrintfDebugging, insertPrintfStdoutBuilder) {
 
   IRBuilder<> builder(ret);
   insertPrintStdout(builder, "write: %d\n", {c});
-  checkInsertPrintf(*f, "stdout");
+  checkInsertPrintf(*f, "printf");
 }
 
 TEST(KitPrintfDebugging, insertPrintfStderrBuilder) {
@@ -66,21 +74,21 @@ TEST(KitPrintfDebugging, insertPrintfStderrBuilder) {
 
   IRBuilder<> builder(ret);
   insertPrintStderr(builder, "write: %d\n", {c});
-  checkInsertPrintf(*f, "stderr");
+  checkInsertPrintf(*f, "fprintf");
 }
 
 TEST(KitPrintfDebugging, insertPrintfStdoutInsertPt) {
   TEST_INSERT_PRINTF_HEADER
 
   insertPrintStdout(ret->getIterator(), "write: %d\n", {c});
-  checkInsertPrintf(*f, "stdout");
+  checkInsertPrintf(*f, "printf");
 }
 
 TEST(KitPrintfDebugging, insertPrintfStderrInsertPt) {
   TEST_INSERT_PRINTF_HEADER
 
   insertPrintStderr(ret->getIterator(), "write: %d\n", {c});
-  checkInsertPrintf(*f, "stderr");
+  checkInsertPrintf(*f, "fprintf");
 }
 
 } // namespace

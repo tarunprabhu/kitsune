@@ -17,82 +17,91 @@
 #include "kitsune/Core/PrintfDebugging.h"
 #include "kitsune/Core/BasicBlockUtils.h"
 #include "kitsune/Core/ConstantUtils.h"
-#include "llvm/IR/Instructions.h"
+#include "kitsune/Core/IRBuilderUtils.h"
 #include "llvm/IR/Module.h"
 
 using namespace llvm;
 
-/// Get or insert a declaration for fprintf in the module \p m.
-static FunctionCallee getOrInsertPrintfDecl(Module &m) {
+// Get or insert a declaration for a suitable print function. If \p stderr is
+// true, this will be fprintf, otherwise it will be printf.
+static FunctionCallee getOrInsertXPrintfDecl(Module &m, bool stderr) {
   LLVMContext &ctx = m.getContext();
   Type *i32 = Type::getInt32Ty(ctx);
   Type *ptr = PointerType::getUnqual(ctx);
-  FunctionType *fty = FunctionType::get(i32, {ptr, ptr}, /*IsVarArg=*/true);
 
-  return m.getOrInsertFunction("fprintf", fty);
+  if (stderr) {
+    FunctionType *fty = FunctionType::get(i32, {ptr, ptr}, /*IsVarArg=*/true);
+    return m.getOrInsertFunction("fprintf", fty);
+  } else {
+    FunctionType *fty = FunctionType::get(i32, {ptr}, /*IsVarArg=*/true);
+    return m.getOrInsertFunction("printf", fty);
+  }
 }
 
-/// Get or insert a declaration for a libc stream variable. The name of the
-/// variable, \p stream must be either "stdout", or "stderr".
-static GlobalVariable *getOrInsertIOStreamDecl(StringRef stream, Module &m) {
-  if (GlobalVariable *g = m.getGlobalVariable(stream))
+// Get or insert a declaration for a libc stream variable for stderr.
+static GlobalVariable *getOrInsertStderrStreamDecl(Module &m) {
+  StringRef name = "stderr";
+  if (GlobalVariable *g = m.getGlobalVariable(name))
     return g;
 
   LLVMContext &ctx = m.getContext();
   Type *ptr = PointerType::getUnqual(ctx);
   return new GlobalVariable(m, ptr, /*isConstant=*/false,
                             GlobalValue::ExternalLinkage,
-                            /*Initializer=*/nullptr, stream);
+                            /*Initializer=*/nullptr, name);
 }
 
-static Value *insertPrintfImpl(InsertPosition insertPt, StringRef stream,
-                               StringRef fmt, ArrayRef<Value *> args,
-                               StringRef name) {
-  assert(insertPt.getBasicBlock() &&
-         "insertBefore must be set to a valid basic block");
-
-  Module *m = getModule(*insertPt.getBasicBlock());
-  assert(m && "insertBefore must be set to a basic block in a module");
+static Value *insertXPrintfImpl(IRBuilder<> &builder, StringRef fmt,
+                                ArrayRef<Value *> args, StringRef name,
+                                bool stderr) {
+  Module *m = getModule(builder);
+  assert(m && "Builder must be set to a basic block in a module");
 
   LLVMContext &ctx = m->getContext();
   PointerType *ptr = PointerType::getUnqual(ctx);
 
-  FunctionCallee fprintf = getOrInsertPrintfDecl(*m);
-  GlobalVariable *strmDecl = getOrInsertIOStreamDecl(stream, *m);
-  GlobalVariable *fprintfFmt = createConstString(fmt, *m);
+  FunctionCallee printFunc = getOrInsertXPrintfDecl(*m, stderr);
+  SmallVector<Value *, 4> printArgs;
 
-  LoadInst *strm = new LoadInst(ptr, strmDecl, "", insertPt);
-  SmallVector<Value *, 4> fprintfArgs = {strm, fprintfFmt};
-  for (Value *arg : args)
-    fprintfArgs.push_back(arg);
+  // When writing to stdout, we just use printf, so we don't need to pass it a
+  // stream object. Otherwise, we need to create an external decl for stderr
+  // and add that to the arguments that will be passed to fprintf.
+  if (stderr) {
+    GlobalVariable *strmDecl = getOrInsertStderrStreamDecl(*m);
+    LoadInst *strm = builder.CreateLoad(ptr, strmDecl);
+    printArgs.push_back(strm);
+  }
 
-  return CallInst::Create(fprintf, fprintfArgs, name, insertPt);
-}
+  // The global variable with the string literal may be in a non-default address
+  // address space if it is created in an embedded bitcode module to be compiled
+  // for a GPU. The *printf functions require the pointers to be in the default
+  // address space.
+  GlobalVariable *gPrintFmt = createConstString(fmt, *m);
+  Value *printFmt = builder.CreateAddrSpaceCast(gPrintFmt, ptr);
+  printArgs.push_back(printFmt);
 
-static Value *insertPrintfImpl(IRBuilder<> &builder, StringRef stream,
-                               StringRef fmt, ArrayRef<Value *> args,
-                               StringRef name) {
-  assert(builder.GetInsertBlock() && "Builder must have a valid insert point");
-
-  return insertPrintfImpl(builder.GetInsertPoint(), stream, fmt, args, name);
+  printArgs.append(args.begin(), args.end());
+  return builder.CreateCall(printFunc, printArgs, name);
 }
 
 Value *llvm::insertPrintStdout(IRBuilder<> &builder, StringRef fmt,
                                ArrayRef<Value *> args, StringRef name) {
-  return insertPrintfImpl(builder, "stdout", fmt, args, name);
+  return insertXPrintfImpl(builder, fmt, args, name, /*stderr=*/false);
 }
 
 Value *llvm::insertPrintStderr(IRBuilder<> &builder, StringRef fmt,
                                ArrayRef<Value *> args, StringRef name) {
-  return insertPrintfImpl(builder, "stderr", fmt, args, name);
+  return insertXPrintfImpl(builder, fmt, args, name, /*stderr=*/true);
 }
 
 Value *llvm::insertPrintStdout(InsertPosition insertPt, StringRef fmt,
                                ArrayRef<Value *> args, StringRef name) {
-  return insertPrintfImpl(insertPt, "stdout", fmt, args, name);
+  IRBuilder<> builder(&*(BasicBlock::iterator)insertPt);
+  return insertXPrintfImpl(builder, fmt, args, name, /*stderr=*/false);
 }
 
 Value *llvm::insertPrintStderr(InsertPosition insertPt, StringRef fmt,
                                ArrayRef<Value *> args, StringRef name) {
-  return insertPrintfImpl(insertPt, "stderr", fmt, args, name);
+  IRBuilder<> builder(&*(BasicBlock::iterator)insertPt);
+  return insertXPrintfImpl(builder, fmt, args, name, /*stderr=*/true);
 }
