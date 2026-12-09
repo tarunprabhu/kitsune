@@ -45,10 +45,10 @@
 //       kit.reduce(&local1, ReduceStrategy::Naive, ...)
 //       kit.reduce(&local2, ReduceStrategy::Naive, ...)
 //     }
-//    __syncwarp();
-//    kit.reduce(&res1, ReduceStrategy::GPUWarpShuffle, local1, ...);
-//    __syncwarp();
-//    kit.reduce(&res2, ReduceStrategy::GPUWarpShuffle, local2, ...);
+//     __syncwarp();
+//     kit.reduce(&res1, ReduceStrategy::GPUWarpShuffle, local1, ...);
+//     __syncwarp();
+//     kit.reduce(&res2, ReduceStrategy::GPUWarpShuffle, local2, ...);
 //
 // This ensures that every thread in a warp performs a reduction. This
 // transformation is only valid if all of the following are true:
@@ -185,9 +185,10 @@ bool EmbFinalizeReductions::runOn(Function &f, TTID tt) {
     // but it is safe. We should try to figure out if it is always safe.
     createCall(call->getIterator(), Intrinsic::kit_gpu_warp_sync, {ctt});
 
-    // The value being reduced will be defined conditionally. Instead, just
-    // load the value from the local reduction here. We could insert a PHI node,
-    // but that is more complicated.
+    // Update the value being reduced in the call. This is simply loaded from
+    // the alloca. On some threads, this will be the result of the warp shuffle.
+    // On others where the warp shuffle was not performed, this will be the
+    // identity of the reduction.
     Value *v = new LoadInst(type, local, "", call->getIterator());
     call->setArgOperand(ReductionInfo::argNumValue, v);
   }
