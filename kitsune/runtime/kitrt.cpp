@@ -358,7 +358,8 @@ extern "C" void __kitrt_nest_bounds(const KitNestContext *pctx, uint64_t tid,
 
   const LoopNestContext *ctx = reinterpret_cast<const LoopNestContext *>(pctx);
   auto [b, e] = kitrt::nestBounds(*ctx, tid, beg, end, level);
-  LOG("bounds(%ld, %d of %d): [%ld, %ld)", tid, level, ctx->depth, b, e);
+  LOG("bounds(%ld, level %d of %d): [%ld, %ld) -> [%ld, %ld)", tid, level,
+      ctx->depth, beg, end, b, e);
 
   *lb = b;
   *ub = e;
