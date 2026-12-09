@@ -400,24 +400,26 @@ llvm::populateKitPreparePasses(PassBuilder &pb, OptimizationLevel optLevel,
 
   // Localize the reductions immediately after the tapir loop has been prepared
   // so we know the structure will not have been mangled by any intervening
-  // optimization passes.
+  // optimization passes. We must also do this before loop unrolling has had a
+  // chance to run. This pass currently does not work properly on unrolled code.
   addFunctionPass<LocalizeReductionsPass>(fpm);
 
-  // We might as well compute the reduction strategy soon after we have
-  // localized the reduction.
+  // We compute the reduction strategy right away since the current
+  // implementation does not analyze the code to find a suitable strategy. Once
+  // we do so, it may be better to do compute it later in the pipeline because
+  // more optimization passes will have had a chance to run and the code may be
+  // easier to analyze. Of course, doing it too late in the pipeline will again
+  // make things more difficult.
   addFunctionPass<ComputeReductionStrategyPass>(fpm);
 
-  // Reduction localization may have created opportunities for the CFG to be
-  // simplified. Do so before we run the early intrinsic lowering because that
-  // might modify the CFG as well.
-  addFunctionPass<SimplifyCFGPass>(fpm);
+  // Lowering some intrinsics right away may allow more optimizations to be
+  // performed.
   addFunctionPass<LowerIntrinsicsEarlyPass>(fpm, pto.TTOpts);
 
-  // Intrinsic lowering may have broken the loop simplify structure. Re-simplify
-  // the loops because the instrumentation pass (if enabled) requires it.
-  addFunctionPass<LoopSimplifyPass>(fpm);
-
   if (pto.KitInstrOpts.enabled()) {
+    // Intrinsic lowering may have broken the loop simplify structure.
+    addFunctionPass<LoopSimplifyPass>(fpm);
+
     // FIXME: The instrument pass should be fixed so it doesn't depend on the
     // loop being in simplify form.
     addFunctionPass<InstrumentPass>(fpm, pto.KitInstrOpts);
