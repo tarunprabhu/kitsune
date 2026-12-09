@@ -141,7 +141,7 @@ void HipContext::initialize() {
   if (std::optional<int> id = kitrt::envLookup<int>("KITHIP_DEVICE_ID")) {
     assert(id >= 0 && "kitrt[hip]: KITHIP_DEVICE_ID is invalid");
     assert(id < deviceCount() && "kitrt[hip]: KITHIP_DEVICE_ID is in range");
-    LOG("env override, using device: %d.\n", id);
+    LOG("env override, using device: %d", id);
     setDeviceID(*id);
   } else {
     LOG("using default device");

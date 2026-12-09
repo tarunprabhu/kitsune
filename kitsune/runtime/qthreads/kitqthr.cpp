@@ -152,7 +152,7 @@ void QthreadsContext::launch(QthrThrdFunc *f, uint64_t start, uint64_t end,
   if (!sync)
     FATAL("Could not create sinc");
 
-  LOG("Launching %ld threads\n", numThrds);
+  LOG("Launching %ld threads", numThrds);
   std::vector<QthreadArgs> thrds(numThrds);
   for (uint64_t t = 0; t < numThrds; ++t) {
     QthreadArgs &thrdArgs = thrds[t];
@@ -165,7 +165,7 @@ void QthreadsContext::launch(QthrThrdFunc *f, uint64_t start, uint64_t end,
     if (qthread_fork((qthread_f)launchOnThread, &thrdArgs, nullptr))
       FATAL("Could not fork thread");
   }
-  LOG("Waiting for %ld threads to sync\n", numThrds);
+  LOG("Waiting for %ld threads to sync", numThrds);
 
   // Since the qt_sinc_t object does not perform a reduction, there is no result
   // to be read, so just pass nullptr as the target.

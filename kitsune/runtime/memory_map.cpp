@@ -115,7 +115,7 @@ void __kitrt_register_mem_alloc(void *addr, size_t size) {
   mtxAllocs.lock();
   gAllocs[addr] = entry;
   mtxAllocs.unlock();
-  LOG("registered memory allocation (%p) of %ld bytes\n", addr, size);
+  LOG("registered memory allocation (%p) of %ld bytes", addr, size);
 }
 
 void __kitrt_unregister_mem_alloc(void *addr) {
@@ -131,7 +131,7 @@ void __kitrt_unregister_mem_alloc(void *addr) {
     mtxAllocs.lock();
     gAllocs.erase(ait);
     mtxAllocs.unlock();
-    LOG("unregistered memory allocation (%p) of %ld bytes\n", addr, size);
+    LOG("unregistered memory allocation (%p) of %ld bytes", addr, size);
   }
 }
 
@@ -141,7 +141,7 @@ void __kitrt_set_mem_prefetch(void *addr, bool prefetched) {
   Allocations::iterator ait = gAllocs.find(addr);
   if (ait != gAllocs.end()) {
     ait->second.prefetched = prefetched;
-    LOG("marked memory at %p, size %ld, as '%s'.\n", addr, ait->second.size,
+    LOG("marked memory at %p, size %ld, as '%s'", addr, ait->second.size,
         prefetched ? "prefetched" : "not prefetched");
   }
 
