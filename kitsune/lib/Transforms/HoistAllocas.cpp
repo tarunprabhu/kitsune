@@ -60,18 +60,15 @@ static bool hoistAllocas(Function &f) {
 
 PreservedAnalyses HoistAllocasPass::run(Function &f,
                                         FunctionAnalysisManager &am) {
-  hoistAllocas(f);
-
-  // This is a one-to-one replacement of allocas. It shouldn't have any effect
-  // on any analyses, including alias analyses.
+  // This might invalidate alias analyses and MemorySSA, but everything else
+  // should still be ok. We should fix this so we don't blindly invalidate
+  // everything
+  if (hoistAllocas(f))
+    return PreservedAnalyses::none();
   return PreservedAnalyses::all();
 }
 
-bool EmbHoistAllocasPass::run(TTID tt, Module &devM, Module &hostM,
+bool EmbHoistAllocasPass::run(TTID tt, Function &devF, Module &hostM,
                               ModuleAnalysisManager &hostMAM) {
-  bool changed = false;
-  for (Function &devF : devM.functions())
-    if (devF.size())
-      changed |= hoistAllocas(devF);
-  return changed;
+  return hoistAllocas(devF);
 }

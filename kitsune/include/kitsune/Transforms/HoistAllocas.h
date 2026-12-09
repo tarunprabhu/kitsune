@@ -28,11 +28,12 @@ public:
 /// \ingroup kitsune
 /// Hoist allocas to the entry block of functions in an embedded bitcode
 /// module.
-class EmbHoistAllocasPass : public EmbModulePass<EmbHoistAllocasPass> {
+class EmbHoistAllocasPass : public EmbFunctionPass<EmbHoistAllocasPass> {
 public:
-  bool run(TTID tt, Module &devM, Module &hostM, ModuleAnalysisManager &hostAM);
+  bool run(TTID tt, Function &devF, Module &hostM,
+           ModuleAnalysisManager &hostAM);
 
-  using EmbModulePass<EmbHoistAllocasPass>::run;
+  using EmbFunctionPass<EmbHoistAllocasPass>::run;
 };
 
 } // namespace llvm
