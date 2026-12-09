@@ -230,6 +230,9 @@ def ErrTapirLoopIVUsesInLatch
 def ErrTapirLoopIVNotUpdatedInLatch
   : Error<"tapir loop induction variable not updated in latch">;
 
+def ErrTapirLoopPrimaryIVMissing
+  : Error<"tapir loop does not have a primary induction variable">;
+
 def ErrTapirLoopNoFiniteTripCount
   : Error<"tapir loop trip count is not finite">;
 
@@ -265,6 +268,9 @@ def ErrTapirLoopBlockTerminator
 
 def ErrTapirLoopNoUniqueNonDeadEndExitBlock
   : Error<"tapir loop does not contain a unique non-dead-end exit block">;
+
+def ErrTapirLoopNoUniqueNonDeadEndExitingBlock
+  : Error<"tapir loop does not contain a unique non-dead-end exiting block">;
 
 def ErrTapirLoopHeaderAddressTaken
   : Error<"tapir loop header has its address taken">;

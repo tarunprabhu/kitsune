@@ -16,6 +16,7 @@ add_llvm_component_library(LLVMKitTransforms
   GenerateCtors.cpp
   GuardLoop.cpp
   HoistAllocas.cpp
+  IndVarCanonicalize.cpp
   Instrument.cpp
   LocalizeReductions.cpp
   LoopWrapping.cpp

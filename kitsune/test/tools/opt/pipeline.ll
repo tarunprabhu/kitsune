@@ -22,6 +22,7 @@
 ;
 ; DEFAULT-NOT: Running pass:       EarlyVerificationPass
 ; DEFAULT-NOT: Running pass:       AnnotateEarlyPass
+; DEFAULT-NOT: Running pass:       IndVarCanonicalizePass
 ; DEFAULT-NOT: Running pass:       SerializePass
 ; DEFAULT-NOT: Running pass:       SecondaryIVEliminationPass
 ; DEFAULT-NOT: Running pass:       GuardLoopPass
@@ -92,6 +93,7 @@
 ; ... pipeline prepare
 ; O123:        Running pass:       InstCombinePass
 ; O123:        Running pass:       IndVarSimplifyPass
+; O123:        Running pass:       IndVarCanonicalizePass
 ; O123:        Running pass:       SerializePass
 ; O123:        Running pass:       SecondaryIVEliminationPass
 ; O123:        Running pass:       GuardLoopPass

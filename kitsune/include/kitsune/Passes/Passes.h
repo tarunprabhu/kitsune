@@ -37,6 +37,7 @@
 #include "kitsune/Transforms/GenerateCtors.h"
 #include "kitsune/Transforms/GuardLoop.h"
 #include "kitsune/Transforms/HoistAllocas.h"
+#include "kitsune/Transforms/IndVarCanonicalize.h"
 #include "kitsune/Transforms/Instrument.h"
 #include "kitsune/Transforms/LocalizeReductions.h"
 #include "kitsune/Transforms/LowerIntrinsicsEarly.h"

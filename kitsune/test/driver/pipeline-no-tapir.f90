@@ -24,6 +24,7 @@
 !
 ! CHECK-NOT:   Running pass:       EarlyVerificationPass
 ! CHECK-NOT:   Running pass:       AnnotateEarlyPass
+! CHECK-NOT:   Running pass:       IndVarCanonicalizePass
 ! CHECK-NOT:   Running pass:       SerializePass
 ! CHECK-NOT:   Running pass:       SecondaryIVEliminationPass
 ! CHECK-NOT:   Running pass:       PrepareTapirLoopsPass

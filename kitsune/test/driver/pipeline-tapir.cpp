@@ -5,6 +5,9 @@
 // RUN:     -Xclang -fdebug-pass-manager -mllvm -debug-pass=Structure 2>&1 \
 // RUN:     | FileCheck %s -check-prefix O0
 //
+// O0-NOT:     Running pass:       EarlyVerificationPass
+// O0-NOT:     Running pass:       AnnotateEarlyPass
+// O0-NOT:     Running pass:       IndVarCanonicalizePass
 // O0-NOT:     Running pass:       SerializePass
 // O0-NOT:     Running pass:       SecondaryIVEliminationPass
 // O0-NOT:     Running pass:       PrepareTapirLoopsPass
@@ -64,6 +67,7 @@
 // ... pipeline prepare
 // O123:       Running pass:       InstCombinePass
 // O123:       Running pass:       IndVarSimplifyPass
+// O123:       Running pass:       IndVarCanonicalizePass
 // O123:       Running pass:       SerializePass
 // O123:       Running pass:       SecondaryIVEliminationPass
 // O123:       Running pass:       GuardLoopPass

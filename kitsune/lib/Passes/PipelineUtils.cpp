@@ -373,9 +373,14 @@ llvm::populateKitPreparePasses(PassBuilder &pb, OptimizationLevel optLevel,
   addLoopPass<IndVarSimplifyPass>(fpm, /*WidenIndVars=*/true,
                                   /*TapirLoopsOnly=*/true);
 
+  // IndVarSimplify may not have canonicalized the primary induction variables
+  // of the tapir. This pass is more aggressive than IndVarSimplify.
+  addFunctionPass<IndVarCanonicalizePass>(fpm);
+  addFunctionPass<ADCEPass>(fpm);
+
   // Here, only deep loop nests will be serialized. We generally want more
   // optimization passes to have run before we check for other loops that must
-  // e serialized, such as "unresolved" loops. Loops may appear to be
+  // be serialized, such as "unresolved" loops. Loops may appear to be
   // "unresolved" early in the pipeline because LICM has not had a chance to
   // hoist a trip count calculation. Later in the pipeline, it may be able to
   // do so, in which case the loop would "resolved".
