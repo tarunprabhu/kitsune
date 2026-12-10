@@ -72,6 +72,23 @@ TEST(KitTypeUtils, getMobileTy) {
   EXPECT_TRUE(isMobileTy(mobile));
 }
 
+TEST(KitTypeUtils, getByteArrayType) {
+  LLVMContext ctx;
+  Type *i8 = Type::getInt8Ty(ctx);
+
+  ArrayType *aty0 = getByteArrayType(ctx, 0);
+  EXPECT_EQ(aty0->getElementType(), i8);
+  EXPECT_EQ(aty0->getNumElements(), 0U);
+
+  ArrayType *aty1 = getByteArrayType(ctx, 1);
+  EXPECT_EQ(aty1->getElementType(), i8);
+  EXPECT_EQ(aty1->getNumElements(), 1U);
+
+  ArrayType *atyN = getByteArrayType(ctx, 11);
+  EXPECT_EQ(atyN->getElementType(), i8);
+  EXPECT_EQ(atyN->getNumElements(), 11U);
+}
+
 TEST(KitTypeUtils, getLLVMTypeFor) {
   LLVMContext ctx;
 

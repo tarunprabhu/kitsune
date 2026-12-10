@@ -35,6 +35,9 @@ bool isMobileTy(Type *ty);
 /// Get mobile pointer type.
 PointerType *getMobileTy(LLVMContext &ctx);
 
+/// Get the type of an array with \p size bytes.
+ArrayType *getByteArrayType(LLVMContext &ctx, unsigned size);
+
 /// Get the LLVM type for a given C++ type. This only works for primitive and
 /// pointer types. This cannot be used for struct/class types. However, pointers
 /// to struct's or classes are allowed.
