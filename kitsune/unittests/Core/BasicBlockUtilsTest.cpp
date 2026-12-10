@@ -221,4 +221,30 @@ TEST(KitBasicBlockUtils, getCalls) {
   EXPECT_EQ(calls[1]->getArgOperand(0), two);
 }
 
+TEST(KitBasicBlockUtils, getFirstNonPHIOrAlloca) {
+  LLVMContext ctx;
+  Type *i8 = Type::getInt8Ty(ctx);
+  Type *voidTy = Type::getVoidTy(ctx);
+
+  Module m("", ctx);
+  Function *f = cast<Function>(m.getOrInsertFunction("f", voidTy).getCallee());
+  BasicBlock *bb = BasicBlock::Create(ctx, "", f);
+  BasicBlock *bbExit = BasicBlock::Create(ctx, "", f);
+
+  EXPECT_FALSE(getFirstNonPHIOrAlloca(*bb));
+
+  Instruction *br = UncondBrInst::Create(bbExit, bb);
+  EXPECT_EQ(getFirstNonPHIOrAlloca(*bb), br);
+
+  AllocaInst *alloca =
+      new AllocaInst(i8, /*AddrSpace=*/0, "", br->getIterator());
+  EXPECT_EQ(&bb->front(), alloca);
+  EXPECT_EQ(getFirstNonPHIOrAlloca(*bb), br);
+
+  PHINode *phi =
+      PHINode::Create(i8, /*NumReservedValues=*/1, "", alloca->getIterator());
+  EXPECT_EQ(&bb->front(), phi);
+  EXPECT_EQ(getFirstNonPHIOrAlloca(*bb), br);
+}
+
 } // namespace

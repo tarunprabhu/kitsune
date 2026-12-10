@@ -88,3 +88,13 @@ SmallVector<CallInst *, 0> llvm::getCalls(BasicBlock &bb, Intrinsic::ID intr) {
         calls.push_back(call);
   return calls;
 }
+
+Instruction *llvm::getFirstNonPHIOrAlloca(BasicBlock &bb) {
+  // We cannot simply use BasicBlock::getFirstNonPHIOrAlloca because that method
+  // assumes that basic blocks that are not the function entry blocks do not
+  // contain alloca's.
+  for (Instruction &inst : bb)
+    if (!isa<PHINode>(inst) && !isa<AllocaInst>(inst))
+      return &inst;
+  return nullptr;
+}

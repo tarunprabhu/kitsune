@@ -22,6 +22,7 @@ namespace llvm {
 class BasicBlock;
 class CallInst;
 class Function;
+class Instruction;
 class Module;
 class PHINode;
 
@@ -79,6 +80,10 @@ PHINode *getUniquePHI(BasicBlock &bb);
 
 /// Get all calls to the intrinsic \p intr in a basic block.
 SmallVector<CallInst *, 0> getCalls(BasicBlock &bb, Intrinsic::ID intr);
+
+/// Get the first instruction in the basic block \p bb that is not a PHINode or
+/// AllocaInst. \p bb must not be empty, i.e. it must have a terminator.
+Instruction *getFirstNonPHIOrAlloca(BasicBlock &bb);
 
 /// @}
 
