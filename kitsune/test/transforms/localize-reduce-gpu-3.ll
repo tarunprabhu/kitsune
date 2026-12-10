@@ -16,8 +16,7 @@
 ; CHECK: detach within %[[SR3]], label %[[BODY3:.+]], label %[[LATCH3:.+]]
 ; CHECK-EMPTY:
 ; CHECK-NEXT: [[BODY3]]:
-; CHECK-NEXT: %[[LOCAL1:.+]] = alloca i64
-; CHECK-NEXT: store i64 1, ptr %[[LOCAL1]]
+; CHECK-NEXT: %[[LOCAL1:.+]] = call noalias ptr @llvm.kit.alloca.i64(i32 2, i32 8, i64 1)
 ; CHECK-NEXT: br label %[[HEADER4:.+]]
 ; CHECK-EMPTY:
 ; CHECK-NEXT: [[HEADER4]]

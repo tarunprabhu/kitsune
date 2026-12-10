@@ -7,9 +7,9 @@
 ; CHECK: function must have a unique return
 
 define void @f(ptr %res) !kit.func !0 {
-  %l = alloca i64
+  %l = call noalias ptr @llvm.kit.alloca(i32 4, i32 8, i64 0)
   %v = load i64, ptr %l
-  call void (i32, i32, ptr, i64, i32, i32, i64, ...) @llvm.kit.reduce(i32 1024, i32 5, ptr %res, i64 %v, i32 10, i32 8, i64 0)
+  call void (i32, i32, ptr, i64, i32, i32, i64, ...) @llvm.kit.reduce(i32 4, i32 5, ptr %res, i64 %v, i32 10, i32 8, i64 0)
   %cmpn = icmp eq i64 %v, 1
   br i1 %cmpn, label %one, label %two
 

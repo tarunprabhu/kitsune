@@ -17,8 +17,7 @@
 ; CHECK-NEXT: detach within %[[SR]], label %[[BODY1:.+]], label %[[LATCH1]]
 ; CHECK-EMPTY:
 ; CHECK-NEXT: [[BODY1]]:
-; CHECK-NEXT: %[[LOCAL1:.+]] = alloca float
-; CHECK-NEXT: store float 0.000000e+00, ptr %[[LOCAL1]]
+; CHECK-NEXT: %[[LOCAL1:.+]] = call noalias ptr @llvm.kit.alloca.f32(i32 512, i32 4, float 0.000000e+00)
 ; CHECK-NEXT: %[[F1:.+]] = uitofp i64 %[[I1]] to float
 ; CHECK-NEXT: call {{.+}} @llvm.kit.reduce
 ; CHECK-SAME: i32 512

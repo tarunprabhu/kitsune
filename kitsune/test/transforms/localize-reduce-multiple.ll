@@ -11,10 +11,8 @@
 ; CHECK: detach within %[[SR1]], label %[[BODY1:.+]], label %[[LATCH1:.+]]
 ; CHECK-EMPTY:
 ; CHECK-NEXT: [[BODY1]]:
-; CHECK-NEXT: %[[LOCALF:.+]] = alloca double
-; CHECK-NEXT: %[[LOCALI:.+]] = alloca i64
-; CHECK-NEXT: store i64 0, ptr %[[LOCALI]]
-; CHECK-NEXT: store double 0.000000e+00, ptr %[[LOCALF]]
+; CHECK-NEXT: %[[LOCALF:.+]] = call noalias ptr @llvm.kit.alloca.f64(i32 1024, i32 8, double 0.000000e+00)
+; CHECK-NEXT: %[[LOCALI:.+]] = call noalias ptr @llvm.kit.alloca.i64(i32 1024, i32 8, i64 0)
 ; CHECK-NEXT: br label %[[HEADER2:.+]]
 ; CHECK-EMPTY:
 ; CHECK-NEXT: [[HEADER2]]:
@@ -98,7 +96,7 @@ exit:
   ret void
 }
 
-!0 = !{!"tapir.loop.target", i32 512}
+!0 = !{!"tapir.loop.target", i32 1024}
 !1 = !{!"tapir.loop.perfect.level", i32 1}
 !2 = !{!"tapir.loop.perfect.depth", i32 1}
 !3 = !{!"tapir.loop.reduction"}

@@ -24,18 +24,21 @@
 //       __kitsune_reduce(&res, local, ...);
 //     }
 //
-// From the example above, it is not clear why this transformation is
-// beneificial. However, in general, the reduction could be performed inside
-// nested serial loops within the parallel loop body. In such cases, performing
-// a local reduction, which can be performed in serial, followed by a parallel
-// reduction into the actual result can be more efficient.
+// In the example above, it is not clear why this transformation is beneficial.
+// However, in general, the reduction could be performed inside serial loops
+// within the parallel loop body. In such cases, performing a local reduction,
+// which can be performed in serial, followed by a parallel reduction into the
+// actual result can be more efficient since this approach requires less
+// coordination between threads.
 //
 //===----------------------------------------------------------------------===//
 
 #include "kitsune/Transforms/LocalizeReductions.h"
+#include "kitsune/Core/BasicBlockUtils.h"
 #include "kitsune/Core/ConstantUtils.h"
 #include "kitsune/Core/Diagnostics.h"
 #include "kitsune/Core/InstUtils.h"
+#include "kitsune/Core/IntrinsicUtils.h"
 #include "kitsune/Core/LoopAttrs.h"
 #include "kitsune/Core/LoopUtils.h"
 #include "kitsune/Core/Reductions.h"
@@ -54,7 +57,7 @@ class LocalizeReductions {
 public:
   // Map from the destinations of reductions to the local into which they will
   // be reduced before performing the final reduction.
-  using Locals = DenseMap<Value *, AllocaInst *>;
+  using Locals = DenseMap<Value *, Value *>;
 
 protected:
   LoopInfo &li;
@@ -85,19 +88,6 @@ public:
 
 LocalizeReductions::Locals
 LocalizeReductions::genLocals(Loop &loop, const Reductions &redxns) {
-  // Get the point at which to insert allocas for the local reductions. We
-  // cannot use BasicBlock::getFirst* functions because the variant that looks
-  // for allocas only works if the basic block is the function entry block.
-  auto getInsertPoint = [](BasicBlock &bb) -> Instruction * {
-    for (Instruction &inst : bb)
-      if (!isa<AllocaInst>(inst) && !isa<PHINode>(inst))
-        return &inst;
-    llvm_unreachable("No valid insert point in basic block");
-  };
-
-  LLVMContext &ctx = getContext(loop);
-  IRBuilder<> builder(ctx);
-
   // We add the alloca to the detached block of the tapir loop. This is
   // essentially the "entry block" of the loop body. These tapir loops will
   // eventually be outlined. Tapir loops with a CPU-centric tapir target are
@@ -115,18 +105,14 @@ LocalizeReductions::genLocals(Loop &loop, const Reductions &redxns) {
   BasicBlock *bbBody = detach->getDetached();
 
   Locals locals;
+  IRBuilder<> builder(getFirstNonPHIOrAlloca(*bbBody));
   for (const ReductionInfo &redxn : redxns) {
     Value *dest = redxn.getDest();
-    Value *unit = redxn.getUnit();
     if (!locals.contains(dest)) {
-      builder.SetInsertPoint(getInsertPoint(*bbBody));
-      AllocaInst *local = builder.CreateAlloca(redxn.getResultBufferType());
-      if (isa<PointerType>(redxn.getType())) {
-        MaybeAlign align;
-        builder.CreateMemCpy(local, align, unit, align, redxn.elemSize);
-      } else {
-        builder.CreateStore(unit, local);
-      }
+      Value *tt = redxn.getTTV();
+      Value *size = redxn.getElemSizeV();
+      Value *unit = redxn.getUnit();
+      Value *local = createKitAlloca(builder, tt, size, unit);
       locals[dest] = local;
     }
   }
@@ -144,7 +130,7 @@ void LocalizeReductions::genReduceIntoLocal(Loop &loop,
   LLVMContext &ctx = getContext(loop);
   Value *opV = redxn.getOpV();
   Value *strategy = toConstant(ReduceStrategy::Naive, ctx);
-  AllocaInst *local = locals.at(redxn.getDest());
+  Value *local = locals.at(redxn.getDest());
 
   redxn.call->setArgOperand(ReductionInfo::argNumDest, local);
   redxn.call->setArgOperand(ReductionInfo::argNumStrategy, strategy);
@@ -171,7 +157,7 @@ void LocalizeReductions::genReduceIntoFinal(Loop &loop,
   Value *unit = redxn.getUnit();
   Value *strategy = redxn.getStrategyV();
   Type *type = redxn.getType();
-  AllocaInst *local = locals.at(dest);
+  Value *local = locals.at(dest);
 
   LoadInst *value = builder.CreateLoad(type, local);
   SmallVector<Type *, 2> overloadTys = redxn.getOverloadTypes();

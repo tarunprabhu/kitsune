@@ -10,10 +10,8 @@
 ; CHECK-SAME: ptr %[[R32:[^,]+]]
 ; CHECK-SAME: ptr %[[R64:[^,]+]]
 ; CHECK-NEXT: [[ENTRY:.+]]:
-; CHECK-NEXT: %[[L32:.+]] = alloca i32
-; CHECK-NEXT: %[[L64:.+]] = alloca i64
-; CHECK-NEXT: store i32 -1, ptr %[[L32]]
-; CHECK-NEXT: store i64 0, ptr %[[L64]]
+; CHECK-NEXT: %[[L32:.+]] = call noalias ptr @llvm.kit.alloca.i32(i32 2, i32 4, i32 -1)
+; CHECK-NEXT: %[[L64:.+]] = call noalias ptr @llvm.kit.alloca.i64(i32 2, i32 8, i64 0)
 ; CHECK: br i1 %{{.+}}, label %[[BODY:.+]], label %[[EXIT:.+]]
 ; CHECK: [[BODY]]:
 ; CHECK: [[HEADER:.+]]:
@@ -46,8 +44,8 @@
 ; CHECK-NEXT: ret void
 define void @f10(ptr %r32, ptr %r64, i64 %tc) !kit.func !0 {
 entry:
-  %l32 = alloca i32
-  %l64 = alloca i64
+  %l32 = call noalias ptr @llvm.kit.alloca(i32 2, i32 4, i32 -1)
+  %l64 = call noalias ptr @llvm.kit.alloca(i32 2, i32 8, i64 0)
   %idx = call i64 @index()
   %end = add i64 %idx, 1
   %cmpidx = icmp ult i64 %idx, %tc
@@ -61,7 +59,7 @@ body:
 header:
   %i64 = phi i64 [ 0, %body ], [ %inc, %header ]
   %i32 = trunc i64 %i64 to i32
-  call void (i32, i32, ptr, i32, i32, i32, i32, ...) @llvm.kit.reduce.i32(i32 2, i32 27, ptr %l32, i32 %i32, i32 1, i32 2, i32 -1)
+  call void (i32, i32, ptr, i32, i32, i32, i32, ...) @llvm.kit.reduce.i32(i32 2, i32 27, ptr %l32, i32 %i32, i32 1, i32 4, i32 -1)
   call void (i32, i32, ptr, i64, i32, i32, i64, ...) @llvm.kit.reduce.i64(i32 2, i32 5, ptr %l64, i64 %i64, i32 1, i32 8, i64 0)
   %inc = add i64 %i64, 1
   %cmp = icmp eq i64 %inc, %end
@@ -70,7 +68,7 @@ header:
 final:
   %v32 = load i32, ptr %l32
   %v64 = load i64, ptr %l64
-  call void (i32, i32, ptr, i32, i32, i32, i32, ...) @llvm.kit.reduce.i32(i32 2, i32 27, ptr %r32, i32 %v32, i32 10, i32 2, i32 -1)
+  call void (i32, i32, ptr, i32, i32, i32, i32, ...) @llvm.kit.reduce.i32(i32 2, i32 27, ptr %r32, i32 %v32, i32 10, i32 4, i32 -1)
   call void (i32, i32, ptr, i64, i32, i32, i64, ...) @llvm.kit.reduce.i64(i32 2, i32 5, ptr %r64, i64 %v64, i32 10, i32 8, i64 0)
   br label %exit
 
@@ -82,10 +80,8 @@ exit:
 ; CHECK-SAME: ptr %[[R32:[^,]+]]
 ; CHECK-SAME: ptr %[[R64:[^,]+]]
 ; CHECK-NEXT: [[ENTRY:.+]]:
-; CHECK-NEXT: %[[L32:.+]] = alloca i32
-; CHECK-NEXT: %[[L64:.+]] = alloca i64
-; CHECK-NEXT: store i32 -1, ptr %[[L32]]
-; CHECK-NEXT: store i64 0, ptr %[[L64]]
+; CHECK-NEXT: %[[L32:.+]] = call noalias ptr @llvm.kit.alloca.i32(i32 2, i32 4, i32 -1)
+; CHECK-NEXT: %[[L64:.+]] = call noalias ptr @llvm.kit.alloca.i64(i32 2, i32 8, i64 0)
 ; CHECK: br i1 %{{.+}}, label %[[BODY:.+]], label %[[EXIT:.+]]
 ; CHECK: [[BODY]]:
 ; CHECK: [[HEADER:.+]]:
@@ -118,8 +114,8 @@ exit:
 ; CHECK-NEXT: ret void
 define void @f14(ptr %r32, ptr %r64, i64 %tc) !kit.func !2 {
 entry:
-  %l32 = alloca i32
-  %l64 = alloca i64
+  %l32 = call noalias ptr @llvm.kit.alloca(i32 2, i32 4, i32 -1)
+  %l64 = call noalias ptr @llvm.kit.alloca(i32 2, i32 8, i64 0)
   %idx = call i64 @index()
   %end = add i64 %idx, 1
   %cmpidx = icmp ult i64 %idx, %tc
@@ -133,7 +129,7 @@ body:
 header:
   %i64 = phi i64 [ 0, %body ], [ %inc, %header ]
   %i32 = trunc i64 %i64 to i32
-  call void (i32, i32, ptr, i32, i32, i32, i32, ...) @llvm.kit.reduce.i32(i32 2, i32 27, ptr %l32, i32 %i32, i32 1, i32 2, i32 -1)
+  call void (i32, i32, ptr, i32, i32, i32, i32, ...) @llvm.kit.reduce.i32(i32 2, i32 27, ptr %l32, i32 %i32, i32 1, i32 4, i32 -1)
   call void (i32, i32, ptr, i64, i32, i32, i64, ...) @llvm.kit.reduce.i64(i32 2, i32 5, ptr %l64, i64 %i64, i32 1, i32 8, i64 0)
   %inc = add i64 %i64, 1
   %cmp = icmp eq i64 %inc, %end
@@ -142,7 +138,7 @@ header:
 final:
   %v32 = load i32, ptr %l32
   %v64 = load i64, ptr %l64
-  call void (i32, i32, ptr, i32, i32, i32, i32, ...) @llvm.kit.reduce.i32(i32 2, i32 27, ptr %r32, i32 %v32, i32 14, i32 2, i32 -1)
+  call void (i32, i32, ptr, i32, i32, i32, i32, ...) @llvm.kit.reduce.i32(i32 2, i32 27, ptr %r32, i32 %v32, i32 14, i32 4, i32 -1)
   call void (i32, i32, ptr, i64, i32, i32, i64, ...) @llvm.kit.reduce.i64(i32 2, i32 5, ptr %r64, i64 %v64, i32 14, i32 8, i64 0)
   br label %exit
 

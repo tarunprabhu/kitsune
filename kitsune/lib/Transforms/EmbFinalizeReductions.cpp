@@ -84,7 +84,7 @@ protected:
 
 protected:
   Reductions getReductions(Function &f);
-  AllocaInst *getLocal(const ReductionInfo &redxn);
+  Value *getLocal(const ReductionInfo &redxn);
   bool check(Function &f, const Reductions &redxns);
 
 public:
@@ -109,16 +109,18 @@ Reductions EmbFinalizeReductions::getReductions(Function &f) {
   return redxns;
 }
 
-AllocaInst *EmbFinalizeReductions::getLocal(const ReductionInfo &redxn) {
+Value *EmbFinalizeReductions::getLocal(const ReductionInfo &redxn) {
   assert(isWarpShuffle(redxn.strategy) &&
          "Reduction strategy is a warp shuffle");
 
   // When the reduction strategy is a warp shuffle, the value being reduced will
   // be the local reduction that was computed. This should have been obtained
-  // by loading from the alloca into which the local reduction is computed.
+  // by loading from the thread-local storage into which the local reduction was
+  // computed.
   if (auto *load = dyn_cast<LoadInst>(redxn.getValue()))
-    if (auto *alloca = dyn_cast<AllocaInst>(load->getPointerOperand()))
-      return alloca;
+    if (auto *call = dyn_cast<CallBase>(load->getPointerOperand()))
+      if (call->getIntrinsicID() == Intrinsic::kit_alloca)
+        return call;
   return nullptr;
 }
 
@@ -137,7 +139,7 @@ bool EmbFinalizeReductions::check(Function &f, const Reductions &redxns) {
     if (!getLocal(redxn))
       return emitDiagnostic(
           *call, DiagID::ErrGeneric,
-          "value of final reduction  must be loaded from an alloca");
+          "value of final reduction must be loaded from an alloca");
 
     unsigned numUses = dest->getNumUses();
     if (numUses != 1)
@@ -166,17 +168,12 @@ bool EmbFinalizeReductions::runOn(Function &f, TTID tt) {
   LLVMContext &ctx = f.getContext();
   Value *ctt = toConstant(tt, ctx);
 
-  BasicBlock::iterator initPt = f.getEntryBlock().getFirstNonPHIOrDbgOrAlloca();
   ReturnInst *ret = getUniqueInstIn<ReturnInst>(f);
   for (const ReductionInfo &redxn : redxns) {
     CallInst *call = redxn.call;
     Type *type = redxn.getType();
     Value *unit = redxn.getUnit();
-    AllocaInst *local = getLocal(redxn);
-
-    // Initialize the local reduction destination in the function entry block
-    // since the final reduction must be performed unconditionally.
-    new StoreInst(unit, local, initPt);
+    Value *local = getLocal(redxn);
 
     // Move the final reduction call to just before the return instruction.
     call->moveBefore(ret->getIterator());
