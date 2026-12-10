@@ -16,12 +16,14 @@
 #include "kitsune/Core/TTID.h"
 #include "llvm/ADT/SmallVector.h"
 #include "llvm/ADT/Twine.h"
+#include "llvm/IR/IRBuilder.h"
 #include "llvm/IR/Instruction.h"
 #include "llvm/IR/Intrinsics.h"
 
 namespace llvm {
 
 class CallBase;
+class CallInst;
 class Value;
 
 /// \addtogroup kitsune
@@ -97,6 +99,14 @@ Value *createCall(InsertPosition pt, Intrinsic::ID id, ArrayRef<Value *> args,
 Value *createCall(InsertPosition pt, Intrinsic::ID id,
                   ArrayRef<Type *> overloadTypes, ArrayRef<Value *> args,
                   const Twine &name = "");
+
+/// Create a call to @llvm.kit.alloca intrinsic using the builder \p builder.
+CallInst *createKitAlloca(IRBuilder<> &builder, Value *tt, Value *size,
+                          Value *init, const Twine &name = "");
+
+/// Create a call to @llvm.kit.alloca intrinsic at the insertion point \p pt.
+CallInst *createKitAlloca(InsertPosition pt, Value *tt, Value *size,
+                          Value *init, const Twine &name = "");
 
 /// @}
 

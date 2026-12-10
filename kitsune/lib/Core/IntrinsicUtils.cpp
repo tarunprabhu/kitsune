@@ -91,3 +91,20 @@ Value *llvm::createCall(InsertPosition pt, Intrinsic::ID id,
   return builder.CreateIntrinsic(id, overloadTypes, args, /*FMFSource=*/{},
                                  name);
 }
+
+CallInst *llvm::createKitAlloca(IRBuilder<> &builder, Value *tt, Value *size,
+                                Value *init, const Twine &name) {
+  Type *type = init->getType();
+  Value *alloca = builder.CreateIntrinsic(
+      Intrinsic::kit_alloca, {type}, {tt, size, init}, /*FMFSource=*/{}, name);
+  CallInst *call = cast<CallInst>(alloca);
+  call->addRetAttr(Attribute::NoAlias);
+  return call;
+}
+
+CallInst *llvm::createKitAlloca(InsertPosition pt, Value *tt, Value *size,
+                                Value *init, const Twine &name) {
+  BasicBlock *bb = pt.getBasicBlock();
+  IRBuilder<> builder(bb, pt);
+  return createKitAlloca(builder, tt, size, init, name);
+}

@@ -176,8 +176,8 @@ TEST(KitIntrinsicUtils, createCall) {
   Module m("", ctx);
   Function *f = cast<Function>(m.getOrInsertFunction("f", fty).getCallee());
   BasicBlock *bb = BasicBlock::Create(ctx, "", f);
-  CallInst *call0 =
-      dyn_cast<CallInst>(createCall(bb, Intrinsic::kit_cpu_malloc, {c1, c8}));
+  CallInst *call0 = dyn_cast<CallInst>(
+      createCall(bb, Intrinsic::kit_cpu_malloc, {c1, c8}, "cranfield"));
 
   EXPECT_EQ(bb->size(), 1U);
   EXPECT_EQ(&bb->front(), call0);
@@ -187,9 +187,10 @@ TEST(KitIntrinsicUtils, createCall) {
   EXPECT_EQ(call0->arg_size(), 2U);
   EXPECT_EQ(call0->getArgOperand(0), c1);
   EXPECT_EQ(call0->getArgOperand(1), c8);
+  EXPECT_EQ(call0->getName(), "cranfield");
 
-  CallInst *call1 = cast<CallInst>(createCall(
-      call0->getIterator(), Intrinsic::kit_cpu_malloc, {c512, c8}, "second"));
+  CallInst *call1 = cast<CallInst>(
+      createCall(call0->getIterator(), Intrinsic::kit_cpu_malloc, {c512, c8}));
 
   EXPECT_EQ(bb->size(), 2U);
   EXPECT_EQ(&bb->front(), call1);
@@ -200,7 +201,60 @@ TEST(KitIntrinsicUtils, createCall) {
   EXPECT_EQ(call1->arg_size(), 2U);
   EXPECT_EQ(call1->getArgOperand(0), c512);
   EXPECT_EQ(call1->getArgOperand(1), c8);
-  EXPECT_EQ(call1->getName(), "second");
+  EXPECT_FALSE(call1->hasName());
+}
+
+TEST(KitIntrinsicUtils, createKitAlloca) {
+  auto toString = [](const CallInst &call) -> std::string {
+    std::string buf;
+    llvm::raw_string_ostream os(buf);
+    os << call;
+    os.flush();
+    return buf;
+  };
+
+  LLVMContext ctx;
+
+  Type *voidTy = Type::getVoidTy(ctx);
+  Type *i32 = Type::getInt32Ty(ctx);
+  FunctionType *fty = FunctionType::get(voidTy, {}, /*IsVarArg=*/false);
+
+  Constant *c0 = ConstantInt::get(i32, 0, /*isSigned=*/false);
+  Constant *c1 = ConstantInt::get(i32, 1, /*isSigned=*/false);
+  Constant *c8 = ConstantInt::get(i32, 4, /*isSigned=*/false);
+  Constant *c512 = ConstantInt::get(i32, 512, /*isSigned=*/false);
+
+  Module m("", ctx);
+  Function *f = cast<Function>(m.getOrInsertFunction("f", fty).getCallee());
+  BasicBlock *bb = BasicBlock::Create(ctx, "", f);
+  CallInst *call0 = createKitAlloca(bb, c1, c8, c0, "bangor");
+
+  EXPECT_EQ(bb->size(), 1U);
+  EXPECT_EQ(&bb->front(), call0);
+
+  EXPECT_TRUE(call0);
+  EXPECT_EQ(call0->getIntrinsicID(), Intrinsic::kit_alloca);
+  EXPECT_EQ(call0->arg_size(), 3U);
+  EXPECT_EQ(call0->getArgOperand(0), c1);
+  EXPECT_EQ(call0->getArgOperand(1), c8);
+  EXPECT_EQ(call0->getArgOperand(2), c0);
+  EXPECT_EQ(call0->getName(), "bangor");
+  EXPECT_TRUE(StringRef(toString(*call0)).contains("noalias"));
+
+  CallInst *call1 = createKitAlloca(call0->getIterator(), c512, c8, c0);
+
+  EXPECT_EQ(bb->size(), 2U);
+  EXPECT_EQ(&bb->front(), call1);
+  EXPECT_EQ(&bb->back(), call0);
+
+  EXPECT_TRUE(call1);
+  EXPECT_EQ(call1->getIntrinsicID(), Intrinsic::kit_alloca);
+  EXPECT_EQ(call1->arg_size(), 3U);
+  EXPECT_EQ(call1->getArgOperand(0), c512);
+  EXPECT_EQ(call1->getArgOperand(1), c8);
+  EXPECT_EQ(call1->getArgOperand(2), c0);
+  EXPECT_FALSE(call1->hasName());
+  EXPECT_TRUE(StringRef(toString(*call1)).contains("noalias"));
 }
 
 } // namespace
