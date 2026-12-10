@@ -77,9 +77,6 @@ unsigned getNumNonVariadicArgs(const CallBase &call);
 /// direct call.
 SmallVector<Value *, 0> getVariadicArgs(const CallBase &call);
 
-/// Is the instruction a call to the llvm.syncregion.start() intrinsic.
-bool isCallSyncRegionStart(const Instruction &inst);
-
 /// Replace all operands in the instruction \p inst that are not equal to
 /// \p match with \p v. When matching the operands, this will only check for the
 /// exact same pointer value - no equivalence checks will be performed. Return
@@ -114,6 +111,9 @@ BasicBlock *getNonMatchingSuccessor(Instruction &inst, BasicBlock *bb);
 /// Replace the strategy in a call to Kitsune's reduce intrinsic. Always return
 /// true.
 bool replaceStrategy(Instruction &inst, ReduceStrategy newStrategy);
+
+/// Is the instruction a call to the given intrinsic.
+bool isIntrinsicCall(const Instruction &inst, Intrinsic::ID id);
 
 /// @}
 

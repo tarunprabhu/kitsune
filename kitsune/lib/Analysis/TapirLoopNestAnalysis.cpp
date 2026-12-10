@@ -122,7 +122,8 @@ bool PerfectNestChecker::isEmpty(BasicBlock &bb) { return bb.size() == 1; }
 
 bool PerfectNestChecker::isEmptyOrOnlyCallsSyncRegionStart(BasicBlock &bb) {
   auto onlyCallsSyncRegionStart = [&](BasicBlock &bb) -> bool {
-    return bb.size() == 2 && isCallSyncRegionStart(bb.front());
+    return bb.size() == 2 &&
+           isIntrinsicCall(bb.front(), Intrinsic::syncregion_start);
   };
 
   // We shouldn't call isEmpty() here, or we will end up recording unsafe
@@ -131,7 +132,8 @@ bool PerfectNestChecker::isEmptyOrOnlyCallsSyncRegionStart(BasicBlock &bb) {
     return true;
 
   for (Instruction &inst : bb)
-    if (!inst.isTerminator() && !isCallSyncRegionStart(inst))
+    if (!inst.isTerminator() &&
+        !isIntrinsicCall(inst, Intrinsic::syncregion_start))
       unsafeInsts.insert(&inst);
   return false;
 }

@@ -387,4 +387,28 @@ TEST(KitInstUtils, getNonMatchingSuccessor) {
   EXPECT_EQ(getNonMatchingSuccessor(*condBr, bf), bt);
 }
 
+static constexpr StringRef calls = R"(
+declare void @ext()
+
+define void @f(i64 %0) {
+  call void @ext()
+  %sr = call token @llvm.syncregion.start()
+  ret void
+}
+)";
+
+TEST(KitInstUtils, isIntrinsicCall) {
+  LLVMContext ctx;
+  std::unique_ptr<Module> m = parseIR(ctx, calls);
+  Function *f = m->getFunction("f");
+  BasicBlock &bb = f->getEntryBlock();
+
+  Instruction &inst0 = bb.front();
+  Instruction &inst1 = *inst0.getNextNode();
+
+  EXPECT_FALSE(isIntrinsicCall(inst0, Intrinsic::syncregion_start));
+  EXPECT_FALSE(isIntrinsicCall(inst1, Intrinsic::kit_mobile_free));
+  EXPECT_TRUE(isIntrinsicCall(inst1, Intrinsic::syncregion_start));
+}
+
 } // namespace

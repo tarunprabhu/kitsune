@@ -131,14 +131,6 @@ SmallVector<Value *, 0> llvm::getVariadicArgs(const CallBase &call) {
   return args;
 }
 
-bool llvm::isCallSyncRegionStart(const Instruction &inst) {
-  if (const auto *call = dyn_cast<CallBase>(&inst))
-    if (const Function *f = call->getCalledFunction())
-      if (f->getIntrinsicID() == Intrinsic::syncregion_start)
-        return true;
-  return false;
-}
-
 static bool replaceOperand(Instruction &inst, unsigned i, Value *v) {
   assert(inst.getOperand(i)->getType() == v->getType() &&
          "Type mismatch between exiting and new operands");
@@ -210,4 +202,11 @@ bool llvm::replaceStrategy(Instruction &inst, ReduceStrategy newStrategy) {
   call.setArgOperand(ReductionInfo::argNumStrategy, strategy);
 
   return true;
+}
+
+bool llvm::isIntrinsicCall(const Instruction &inst, Intrinsic::ID id) {
+  if (const auto *call = dyn_cast<CallBase>(&inst))
+    if (call->getIntrinsicID() == id)
+      return true;
+  return false;
 }
