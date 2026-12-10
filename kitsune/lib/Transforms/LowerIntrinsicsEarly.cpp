@@ -20,9 +20,12 @@ using namespace llvm;
 
 PreservedAnalyses LowerIntrinsicsEarlyPass::run(Function &f,
                                                 FunctionAnalysisManager &am) {
+  // FIXME: We should probably lower kit.alloca intrinsics separately after
+  // the loop has been outlined. This will require having this pass accept
+  // parameters so we can control which intrinsics are to be lowered.
   detail::IntrinsicKinds kindsToLower =
       detail::IntrinsicKind::SerialNumThreads |
-      detail::IntrinsicKind::CPUReduce;
+      detail::IntrinsicKind::CPUAlloca | detail::IntrinsicKind::CPUReduce;
   if (detail::LowerIntrinsicsImpl(tto, kindsToLower).runOn(f))
     return PreservedAnalyses::none();
   return PreservedAnalyses::all();

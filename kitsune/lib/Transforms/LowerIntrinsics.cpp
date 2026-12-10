@@ -13,13 +13,79 @@
 //===----------------------------------------------------------------------===//
 
 #include "LowerIntrinsics.h"
+#include "kitsune/Core/AddrSpace.h"
+#include "kitsune/Core/BasicBlockUtils.h"
 #include "kitsune/Core/IntrinsicUtils.h"
 #include "kitsune/Core/TTUtils.h"
+#include "kitsune/Core/TypeUtils.h"
+#include "kitsune/Core/ValueUtils.h"
 #include "llvm/ADT/SmallVector.h"
 #include "llvm/IR/Constants.h"
+#include "llvm/IR/IRBuilder.h"
 #include "llvm/IR/Instructions.h"
 
 using namespace llvm;
+
+// Lower calls to @llvm.kit.alloca. This will insert an alloca into the block
+// containing the call to the intrinsic.
+static bool lowerAllocaIntrinsic(CallInst *call) {
+  // Get the type of the alloca to create. In general, this tries to generate
+  // somewhat readable IR by looking at the type of the initializer. If the
+  // initializer is a scalar, it returns that type, otherwise, it returns a
+  // byte array with the given size.
+  auto getAllocaType = [](Value *size, Value *init) -> Type * {
+    LLVMContext &ctx = size->getContext();
+    switch (init->getType()->getTypeID()) {
+    case Type::IntegerTyID:
+    case Type::ByteTyID:
+    case Type::FloatTyID:
+    case Type::DoubleTyID: //
+      return init->getType();
+    case Type::PointerTyID:
+      return getByteArrayType(ctx, *fromValue<unsigned>(*size));
+    default: break;
+    }
+    llvm_unreachable("lowerAllocaIntrinsic: Unexpected initializer type");
+  };
+
+  assert(call->getIntrinsicID() == Intrinsic::kit_alloca &&
+         "Calls the kit.alloca intrinsic");
+
+  LLVMContext &ctx = call->getContext();
+  Value *size = call->getArgOperand(1);
+  Value *init = call->getArgOperand(2);
+  BasicBlock &bb = *getBasicBlock(*call);
+
+  Type *allocaType = getAllocaType(size, init);
+
+  IRBuilder<> builder(ctx);
+
+  // Add a call at the first available insertion point in the block containing
+  // the call. We force the alloca to be created in the default address space,
+  // otherwise, the builder will create the alloca in the correct address space
+  // for the module. This may make it impossible to do a replaceAllUsesWith
+  // since the type of the alloca will no longer match that of the uses it is
+  // trying to replace. We have an embedded bitcode pass that runs late in the
+  // pipeline that fixes the address spaces for all entities in the module
+  // anyway, so we might as well let it do the hard work.
+  builder.SetInsertPoint(getFirstNonPHIOrAlloca(bb));
+  AllocaInst *alloca = builder.CreateAlloca(allocaType, KitAS::Default);
+
+  // The initialization is added just before the original call. This is because
+  // the initializer argument may not be a compile-time constant, and could
+  // instead by the result of an instruction that dominates the call.
+  builder.SetInsertPoint(call);
+  if (isa<PointerType>(init->getType()))
+    builder.CreateMemCpy(alloca, MaybeAlign(), init, MaybeAlign(), size);
+  else
+    builder.CreateStore(init, alloca);
+
+  alloca->takeName(call);
+  call->replaceAllUsesWith(alloca);
+  call->eraseFromParent();
+
+  return true;
+}
 
 // This only lowers calls to @llvm.kit.cpu.num.threads with the serial tapir
 // target. Calls to this intrinsic with other tapir targets will be lowered
@@ -41,19 +107,23 @@ static bool lowerNumThreadsIntrinsicSerial(CallInst *call) {
 
 static detail::IntrinsicKind getIntrinsicKind(const CallInst &call) {
   std::optional<TTID> tt = getTTIDFromKitIntrCall(call);
+  bool gpu = isGPUTT(*tt);
   switch (call.getIntrinsicID()) {
   case Intrinsic::kit_cpu_num_threads:
     if (tt == TTID::Serial)
       return detail::IntrinsicKind::SerialNumThreads;
     break;
+  case Intrinsic::kit_alloca:
+    return gpu ? detail::IntrinsicKind::GPUAlloca
+               : detail::IntrinsicKind::CPUAlloca;
   case Intrinsic::kit_reduce:
-    return isGPUTT(*tt) ? detail::IntrinsicKind::GPUReduce
-                        : detail::IntrinsicKind::CPUReduce;
+    return gpu ? detail::IntrinsicKind::GPUReduce
+               : detail::IntrinsicKind::CPUReduce;
   case Intrinsic::kit_gpu_warp_id:
   case Intrinsic::kit_gpu_warp_lane:
   case Intrinsic::kit_gpu_warp_size:
   case Intrinsic::kit_gpu_warp_shfl_down_sync:
-  case Intrinsic::kit_gpu_warp_sync:
+  case Intrinsic::kit_gpu_warp_sync: //
     return detail::IntrinsicKind::GPUWarp;
   case Intrinsic::kit_gpu_thread_id_x:
   case Intrinsic::kit_gpu_thread_id_y:
@@ -83,6 +153,8 @@ bool detail::LowerIntrinsicsImpl::lowerIntrinsic(CallInst *call) {
     switch (kind) {
     case detail::IntrinsicKind::SerialNumThreads:
       return lowerNumThreadsIntrinsicSerial(call);
+    case detail::IntrinsicKind::CPUAlloca:
+    case detail::IntrinsicKind::GPUAlloca: return lowerAllocaIntrinsic(call);
     case detail::IntrinsicKind::CPUReduce:
     case detail::IntrinsicKind::GPUReduce: return lowerReduceIntrinsic(call);
     case detail::IntrinsicKind::GPUIndex: return lowerGPUIndexIntrinsic(call);

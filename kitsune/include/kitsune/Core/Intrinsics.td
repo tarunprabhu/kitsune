@@ -655,6 +655,18 @@ def int_kit_mobile_init
 }
 
 //------------------------------------------------------------------------------
+// Other intrinsics for memory allocation
+
+// Allocate and initialize memory on the stack.
+def int_kit_alloca
+    : KitIntrinsic<[llvm_ptr_ty], [llvm_i32_ty, llvm_i32_ty, llvm_any_ty],
+                   [NoAlias<RetIndex>,
+                    ImmArg<ArgIndex<0>>, ImmArg<ArgIndex<1>>]> {
+  let Doc = KitAllocaDoc;
+  let LowerMode = LowerCustom;
+}
+
+//------------------------------------------------------------------------------
 // Intrinsics to support parallel reductions
 
 // Reduce a single value. This is a "generic" intrinsic that may be used in

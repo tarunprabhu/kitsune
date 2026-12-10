@@ -35,8 +35,8 @@ using namespace llvm;
 
 bool EmbLowerIntrinsicsPass::run(TTID tt, Module &devM, Module &hostM,
                                  ModuleAnalysisManager &hostAM) {
-  detail::IntrinsicKinds kindsToLower = detail::IntrinsicKind::GPUReduce |
-                                        detail::IntrinsicKind::GPUIndex |
-                                        detail::IntrinsicKind::GPUWarp;
+  detail::IntrinsicKinds kindsToLower =
+      detail::IntrinsicKind::GPUAlloca | detail::IntrinsicKind::GPUReduce |
+      detail::IntrinsicKind::GPUIndex | detail::IntrinsicKind::GPUWarp;
   return detail::LowerIntrinsicsImpl(tto, kindsToLower).runOn(devM);
 }

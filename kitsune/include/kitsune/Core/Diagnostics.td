@@ -299,6 +299,12 @@ def ErrFuncNoUniqueReturn
 def ErrFuncExitNotPostDomEntry
   : Error<"function exit does not post dominate entry">;
 
+def ErrAllocaInvalidSize
+  : Error<"invalid size of alloca '{}' in call '{}'">;
+
+def ErrAllocaMismatchSize
+  : Error<"mismatch in alloca and initializer size in call '{}'">;
+
 def ErrMobileInitExpectSize
   : Error<"call '{}' requires an additional size argument of type '{}'">;
 
@@ -382,6 +388,9 @@ def ErrSecIVLoopVariantStep
 
 def ErrGPUDimensionsNotInRange
   : Error<"Dimensions in GPU intrinsic call must be in range [1,3]. Got '{}'">;
+
+def ErrInstMissingReturnAttr
+  : Error<"instruction '{}' missing return attribute '{}'">;
 
 // Generic errors that can be used to emit any error message.
 def ErrGeneric

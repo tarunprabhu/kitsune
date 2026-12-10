@@ -36,11 +36,14 @@ namespace detail {
 /// generate convergent code that is not allowed in standard tapir loops.
 ///
 /// The kinds here are logical groupings and do not necessarily correspond to
-/// particular intrinsics, or even groups of them. For instance, the \ref
-/// GPUReduce intrinsic corresponds to the @llvm.kit.reduce intrinsic, but where
-/// the TTID argument in a call corresponds to a GPU-centric tapir target. On
-/// the other hand, \ref GPUIndex refers to a set of intrinsics. On the other,
+/// particular intrinsics, or even groups of them. For instance, the
 /// \ref CPUNumThreads refers to just the @llvm.kit.cpu.num.threads intrinsic.
+/// \ref GPUReduce kind corresponds to the @llvm.kit.reduce intrinsic, but where
+/// the TTID argument in a call is a GPU-centric tapir target, while
+/// \ref CPUReduce is the same, except that the TTID argument in a call is
+/// CPU-centric. Meanwhile, the \ref GPUIndex kind covers a set of intrinsics,
+/// in this case, those that return the thread, thread-group and related indices
+/// on GPU's.
 ///
 /// The members of this enumeration are flags - the integer representation of
 /// each member must have a single set bit. These can be OR'ed together to form
@@ -54,22 +57,28 @@ enum class IntrinsicKind : uint64_t {
   /// target.
   SerialNumThreads = 0x1,
 
-  /// This group consists of Kitsune's reduce intrinsic where the TTID
-  /// argument of the call corresponds to a CPU-centric tapir target.
+  /// The @llvm.kit.reduce intrinsic where the TTID argument in the call is a
+  /// CPU-centric tapir target.
   CPUReduce = 0x2,
 
-  /// This group consists of Kitsune's reduce intrinsic where the TTID
-  /// argument of the call corresponds to a GPU-centric tapir target.
+  /// The @llvm.kit.reduce intrinsic where the TTID argument in the call is a
+  /// GPU-centric tapir target.
   GPUReduce = 0x4,
 
-  /// This group consists of "index" intrinsics that correspond to the indices
-  /// of thread groups and blocks on GPU's. These also include intrinsics that
-  /// can be used obtain the sizes of thread blocks and grids.
+  /// The "index" intrinsics that return the indices of threads, thread groups
+  /// etc. on GPU's.
   GPUIndex = 0x8,
 
-  /// This group consists of intrinsics that will be lowered to GPU operations
-  /// on warps.
+  /// The intrinsics that will be lowered to warp-level operations on GPU's.
   GPUWarp = 0x10,
+
+  /// The @llvm.kit.alloca intrinsic where the TTID argument in the call is a
+  /// CPU-centric tapir target.
+  CPUAlloca = 0x20,
+
+  /// The @llvm.kit.alloca intrinsic where the TTID argument in the call is a
+  /// CPU-centric tapir target.
+  GPUAlloca = 0x40,
 };
 
 /// Type of a the bitmask obtained by OR'ing members of \ref IntrinsicKind.

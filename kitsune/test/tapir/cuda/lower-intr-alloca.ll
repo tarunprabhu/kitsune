@@ -1,0 +1,26 @@
+; The emb-lower-intrinsics pass must lower calls to the kit.alloca intrinsic.
+; The lowering for GPU-centric tapir targets follows the same code path as that
+; for CPU-centric tapir targets. The latter is tested more extensively in
+; `kitsune/test/transforms/`, so we simply check that some lowering is carried
+; out here.
+;
+; NOTE: We cannot simply check for the absence of @llvm.kit.alloca because the
+; intrinsic declaration may not have been removed by the pass.
+;
+; RUN: %kit-enc --tapir=cuda %s \
+; RUN:     | opt -passes='emb-lower-intrinsics' \
+; RUN:     | %kit-mbc -S \
+; RUN:     | FileCheck %s
+;
+; CHECK-LABEL: @f
+; CHECK-NEXT: alloca
+; CHECK-NEXT: store
+; CHECK-NEXT: load
+; CHECK-NEXT: ret
+; CHECK-NEXT: }
+
+define float @f() {
+  %slot = call ptr @llvm.kit.alloca(i32 2, i32 4, float 1.0)
+  %v = load float, ptr %slot
+  ret float %v
+}

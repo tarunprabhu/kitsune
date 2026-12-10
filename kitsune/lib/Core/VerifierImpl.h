@@ -44,6 +44,7 @@ protected:
   bool res = true;
 
 protected:
+  KitVerifier &verifyIntrAlloca(const CallBase &call);
   KitVerifier &verifyIntrMobileInit(const CallBase &call);
   KitVerifier &verifyIntrReduce(const CallBase &call);
   KitVerifier &verifyIntrWarpIdOrLane(const CallBase &call);

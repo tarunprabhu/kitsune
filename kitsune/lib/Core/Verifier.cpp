@@ -83,6 +83,29 @@ KitVerifier &KitVerifier::verify(const GlobalVariable &g) {
   return *this;
 }
 
+KitVerifier &KitVerifier::verifyIntrAlloca(const CallBase &call) {
+  Value *sizeArg = call.getArgOperand(1);
+  Value *initArg = call.getArgOperand(2);
+  Type *initType = initArg->getType();
+  int size = *fromValue<int>(*sizeArg);
+
+  // We do not allow creation of zero-sized allocas. If the initializer is of
+  // pointer type, no checks of the size will be performed, so we do it
+  // explicitly.
+  check(size > 0, DiagID::ErrAllocaInvalidSize, size, getName(call));
+
+  // If a pointer to the initializer has been provided, we can't check anything
+  // at compile-time.
+  if (!isa<PointerType>(initType)) {
+    const DataLayout &dl = call.getDataLayout();
+    int initSize = dl.getTypeSizeInBits(initType) / 8;
+
+    check(size == initSize, DiagID::ErrAllocaMismatchSize, getName(call));
+  }
+
+  return *this;
+}
+
 KitVerifier &KitVerifier::verifyIntrMobileInit(const CallBase &call) {
   auto isSupportedScalar = [](Type *ty) {
     return ty->isIntegerTy(1) || ty->isIntegerTy(8) || ty->isIntegerTy(16) ||
@@ -213,6 +236,7 @@ KitVerifier &KitVerifier::verify(const CallBase &call) {
   }
 
   switch (call.getIntrinsicID()) {
+  case Intrinsic::kit_alloca: return verifyIntrAlloca(call);
   case Intrinsic::kit_gpu_register_devcode_end:
     if (std::optional<TTID> tt = getTTIDFromKitIntrCall(call))
       check(*tt == TTID::Cuda, DiagID::ErrKitIntrWrongTTID, TTID::Cuda);

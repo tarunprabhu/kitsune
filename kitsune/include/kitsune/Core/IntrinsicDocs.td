@@ -145,6 +145,56 @@ this is not guaranteed.
 }];
 }
 
+def KitAllocaDoc : KitDocIntrinsic {
+  let Category = KitDocCatMemAlloc;
+  let ParamDocs = [
+      KitDocParam<"tt", "The ID of the tapir target calling the intrinsic">,
+      KitDocParam<"size", "The number of bytes to allocate">,
+      KitDocParam<"init", "The inital value of the allocated memory">,
+  ];
+  let Descr = [{
+Allocate initialized stack memory. This intrinsic will be lowered to a static
+alloca, and must not be used when dynamic memory allocation is needed. It should
+only be used in cases where temporary memory is required, but which may need to
+be moved around by optimization passes.
+
+For example, when lowering reductions, we compute each thread's contribution to
+the final reduction in thread-local memory, which is then accumulated into the
+final result (which is not in thread-local memory). This requires allocating
+thread-local memory. While we could just allocate dynamic memory, this is not
+possible from within the GPU. Besides, we generally know the amount of memory
+needed at compile-time, so allocating anything at runtime would just be added
+overhead. While we could use an `AllocaInst` for this, that would involve adding
+an `AllocaInst` to the body of a tapir loop. We cannot add it at function-scope
+because doing so would cause it to be shared by all threads. However, some
+utility functions, such as `BasicBlock::getFirstNonPHIOrAlloca` also only expect
+to find `AllocaInst`'s in the function entry block. It is also not clear if
+LLVM's optimization passes do so as well.
+
+In addition to this, Kitsune's optimization passes may need to move around such
+memory blocks. Once again, in the case of reductions, the thread-local memory
+must be allocated in the innermost tapir loop. Some passes may serialize tapir
+loops - for instance if the loop is "unresolved", i.e. if its trip count cannot
+be determined without entering at least the root of the tapir loop nest. In
+such cases, a tapir reduction loop may become serialized, in which case the
+thread-local memory allocation - and initialization - must be moved to the next
+nearest tapir loop. Allocating memory with this intrinsic makes this much easier
+than chasing `AllocaInst`'s and an initializing store instruction.
+
+`init` is the initial value of the allocated memory. If the type of init is
+`ptr`, then it is expected to point to at least `size` bytes of memory which
+will be memcpy'ed into the memory allocated by this intrinsic. In other words,
+during lowering a `memcpy` intrinsic will be inserted where the destination will
+be the value returned by this intrinsic. In other cases, during lowering a store
+instruction will be generated to write the value of `init` into the allocated
+memory.
+
+NOTE: This is not intended to be used for generic memory allocation and
+initialization and will probably only work for the narrow cases for which it is
+intended, and that is to allocate thread-local memory for reductions.
+}];
+}
+
 def KitInitializeDoc : KitDocIntrinsic {
   let Category = KitDocCatCommon;
   let ParamDocs = [
@@ -792,7 +842,7 @@ column indicates that the full expression shown above is used.
 If the number of dimensions in a thread block is not known, `dims` should be set
 to 3. This works even for 1D launches because the values of `blockDim.y`,
 `blockDim.z`, `threadIdx.y`, and `threadIdx.z` will be 0. However, performing
-the full calulation in such cases is, obviously, inefficient.
+the full calculation in such cases is, obviously, inefficient.
 }];
 }
 
@@ -828,7 +878,7 @@ the warp lane for the allowed values of `dims`. An entry of `warpLane` in the
 If the number of dimensions in a thread block is not known, `dims` should be set
 to 3. This works even for 1D launches because the values of `blockDim.y`,
 `blockDim.z`, `threadIdx.y`, and `threadIdx.z` will be 0. However, performing
-the full calulation in such cases is, obviously, inefficient.
+the full calculation in such cases is, obviously, inefficient.
 }];
 }
 
@@ -1099,6 +1149,6 @@ A basic lowering for the intrinsic call above might be as shown below:
 
 For the reductions natively supported by Kitsune, the lowering may involve a
 the generation of a reduction function, but may also be done "directly", i.e. by
-generating the appropriate arithemtic operations directly at the callsite.
+generating the appropriate arithmetic operations directly at the callsite.
 }];
 }
