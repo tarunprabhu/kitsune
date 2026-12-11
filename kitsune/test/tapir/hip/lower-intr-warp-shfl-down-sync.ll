@@ -2,9 +2,15 @@
 ;
 ; RUN: %kit-enc --tapir=hip %s \
 ; RUN:     | opt -passes='emb-lower-intrinsics' \
+; RUN:           --tapir=hip --tapir-hip-arch=gfx1103 \
+; RUN:     | %kit-mbc -S -o - \
+; RUN:     | FileCheck %s --check-prefixes=CHECK,W32
+;
+; RUN: %kit-enc --tapir=hip %s \
+; RUN:     | opt -passes='emb-lower-intrinsics' \
 ; RUN:           --tapir=hip --tapir-hip-arch=gfx90a \
 ; RUN:     | %kit-mbc -S -o - \
-; RUN:     | FileCheck %s
+; RUN:     | FileCheck %s --check-prefixes=CHECK,W64
 
 ; CHECK-LABEL: @i32
 ; CHECK-SAME: i32 %[[VAL:[^,]+]]
@@ -54,29 +60,14 @@ define double @f64(double %val, i32 %offset) {
   ret double %1
 }
 
-; CHECK-LABEL: define linkonce_odr i32 @__kit.hip.lane.id
-; CHECK-NEXT: [[ENTRY:.+]]:
-; CHECK-NEXT: %[[LANE32:.+]] = call i32 @llvm.amdgcn.mbcnt.lo(i32 -1, i32 0)
-; CHECK-NEXT: %[[CMP:.+]] = icmp eq i32 64, 32
-; CHECK-NEXT: br i1 %[[CMP]], label %[[EXIT:.+]], label %[[BB64:.+]]
-; CHECK-EMPTY:
-; CHECK-NEXT: [[BB64]]:
-; CHECK-NEXT: %[[LANE64:.+]] = call i32 @llvm.amdgcn.mbcnt.hi(i32 -1, i32 %[[LANE32]])
-; CHECK-NEXT: br label %[[EXIT]]
-; CHECK-EMPTY:
-; CHECK-NEXT: [[EXIT]]:
-; CHECK-NEXT: %[[RESULT:.+]] = phi i32
-; CHECK-SAME: [ %[[LANE32]]
-; CHECK-SAME: [ %[[LANE64]], %[[BB64]] ]
-; CHECK-NEXT: ret i32 %[[RESULT]]
-
 ; CHECK-LABEL: define linkonce_odr i32 @__kit.hip.warp.shfl.down.sync.core
 ; CHECK-SAME: i32 %[[VAL:[^,]+]]
 ; CHECK-SAME: i32 %[[OFFSET:[^)]+]]
 ; CHECK-SAME: #[[ATTRS:[0-9]+]]
-; CHECK-NEXT: %[[ID:.+]] = call i32 @__kit.hip.lane.id()
-; CHECK-NEXT: %[[MASK:.+]] = sub i32 64, 1
-; CHECK-NEXT: %[[LANE:.+]] = and i32 %[[ID]], %[[MASK]]
+; CHECK-NEXT: %[[ID32:.+]] = call i32 @llvm.amdgcn.mbcnt.lo(i32 -1, i32 0)
+; W64-NEXT: %[[ID64:.+]] = call i32 @llvm.amdgcn.mbcnt.hi(i32 -1, i32 %[[ID32]])
+; W32-NEXT: %[[LANE:.+]] = and i32 %[[ID32]], 31
+; W64-NEXT: %[[LANE:.+]] = and i32 %[[ID64]], 63
 ; CHECK-NEXT: %[[NGBR:.+]] = add i32 %[[LANE]], %[[OFFSET]]
 ; CHECK-NEXT: %[[INDEX:.+]] = shl i32 %[[NGBR]], 2
 ; CHECK-NEXT: %[[RESULT:.+]] = call i32 @llvm.amdgcn.ds.bpermute

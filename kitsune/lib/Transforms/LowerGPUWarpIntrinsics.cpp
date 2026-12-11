@@ -18,6 +18,7 @@
 #include "kitsune/Core/TTID.h"
 #include "kitsune/Core/TTOptions.h"
 #include "kitsune/Core/TypeUtils.h"
+#include "kitsune/Core/ValueUtils.h"
 #include "llvm/ADT/SmallVector.h"
 #include "llvm/ADT/StringExtras.h"
 #include "llvm/IR/IRBuilder.h"
@@ -32,16 +33,17 @@ using namespace llvm;
 
 namespace {
 
+//==------------------------ LowerWarpIntrinsicBase ------------------------==//
+
 // Base class to replace a warp intrinsic.
 class LowerWarpIntrinsicBase {
+protected:
+  const TTOptions &tto;
+
 private:
-  Value *replaceImpl(CallInst *call) {
-    switch (*getTTIDFromKitIntrCall(*call)) {
-    case TTID::Cuda: return replaceIntrCuda(call);
-    case TTID::Hip: return replaceIntrHip(call);
-    default: llvm_unreachable("LowerWarpIntrinsicBase: TTID not handled!");
-    }
-  }
+  Value *replaceImpl(CallInst *call);
+  unsigned getHipWavefrontSize() const;
+  unsigned getCudaWarpSize() const;
 
 protected:
   template <typename... Args>
@@ -64,56 +66,24 @@ protected:
     return join_items(".", "__kit", toString(tt), "warp", base, rest...);
   }
 
+  // We only support codegen for a specific GPU, so we can determine the warp
+  // size, either from the model, or from the tapir target options.
+  unsigned getWarpSize(TTID tt) const;
+
+protected:
+  LowerWarpIntrinsicBase(const TTOptions &tto) : tto(tto) {}
+
 protected:
   virtual Value *replaceIntrCuda(CallInst *call) = 0;
   virtual Value *replaceIntrHip(CallInst *call) = 0;
 
 public:
-  bool run(CallInst *call) {
-    BasicBlock::iterator pos = call->getIterator();
-    if (Value *repl = replaceImpl(call))
-      ReplaceInstWithValue(pos, repl);
-    else
-      call->eraseFromParent();
-    return true;
-  }
+  bool run(CallInst *call);
 };
 
 } // namespace
 
-//==---------------------------- LowerWarpSize -----------------------------==//
-
-namespace {
-
-class LowerWarpSize : public LowerWarpIntrinsicBase {
-protected:
-  const TTOptions &tto;
-
-protected:
-  virtual Value *replaceIntrCuda(CallInst *call) override;
-  virtual Value *replaceIntrHip(CallInst *call) override;
-
-public:
-  LowerWarpSize(const TTOptions &tto) : tto(tto) {}
-};
-
-} // namespace
-
-// On NVIDIA GPU's, the warp size is always 32.
-Value *LowerWarpSize::replaceIntrCuda(CallInst *call) {
-  return toConstant(32U, call->getContext());
-}
-
-Value *LowerWarpSize::replaceIntrHip(CallInst *call) {
-  auto getWavefrontSize = [](StringRef arch) -> unsigned {
-    if (AMDGPU::GPUKind kind = AMDGPU::parseArchAMDGCN(arch)) {
-      const unsigned archAttrs = AMDGPU::getArchAttrAMDGCN(kind);
-      const bool hasWave32 = (archAttrs & AMDGPU::FEATURE_WAVE32);
-      return hasWave32 ? 32 : 64;
-    }
-    return 0;
-  };
-
+unsigned LowerWarpIntrinsicBase::getHipWavefrontSize() const {
   // Dealing with the warp size on AMDGPU is tricky. Some devices only support a
   // warp size of 32, others only support 64. But a few support both. To
   // determine which to use, we first check the hip features set in the
@@ -132,186 +102,269 @@ Value *LowerWarpSize::replaceIntrHip(CallInst *call) {
   // At this point, if we have been unable to determine a wavefrontsize for
   // whatever reason, raise an error. We do not revert to a default because
   // there is no guarantee that the chosen default will work across devices.
+  StringRef arch = tto.getHipArch();
   StringRef features = tto.getHipTargetFeatures();
   bool hasFeature32 = features.contains("+wavefrontsize32");
   bool hasFeature64 = features.contains("+wavefrontsize64");
-  unsigned wavefrontSize = 0;
-  if (hasFeature32 && !hasFeature64)
-    wavefrontSize = 32;
-  else if (hasFeature64 && !hasFeature32)
-    wavefrontSize = 64;
-  else if (unsigned w = getWavefrontSize(tto.getHipArch()))
-    wavefrontSize = w;
-  else
-    llvm_unreachable("Could not determine wavefront size");
-
-  return toConstant(wavefrontSize, call->getContext());
+  if (hasFeature32 && !hasFeature64) {
+    return 32;
+  } else if (hasFeature64 && !hasFeature32) {
+    return 64;
+  } else if (AMDGPU::GPUKind kind = AMDGPU::parseArchAMDGCN(arch)) {
+    const unsigned archAttrs = AMDGPU::getArchAttrAMDGCN(kind);
+    const bool hasWave32 = (archAttrs & AMDGPU::FEATURE_WAVE32);
+    return hasWave32 ? 32 : 64;
+  }
+  llvm_unreachable("Could not determine wavefront size");
 }
 
-//==-------------------------- LowerWarpIdOrLane ---------------------------==//
+unsigned LowerWarpIntrinsicBase::getCudaWarpSize() const {
+  // The warp size on all NVIDIA GPU's is always 32.
+  return 32;
+}
+
+unsigned LowerWarpIntrinsicBase::getWarpSize(TTID tt) const {
+  switch (tt) {
+  case TTID::Cuda: return getCudaWarpSize();
+  case TTID::Hip: return getHipWavefrontSize();
+  default: break;
+  }
+  llvm_unreachable("getWarpSize: TTID not handled");
+}
+
+Value *LowerWarpIntrinsicBase::replaceImpl(CallInst *call) {
+  switch (*getTTIDFromKitIntrCall(*call)) {
+  case TTID::Cuda: return replaceIntrCuda(call);
+  case TTID::Hip: return replaceIntrHip(call);
+  default: break;
+  }
+  llvm_unreachable("replaceImpl: TTID not handled!");
+}
+
+bool LowerWarpIntrinsicBase::run(CallInst *call) {
+  BasicBlock::iterator pos = call->getIterator();
+  if (Value *repl = replaceImpl(call))
+    ReplaceInstWithValue(pos, repl);
+  else
+    call->eraseFromParent();
+  return true;
+}
+
+//==---------------------------- LowerWarpSize -----------------------------==//
 
 namespace {
 
-class LowerWarpIdOrLane : public LowerWarpIntrinsicBase {
-protected:
-  // This will be either "id" or "lane"
-  StringRef baseName;
-
-  // The operator to calculate the final result from the offset and the warp
-  // size. This must be either UDiv or URem.
-  Instruction::BinaryOps op;
-
-protected:
-  Value *genOffset(IRBuilder<> &builder, Value *tt);
-  Function *getOrInsertImplFunc(Module &m, CallInst &call);
-  Value *replaceIntr(CallInst *call);
+class LowerWarpSize : public LowerWarpIntrinsicBase {
+private:
+  Value *replaceIntr(const CallInst &call);
 
 protected:
   virtual Value *replaceIntrCuda(CallInst *call) override;
   virtual Value *replaceIntrHip(CallInst *call) override;
 
 public:
-  LowerWarpIdOrLane(StringRef baseName, Instruction::BinaryOps op)
-      : baseName(baseName), op(op) {}
+  LowerWarpSize(const TTOptions &tto) : LowerWarpIntrinsicBase(tto) {}
 };
 
 } // namespace
 
-// Calculate the offset based on the threadIdx and blockIdx in all three
-// dimensions. This is the general calculation:
-//
-//   tid = threadIdx.x
-//           + threadIdx.y * blockDim.x
-//           + threadIdx.z * blockDim.x * blockDim.y
-//
-// This will be correct even if some dimensions are not used since the threadIdx
-// and blockDim values in those dimensions will be 0. This is not wasteful
-// because the functions is guaranteed to be called with compile-time constants.
-// Between inlining and the standard function simplification passes that will
-// definitely be run after this has been generated, any unnecessary calculations
-// will be optimized away.
-Value *LowerWarpIdOrLane::genOffset(IRBuilder<> &builder, Value *tt) {
-  LLVMContext &ctx = builder.getContext();
-  Type *i32 = Type::getInt32Ty(ctx);
-  Constant *zero = ConstantInt::get(i32, 0, /*isSigned=*/false);
-  Constant *one = ConstantInt::get(i32, 1, /*isSigned=*/false);
-  Constant *two = ConstantInt::get(i32, 2, /*isSigned=*/false);
-
-  // Calculate the offset in the Z-dimension. This is the calculation:
-  //
-  //     offz = threadIdx.z * blockDim.x * blockDim.y
-  //
-  Value *bszx = builder.CreateIntrinsic(Intrinsic::kit_gpu_block_size_x, {tt},
-                                        /*FMFSource=*/{}, "bszx");
-  Value *bszy = builder.CreateIntrinsic(Intrinsic::kit_gpu_block_size_y, {tt},
-                                        /*FMFSource=*/{}, "bszy");
-  Value *bszxy = builder.CreateMul(bszx, bszy, "bszxy");
-  Value *tidz = builder.CreateIntrinsic(Intrinsic::kit_gpu_thread_id_z, {tt},
-                                        /*FMFSource=*/{}, "tidz");
-  Value *offz = builder.CreateMul(tidz, bszxy, "offz");
-
-  // Calculate the offset in the Y-dimension. This is the calculation
-  //
-  //     offy = threadIdx.y * blockDim.x
-  //
-  Value *tidy = builder.CreateIntrinsic(Intrinsic::kit_gpu_thread_id_y, {tt},
-                                        /*FMFSource=*/{}, "tidy");
-  Value *offy = builder.CreateMul(tidy, bszx, "offy");
-
-  // The offset in the X-dimension is just the thread index in that dimension.
-  //
-  //     offx = threadIdx.x
-  //
-  // This essentially sets the final offset to offx i.e.
-  //
-  //     off = offx
-  //
-  Value *off = builder.CreateIntrinsic(Intrinsic::kit_gpu_thread_id_x, {tt},
-                                       /*FMFSource=*/{}, "x");
-
-  Function *f = getFunction(builder);
-  Value *dims = f->getArg(0);
-
-  // Conditionally add the offset in the Y-dimension. This gives the optimizer
-  // a chance to eliminate the computation since the dimension argument is
-  // known at compile-time.
-  //
-  //     off += (dims > 1) ? offy : 0
-  //
-  Value *hasy = builder.CreateICmpUGT(dims, one, "hasy");
-  Value *y = builder.CreateSelect(hasy, offy, zero, "y");
-  off = builder.CreateAdd(off, y, "offxy");
-
-  // Conditionally add the offset in the Z-dimension. This gives the optimizer
-  // a chance to eliminate the computation since the dimension argument is
-  // known at compile-time.
-  //
-  //     off += (dims > 2) ? offz : 0;
-  //
-  Value *hasz = builder.CreateICmpUGT(dims, two, "hasz");
-  Value *z = builder.CreateSelect(hasz, offz, zero, "z");
-  off = builder.CreateAdd(off, z, "offxyz");
-
-  return off;
+Value *LowerWarpSize::replaceIntr(const CallInst &call) {
+  LLVMContext &ctx = call.getContext();
+  TTID tt = *getTTIDFromKitIntrCall(call);
+  return toConstant(getWarpSize(tt), ctx);
 }
 
-// The implementation function returns a 32-bit integer since the warp index and
-// lane are guaranteed to be 32 bits, and takes a 32-bit integer as the sole
-// argument. This argument is a hint about the number of dimensions in the
-// computation.
-Function *LowerWarpIdOrLane::getOrInsertImplFunc(Module &m, CallInst &call) {
-  // The name of the implementation function of these intrinsics only depends on
-  // the TTID. We pass the number of dimensions as an argument to it. Since that
-  // argument is guaranteed to be a compile-time constant, the optimizer will
-  // get rid of any unnecessary calculations. As a result, there is no need to
-  // specialize this for the various dimensions.
-  std::string implName = makeImplName(*getTTIDFromKitIntrCall(call), baseName);
-  if (Function *repl = m.getFunction(implName))
-    return repl;
-
-  LLVMContext &ctx = m.getContext();
-  Type *i32 = Type::getInt32Ty(ctx);
-  Function *f = this->addImplFunc(m, implName, i32, i32);
-  f->getArg(0)->setName("dims");
-
-  Value *tt = call.getArgOperand(0);
-  BasicBlock *entry = BasicBlock::Create(ctx, "", f);
-  IRBuilder<> builder(entry);
-  Value *offset = genOffset(builder, tt);
-  Value *warpSz = builder.CreateIntrinsic(Intrinsic::kit_gpu_warp_size, {tt});
-  Value *res = builder.CreateBinOp(op, offset, warpSz);
-  builder.CreateRet(res);
-
-  return f;
+Value *LowerWarpSize::replaceIntrCuda(CallInst *call) {
+  return replaceIntr(*call);
 }
 
-Value *LowerWarpIdOrLane::replaceIntr(CallInst *call) {
-  Function *replF = getOrInsertImplFunc(*call->getModule(), *call);
-  FunctionType *replTy = replF->getFunctionType();
-
-  Value *dims = call->getArgOperand(1);
-  InsertPosition insertPt = call->getIterator();
-  CallInst *newCall = CallInst::Create(replTy, replF, {dims}, "", insertPt);
-
-  return newCall;
+Value *LowerWarpSize::replaceIntrHip(CallInst *call) {
+  return replaceIntr(*call);
 }
 
-Value *LowerWarpIdOrLane::replaceIntrCuda(CallInst *call) {
-  return replaceIntr(call);
-}
+//==-------------------------- LowerWarpIdOrLane ---------------------------==//
 
-Value *LowerWarpIdOrLane::replaceIntrHip(CallInst *call) {
-  return replaceIntr(call);
-}
+namespace {
 
-//==--------------------------- LowerWarpShuffle ---------------------------==//
+template <Instruction::BinaryOps Op,
+          std::enable_if_t<Op == Instruction::UDiv || Op == Instruction::URem,
+                           int> = 0>
+class LowerWarpIdOrLane : public LowerWarpIntrinsicBase {
+protected:
+  // Calculate the offset based on the threadIdx and blockIdx in all three
+  // dimensions. This is the general calculation:
+  //
+  //   tid = threadIdx.x
+  //           + threadIdx.y * blockDim.x
+  //           + threadIdx.z * blockDim.x * blockDim.y
+  //
+  // This will be correct even if some dimensions are not used since the
+  // threadIdx and blockDim values in those dimensions will be 0. This is not
+  // wasteful because the functions is guaranteed to be called with compile-time
+  // constants. Between inlining and the standard function simplification passes
+  // that will definitely be run after this has been generated, any unnecessary
+  // calculations will be optimized away.
+  Value *genOffset(IRBuilder<> &builder, Value *tt) {
+    LLVMContext &ctx = builder.getContext();
+    Type *i32 = Type::getInt32Ty(ctx);
+    Constant *zero = ConstantInt::get(i32, 0, /*isSigned=*/false);
+    Constant *one = ConstantInt::get(i32, 1, /*isSigned=*/false);
+    Constant *two = ConstantInt::get(i32, 2, /*isSigned=*/false);
+
+    // Calculate the offset in the Z-dimension. This is the calculation:
+    //
+    //     offz = threadIdx.z * blockDim.x * blockDim.y
+    //
+    Value *bszx = builder.CreateIntrinsic(Intrinsic::kit_gpu_block_size_x, {tt},
+                                          /*FMFSource=*/{}, "bszx");
+    Value *bszy = builder.CreateIntrinsic(Intrinsic::kit_gpu_block_size_y, {tt},
+                                          /*FMFSource=*/{}, "bszy");
+    Value *bszxy = builder.CreateMul(bszx, bszy, "bszxy");
+    Value *tidz = builder.CreateIntrinsic(Intrinsic::kit_gpu_thread_id_z, {tt},
+                                          /*FMFSource=*/{}, "tidz");
+    Value *offz = builder.CreateMul(tidz, bszxy, "offz");
+
+    // Calculate the offset in the Y-dimension. This is the calculation
+    //
+    //     offy = threadIdx.y * blockDim.x
+    //
+    Value *tidy = builder.CreateIntrinsic(Intrinsic::kit_gpu_thread_id_y, {tt},
+                                          /*FMFSource=*/{}, "tidy");
+    Value *offy = builder.CreateMul(tidy, bszx, "offy");
+
+    // The offset in the X-dimension is just the thread index in that dimension.
+    //
+    //     offx = threadIdx.x
+    //
+    // This essentially sets the final offset to offx i.e.
+    //
+    //     off = offx
+    //
+    Value *off = builder.CreateIntrinsic(Intrinsic::kit_gpu_thread_id_x, {tt},
+                                         /*FMFSource=*/{}, "x");
+
+    Function *f = getFunction(builder);
+    Value *dims = f->getArg(0);
+
+    // Conditionally add the offset in the Y-dimension. This gives the optimizer
+    // a chance to eliminate the computation since the dimension argument is
+    // known at compile-time.
+    //
+    //     off += (dims > 1) ? offy : 0
+    //
+    Value *hasy = builder.CreateICmpUGT(dims, one, "hasy");
+    Value *y = builder.CreateSelect(hasy, offy, zero, "y");
+    off = builder.CreateAdd(off, y, "offxy");
+
+    // Conditionally add the offset in the Z-dimension. This gives the optimizer
+    // a chance to eliminate the computation since the dimension argument is
+    // known at compile-time.
+    //
+    //     off += (dims > 2) ? offz : 0;
+    //
+    Value *hasz = builder.CreateICmpUGT(dims, two, "hasz");
+    Value *z = builder.CreateSelect(hasz, offz, zero, "z");
+    off = builder.CreateAdd(off, z, "offxyz");
+
+    return off;
+  }
+
+  // The implementation function returns a 32-bit integer since the warp index
+  // and lane are guaranteed to be 32 bits, and takes a 32-bit integer as the
+  // sole argument. This argument is a hint about the number of dimensions in
+  // the computation.
+  Function *getOrInsertImplFunc(Module &m, CallInst &call) {
+    auto makeImplName = [this](TTID tt) -> std::string {
+      switch (Op) {
+      case Instruction::UDiv: return this->makeImplName(tt, "id");
+      case Instruction::URem: return this->makeImplName(tt, "lane");
+      default: break;
+      }
+      llvm_unreachable(
+          "Unexpected operator in LowerWarpIdOrLane::makeImplName");
+    };
+
+    Value *ttV = call.getArgOperand(0);
+    TTID tt = *fromValue<TTID>(*ttV);
+
+    // The name of the implementation function of these intrinsics only depends
+    // on the TTID. We pass the number of dimensions as an argument to it. Since
+    // that argument is guaranteed to be a compile-time constant, the optimizer
+    // will get rid of any unnecessary calculations. As a result, there is no
+    // need to specialize this for the various dimensions.
+    std::string implName = makeImplName(tt);
+    if (Function *repl = m.getFunction(implName))
+      return repl;
+
+    LLVMContext &ctx = m.getContext();
+    Type *i32 = Type::getInt32Ty(ctx);
+    Function *f = this->addImplFunc(m, implName, i32, i32);
+    f->getArg(0)->setName("dims");
+
+    BasicBlock *entry = BasicBlock::Create(ctx, "", f);
+    IRBuilder<> builder(entry);
+    Value *offset = genOffset(builder, ttV);
+    Value *warpSize = toConstant(getWarpSize(tt), ctx);
+    Value *res = builder.CreateBinOp(Op, offset, warpSize);
+    builder.CreateRet(res);
+
+    return f;
+  }
+
+  Value *replaceIntr(CallInst *call) {
+    Function *replF = getOrInsertImplFunc(*call->getModule(), *call);
+    FunctionType *replTy = replF->getFunctionType();
+
+    Value *dims = call->getArgOperand(1);
+    InsertPosition insertPt = call->getIterator();
+    CallInst *newCall = CallInst::Create(replTy, replF, {dims}, "", insertPt);
+
+    return newCall;
+  }
+
+  LowerWarpIdOrLane(const TTOptions &tto) : LowerWarpIntrinsicBase(tto) {}
+
+protected:
+  virtual Value *replaceIntrCuda(CallInst *call) override {
+    return replaceIntr(call);
+  }
+
+  virtual Value *replaceIntrHip(CallInst *call) override {
+    return replaceIntr(call);
+  }
+};
+
+} // namespace
+
+//==----------------------------- LowerWarpId ------------------------------==//
+
+namespace {
+
+class LowerWarpId : public LowerWarpIdOrLane<Instruction::UDiv> {
+public:
+  LowerWarpId(const TTOptions &tto) : LowerWarpIdOrLane(tto) {}
+};
+
+} // namespace
+
+//==---------------------------- LowerWarpLane -----------------------------==//
+
+namespace {
+
+class LowerWarpLane : public LowerWarpIdOrLane<Instruction::URem> {
+public:
+  LowerWarpLane(const TTOptions &tto) : LowerWarpIdOrLane(tto) {}
+};
+
+} // namespace
+
+//==----------------------- LowerWarpShuffleDownSync -----------------------==//
 
 namespace {
 
 class LowerWarpShuffleDownSync : public LowerWarpIntrinsicBase {
 protected:
   std::string getCoreImplName(TTID tt);
-  Function *getOrInsertLaneIdImplHip(Module &m);
   Function *getOrInsertCoreImplHip(Module &m);
   Function *getOrInsertCoreImplCuda(Module &m);
   Function *getOrInsertPiecewiseImpl(Module &m, TTID tt, Function *coreImpl,
@@ -325,6 +378,10 @@ protected:
 protected:
   virtual Value *replaceIntrCuda(CallInst *call) override;
   virtual Value *replaceIntrHip(CallInst *call) override;
+
+public:
+  LowerWarpShuffleDownSync(const TTOptions &tto)
+      : LowerWarpIntrinsicBase(tto) {}
 };
 
 } // namespace
@@ -372,49 +429,6 @@ Function *LowerWarpShuffleDownSync::getOrInsertCoreImplCuda(Module &m) {
   return f;
 }
 
-Function *LowerWarpShuffleDownSync::getOrInsertLaneIdImplHip(Module &m) {
-  StringRef fname = "__kit.hip.lane.id";
-  if (Function *f = m.getFunction(fname))
-    return f;
-
-  LLVMContext &ctx = m.getContext();
-  Type *i32 = Type::getInt32Ty(ctx);
-
-  Constant *ctt = toConstant(TTID::Hip, ctx);
-  Constant *c32 = toConstant(32U, ctx);
-  Constant *neg1 = toConstant(-1, ctx);
-  Constant *zero = toConstant(0, ctx);
-
-  Function *f = addImplFunc(m, fname, i32);
-
-  BasicBlock *bbEntry = BasicBlock::Create(ctx, "entry", f);
-  BasicBlock *bb64 = BasicBlock::Create(ctx, "64", f);
-  BasicBlock *bbExit = BasicBlock::Create(ctx, "exit", f);
-
-  IRBuilder<> builder(ctx);
-
-  builder.SetInsertPoint(bbEntry);
-  Value *warpSize =
-      builder.CreateIntrinsic(Intrinsic::kit_gpu_warp_size, {ctt});
-  Value *lane32 = builder.CreateIntrinsic(
-      Intrinsic::amdgcn_mbcnt_lo, {neg1, zero}, /*FMFSource=*/{}, "l32");
-  Value *is32 = builder.CreateICmpEQ(warpSize, c32, "is32");
-  builder.CreateCondBr(is32, bbExit, bb64);
-
-  builder.SetInsertPoint(bb64);
-  Value *lane64 =
-      builder.CreateIntrinsic(Intrinsic::amdgcn_mbcnt_hi, {neg1, lane32});
-  builder.CreateBr(bbExit);
-
-  builder.SetInsertPoint(bbExit);
-  PHINode *result = builder.CreatePHI(i32, /*reserved=*/32, "res");
-  result->addIncoming(lane32, bbEntry);
-  result->addIncoming(lane64, bb64);
-  builder.CreateRet(result);
-
-  return f;
-}
-
 Function *LowerWarpShuffleDownSync::getOrInsertCoreImplHip(Module &m) {
   std::string fname = getCoreImplName(TTID::Hip);
   if (Function *f = m.getFunction(fname))
@@ -422,15 +436,17 @@ Function *LowerWarpShuffleDownSync::getOrInsertCoreImplHip(Module &m) {
 
   LLVMContext &ctx = m.getContext();
   Type *i32 = Type::getInt32Ty(ctx);
-  Function *f = addImplFunc(m, fname, i32, i32, i32);
 
-  BasicBlock *entry = BasicBlock::Create(ctx, "", f);
-  IRBuilder<> builder(entry);
-
-  Value *ctt = toConstant(TTID::Hip, ctx);
   Value *one = toConstant(1U, ctx);
+  Value *neg1 = toConstant(-1, ctx);
+  Value *zero = toConstant(0, ctx);
+  unsigned wavefrontSize = getWarpSize(TTID::Hip);
 
-  Value *val = f->getArg(0);
+  Function *f = addImplFunc(m, fname, i32, i32, i32);
+  BasicBlock *entry = BasicBlock::Create(ctx, "", f);
+  IRBuilder<> b(entry);
+
+  Value *v = f->getArg(0);
   Value *offset = f->getArg(1);
 
   // This implementation does not perform any error checking. It assumes that,
@@ -441,16 +457,17 @@ Function *LowerWarpShuffleDownSync::getOrInsertCoreImplHip(Module &m) {
   //
   // Here `width` is the warp size. It is not clear why we need to mask the lane
   // id, but the implementation in AMD's implementation does so.
-  Function *laneIdFunc = getOrInsertLaneIdImplHip(m);
-  Value *laneId = builder.CreateCall(laneIdFunc, /*args=*/{}, "id");
-  Value *width = builder.CreateIntrinsic(Intrinsic::kit_gpu_warp_size, {ctt});
-  Value *mask = builder.CreateSub(width, one, "mask");
-  Value *lane = builder.CreateAnd(laneId, mask, "lane");
-  Value *ngbr = builder.CreateAdd(lane, offset, "ngbr");
-  Value *index = builder.CreateShl(ngbr, 2, "index");
-  Value *result =
-      builder.CreateIntrinsic(Intrinsic::amdgcn_ds_bpermute, {index, val});
-  builder.CreateRet(result);
+  //
+  Value *laneId = b.CreateIntrinsic(Intrinsic::amdgcn_mbcnt_lo, {neg1, zero});
+  if (wavefrontSize != 32)
+    laneId = b.CreateIntrinsic(Intrinsic::amdgcn_mbcnt_hi, {neg1, laneId});
+  Value *width = toConstant(wavefrontSize, ctx);
+  Value *mask = b.CreateSub(width, one, "mask");
+  Value *lane = b.CreateAnd(laneId, mask, "lane");
+  Value *ngbr = b.CreateAdd(lane, offset, "ngbr");
+  Value *index = b.CreateShl(ngbr, 2, "index");
+  Value *result = b.CreateIntrinsic(Intrinsic::amdgcn_ds_bpermute, {index, v});
+  b.CreateRet(result);
 
   return f;
 }
@@ -562,12 +579,11 @@ Value *LowerWarpShuffleDownSync::replaceIntrCuda(CallInst *call) {
 Value *LowerWarpShuffleDownSync::replaceIntrHip(CallInst *call) {
   // Some core implementation functions are not specialized by type. We might
   // as well generate those early.
-  getOrInsertLaneIdImplHip(*call->getModule());
   Function *coreImpl = getOrInsertCoreImplHip(*call->getModule());
   return replaceIntr(call, TTID::Hip, coreImpl);
 }
 
-//==--------------------------- LowerWarpShuffle ---------------------------==//
+//==---------------------------- LowerWarpSync -----------------------------==//
 
 namespace {
 
@@ -575,6 +591,9 @@ class LowerWarpSync : public LowerWarpIntrinsicBase {
 protected:
   virtual Value *replaceIntrCuda(CallInst *call) override;
   virtual Value *replaceIntrHip(CallInst *call) override;
+
+public:
+  LowerWarpSync(const TTOptions &tto) : LowerWarpIntrinsicBase(tto) {}
 };
 
 } // namespace
@@ -603,14 +622,12 @@ Value *LowerWarpSync::replaceIntrHip(CallInst *call) {
 
 bool detail::LowerIntrinsicsImpl::lowerGPUWarpIntrinsic(CallInst *call) {
   switch (call->getIntrinsicID()) {
-  case Intrinsic::kit_gpu_warp_id:
-    return LowerWarpIdOrLane("id", Instruction::UDiv).run(call);
-  case Intrinsic::kit_gpu_warp_lane:
-    return LowerWarpIdOrLane("lane", Instruction::URem).run(call);
+  case Intrinsic::kit_gpu_warp_id: return LowerWarpId(tto).run(call);
+  case Intrinsic::kit_gpu_warp_lane: return LowerWarpLane(tto).run(call);
   case Intrinsic::kit_gpu_warp_size: return LowerWarpSize(tto).run(call);
   case Intrinsic::kit_gpu_warp_shfl_down_sync:
-    return LowerWarpShuffleDownSync().run(call);
-  case Intrinsic::kit_gpu_warp_sync: return LowerWarpSync().run(call);
+    return LowerWarpShuffleDownSync(tto).run(call);
+  case Intrinsic::kit_gpu_warp_sync: return LowerWarpSync(tto).run(call);
   default: break;
   }
   llvm_unreachable("lowerGPUWarpIntrinsic: Warp intrinsic not handled");
