@@ -57,6 +57,9 @@ public:
 public:
   ReductionInfo(CallInst *call);
 
+  /// Get the LLVMContext from the reduction call.
+  LLVMContext &getContext() const { return call->getContext(); }
+
   /// Get the operand corresponding to the tapir target in the call.
   Value *getTTV() const { return call->getArgOperand(argNumTTID); }
 
