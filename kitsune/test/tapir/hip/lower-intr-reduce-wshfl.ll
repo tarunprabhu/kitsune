@@ -10,13 +10,14 @@
 ; CHECK-LABEL: @f
 ; CHECK-SAME: ptr %[[RESULT:[^,]+]]
 ; CHECK-SAME: i64 %[[VAL:[^)]+]]
-; CHECK-NEXT: %[[REDUCED:.+]] = call i64 @__kit.reduce.warp.shuffle.1.hip.umax.i64(i64 %[[VAL]])
+; CHECK-NEXT: %[[REDUCED:.+]] = call i64 @__kit.reduce.warp.shuffle.1.hip.umax.i64(i64 -1, i64 %[[VAL]])
 ; CHECK-NEXT: call void @__kit.reduce.warp.shuffle.final.1.hip.umax.i64
 ; CHECK-SAME: ptr %[[RESULT]]
 ; CHECK-SAME: i64 %[[REDUCED]]
 ; CHECK-NEXT: ret void
 ;
 ; CHECK-LABEL: define linkonce_odr i64 @__kit.reduce.warp.shuffle.1.hip.umax.i64
+; CHECK-SAME: i64 %[[MASK:[^,]+]]
 ; CHECK-SAME: i64 %[[VAL:[^)]+]]
 ; CHECK-NEXT: [[ENTRY:.+]]:
 ; CHECK-NEXT: %[[RES:.+]] = alloca i64
@@ -29,7 +30,7 @@
 ; CHECK-SAME: [ %[[OFF0]], %[[ENTRY]] ]
 ; CHECK-SAME: [ %[[OFFN:.+]], %[[BODY]] ]
 ; CHECK-NEXT: %[[CURR:.+]] = load i64, ptr %[[RES]]
-; CHECK-NEXT: %[[NEW:.+]] = call i64 @__kit.hip.warp.shfl.down.i64(i64 -1, i64 %[[CURR]], i32 %[[OFF]])
+; CHECK-NEXT: %[[NEW:.+]] = call i64 @__kit.hip.warp.shfl.down.i64(i64 %[[MASK]], i64 %[[CURR]], i32 %[[OFF]])
 ; CHECK-NEXT: %[[CURR2:.+]] = load i64, ptr %[[RES]]
 ; CHECK-NEXT: %[[NEW2:.+]] = call i64 @llvm.umax.i64(i64 %[[CURR2]], i64 %[[NEW]])
 ; CHECK-NEXT: store i64 %[[NEW2]], ptr %[[RES]]

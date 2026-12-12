@@ -337,11 +337,13 @@ Function *LowerWarpShuffle::getOrInsertShuffleImpl(Module &m, unsigned dims,
   Type *ty = redxn.getType();
   Constant *zero = ConstantInt::get(i32, 0, /*isSigned=*/false);
   Constant *two = ConstantInt::get(i32, 2, /*isSigned=*/false);
-  Constant *neg1 = ConstantInt::get(i64, -1, /*isSigned=*/true);
 
-  Function *f = addImplFunc(m, implName, ty, ty);
-  f->getArg(0)->setName("val");
+  Function *f = addImplFunc(m, implName, ty, i64, ty);
+  f->getArg(0)->setName("mask");
+  f->getArg(1)->setName("val");
 
+  Value *mask = f->getArg(0);
+  Value *argVal = f->getArg(1);
   BasicBlock *bbEntry = BasicBlock::Create(ctx, "entry", f);
   BasicBlock *bbLoop = BasicBlock::Create(ctx, "loop", f);
   BasicBlock *bbExit = BasicBlock::Create(ctx, "exit", f);
@@ -350,7 +352,7 @@ Function *LowerWarpShuffle::getOrInsertShuffleImpl(Module &m, unsigned dims,
 
   builder.SetInsertPoint(bbEntry);
   AllocaInst *res = builder.CreateAlloca(ty, /*ArraySize=*/nullptr, "res");
-  builder.CreateStore(f->getArg(0), res);
+  builder.CreateStore(argVal, res);
   Value *warpSize = builder.CreateIntrinsic(Intrinsic::kit_gpu_warp_size, {tt});
   Value *off0 = builder.CreateUDiv(warpSize, two, "off0");
   builder.CreateBr(bbLoop);
@@ -365,7 +367,7 @@ Function *LowerWarpShuffle::getOrInsertShuffleImpl(Module &m, unsigned dims,
   // kit.gpu.warp.shfl.down intrinsic.
   Value *newVal =
       builder.CreateIntrinsic(Intrinsic::kit_gpu_warp_shfl_down, {ty},
-                              {tt, neg1, val, off}, /*FMFSource=*/{}, "v");
+                              {tt, mask, val, off}, /*FMFSource=*/{}, "v");
 
   Value *naive = toConstant(ReduceStrategy::Naive, ctx);
   Value *res0 = builder.CreateAddrSpaceCast(res, ptr);
@@ -396,6 +398,9 @@ void LowerWarpShuffle::lower(const ReductionInfo &redxn) {
 
   sanityCheck(redxn.call);
 
+  LLVMContext &ctx = redxn.getContext();
+  Constant *neg1 = toConstant(-1L, ctx);
+
   Value *value = redxn.getValue();
   Value *dest = redxn.getDest();
   CallInst *call = redxn.call;
@@ -404,11 +409,11 @@ void LowerWarpShuffle::lower(const ReductionInfo &redxn) {
   Function &f = *call->getFunction();
   unsigned dims = *getKernelAttr(f);
 
-  IRBuilder<> builder(call);
   Function *implShuffle = getOrInsertShuffleImpl(m, dims, redxn);
   Function *implReduce = getOrInsertFinalReduceImpl(m, dims, redxn);
 
-  Value *reduced = builder.CreateCall(implShuffle, {value});
+  IRBuilder<> builder(call);
+  Value *reduced = builder.CreateCall(implShuffle, {neg1, value});
   (void)builder.CreateCall(implReduce, {dest, reduced});
 }
 
@@ -456,7 +461,7 @@ public:
 //===----------------------------------------------------------------------===//
 
 template <typename C> static bool run(const ReductionInfo &redxn) {
-  LLVMContext &ctx = redxn.call->getContext();
+  LLVMContext &ctx = redxn.getContext();
   return C(ctx).run(redxn);
 }
 

@@ -9,13 +9,14 @@
 ; CHECK-LABEL: @f
 ; CHECK-SAME: ptr %[[RESULT:[^,]+]]
 ; CHECK-SAME: double %[[VAL:[^)]+]]
-; CHECK-NEXT: %[[REDUCED:.+]] = call double @__kit.reduce.warp.shuffle.1.cuda.sub.f64(double %[[VAL]])
+; CHECK-NEXT: %[[REDUCED:.+]] = call double @__kit.reduce.warp.shuffle.1.cuda.sub.f64(i64 -1, double %[[VAL]])
 ; CHECK-NEXT: call void @__kit.reduce.warp.shuffle.final.1.cuda.sub.f64
 ; CHECK-SAME: ptr %[[RESULT]]
 ; CHECK-SAME: double %[[REDUCED]]
 ; CHECK-NEXT: ret void
 ;
 ; CHECK-LABEL: define linkonce_odr double @__kit.reduce.warp.shuffle.1.cuda.sub.f64
+; CHECK-SAME: i64 %[[MASK:[^,]+]]
 ; CHECK-SAME: double %[[VAL:[^)]+]]
 ; CHECK-NEXT: [[ENTRY:.+]]:
 ; CHECK-NEXT: %[[RES:.+]] = alloca double
@@ -28,7 +29,7 @@
 ; CHECK-SAME: [ %[[OFF0]], %[[ENTRY]] ]
 ; CHECK-SAME: [ %[[OFFN:.+]], %[[BODY]] ]
 ; CHECK-NEXT: %[[CURR:.+]] = load double, ptr %[[RES]]
-; CHECK-NEXT: %[[NEW:.+]] = call double @__kit.cuda.warp.shfl.down.f64(i64 -1, double %[[CURR]], i32 %[[OFF]])
+; CHECK-NEXT: %[[NEW:.+]] = call double @__kit.cuda.warp.shfl.down.f64(i64 %[[MASK]], double %[[CURR]], i32 %[[OFF]])
 ; CHECK-NEXT: %[[CURR2:.+]] = load double, ptr %[[RES]]
 ; CHECK-NEXT: %[[NEW2:.+]] = fadd double %[[CURR2]], %[[NEW]]
 ; CHECK-NEXT: store double %[[NEW2]], ptr %[[RES]]

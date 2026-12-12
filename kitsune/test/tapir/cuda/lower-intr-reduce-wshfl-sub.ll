@@ -9,13 +9,14 @@
 ; CHECK-LABEL: @f
 ; CHECK-SAME: ptr %[[RESULT:[^,]+]]
 ; CHECK-SAME: i32 %[[VAL:[^)]+]]
-; CHECK-NEXT: %[[REDUCED:.+]] = call i32 @__kit.reduce.warp.shuffle.1.cuda.sub.i32(i32 %[[VAL]])
+; CHECK-NEXT: %[[REDUCED:.+]] = call i32 @__kit.reduce.warp.shuffle.1.cuda.sub.i32(i64 -1, i32 %[[VAL]])
 ; CHECK-NEXT: call void @__kit.reduce.warp.shuffle.final.1.cuda.sub.i32
 ; CHECK-SAME: ptr %[[RESULT]]
 ; CHECK-SAME: i32 %[[REDUCED]]
 ; CHECK-NEXT: ret void
 ;
 ; CHECK-LABEL: define linkonce_odr i32 @__kit.reduce.warp.shuffle.1.cuda.sub.i32
+; CHECK-SAME: i64 %[[MASK:[^,]+]]
 ; CHECK-SAME: i32 %[[VAL:[^)]+]]
 ; CHECK-NEXT: [[ENTRY:.+]]:
 ; CHECK-NEXT: %[[RES:.+]] = alloca i32
@@ -28,7 +29,7 @@
 ; CHECK-SAME: [ %[[OFF0]], %[[ENTRY]] ]
 ; CHECK-SAME: [ %[[OFFN:.+]], %[[BODY]] ]
 ; CHECK-NEXT: %[[CURR:.+]] = load i32, ptr %[[RES]]
-; CHECK-NEXT: %[[NEW:.+]] = call i32 @__kit.cuda.warp.shfl.down.i32(i64 -1, i32 %[[CURR]], i32 %[[OFF]])
+; CHECK-NEXT: %[[NEW:.+]] = call i32 @__kit.cuda.warp.shfl.down.i32(i64 %[[MASK]], i32 %[[CURR]], i32 %[[OFF]])
 ; CHECK-NEXT: %[[CURR2:.+]] = load i32, ptr %[[RES]]
 ; CHECK-NEXT: %[[NEW2:.+]] = add i32 %[[CURR2]], %[[NEW]]
 ; CHECK-NEXT: store i32 %[[NEW2]], ptr %[[RES]]
