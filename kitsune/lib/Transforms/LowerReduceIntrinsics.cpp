@@ -297,7 +297,7 @@ LowerWarpShuffle::getOrInsertFinalReduceImpl(Module &m, unsigned dims,
 //     V __kit.reduce.warp.shuffle.DIMS.TT.OP.V(V v) {
 //       unsigned warpSize = __kit_gpu_warp_size();
 //       for (unsigned offset = warpSize / 2; offset > 0; offset /= 2) {
-//         V ngbr = __kit_gpu_warp_shuf_down_sync(val, offset);
+//         V ngbr = __kit_gpu_warp_shuf_down(val, offset);
 //         __kit_reduce(&v, OP, ngbr);
 //       }
 //       return v;
@@ -311,13 +311,14 @@ LowerWarpShuffle::getOrInsertFinalReduceImpl(Module &m, unsigned dims,
 //     V:    Type of the value being reduced
 //
 // Note that this introduces additional intrinsics that must themselves be
-// lowered in a later step. Using the `shuf_down_sync` intrinsic, each thread
-// obtains the value of the register containing `val` from a neighboring thread
-// that is `offset` away from itself. Once control leaves the `offset` loop,
-// the first thread in the warp will have a value that is the warp's
-// contribution to the final reduction. Although every thread will return some
-// calculated value, only the one returned by the call on this first thread
-// should be accumulated into the final result.
+// lowered in a later step. Using the `shfl_down_sync` intrinsic, each thread
+// obtains the value of the register containing `val` from a neighboring thread.
+// If the thread calling the intrinsic is at lane N in the warp, the neighboring
+// thread from which the value is obtained will be at lane `N + offset`. Once
+// control leaves the `offset` loop, the first thread in the warp will have a
+// value that is the warp's contribution to the final reduction. Although every
+// thread will return some calculated value, only the one returned by the call
+// on this first thread should be accumulated into the final result.
 Function *LowerWarpShuffle::getOrInsertShuffleImpl(Module &m, unsigned dims,
                                                    const ReductionInfo &redxn) {
   std::string implName = makeImplName("warp.shuffle", dims, redxn);
@@ -361,9 +362,9 @@ Function *LowerWarpShuffle::getOrInsertShuffleImpl(Module &m, unsigned dims,
 
   // At this time, we require all threads in the warp to participate in the
   // shuffle, so we pass a mask of -1 as the second argument to the
-  // kit.gpu.warp.shfl.down.sync intrinsic.
+  // kit.gpu.warp.shfl.down intrinsic.
   Value *newVal =
-      builder.CreateIntrinsic(Intrinsic::kit_gpu_warp_shfl_down_sync, {ty},
+      builder.CreateIntrinsic(Intrinsic::kit_gpu_warp_shfl_down, {ty},
                               {tt, neg1, val, off}, /*FMFSource=*/{}, "v");
 
   Value *naive = toConstant(ReduceStrategy::Naive, ctx);

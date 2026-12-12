@@ -28,7 +28,7 @@
 ; CHECK-SAME: [ %[[OFF0]], %[[ENTRY]] ]
 ; CHECK-SAME: [ %[[OFFN:.+]], %[[BODY]] ]
 ; CHECK-NEXT: %[[CURR:.+]] = load double, ptr %[[RES]]
-; CHECK-NEXT: %[[NEW:.+]] = call double @__kit.cuda.warp.shfl.down.sync.f64(i64 -1, double %[[CURR]], i32 %[[OFF]])
+; CHECK-NEXT: %[[NEW:.+]] = call double @__kit.cuda.warp.shfl.down.f64(i64 -1, double %[[CURR]], i32 %[[OFF]])
 ; CHECK-NEXT: %[[CURR2:.+]] = load double, ptr %[[RES]]
 ; CHECK-NEXT: %[[NEW2:.+]] = fadd double %[[CURR2]], %[[NEW]]
 ; CHECK-NEXT: store double %[[NEW2]], ptr %[[RES]]

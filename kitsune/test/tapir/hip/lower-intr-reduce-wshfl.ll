@@ -29,7 +29,7 @@
 ; CHECK-SAME: [ %[[OFF0]], %[[ENTRY]] ]
 ; CHECK-SAME: [ %[[OFFN:.+]], %[[BODY]] ]
 ; CHECK-NEXT: %[[CURR:.+]] = load i64, ptr %[[RES]]
-; CHECK-NEXT: %[[NEW:.+]] = call i64 @__kit.hip.warp.shfl.down.sync.i64(i64 -1, i64 %[[CURR]], i32 %[[OFF]])
+; CHECK-NEXT: %[[NEW:.+]] = call i64 @__kit.hip.warp.shfl.down.i64(i64 -1, i64 %[[CURR]], i32 %[[OFF]])
 ; CHECK-NEXT: %[[CURR2:.+]] = load i64, ptr %[[RES]]
 ; CHECK-NEXT: %[[NEW2:.+]] = call i64 @llvm.umax.i64(i64 %[[CURR2]], i64 %[[NEW]])
 ; CHECK-NEXT: store i64 %[[NEW2]], ptr %[[RES]]

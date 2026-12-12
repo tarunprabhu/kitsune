@@ -358,11 +358,11 @@ public:
 
 } // namespace
 
-//==----------------------- LowerWarpShuffleDownSync -----------------------==//
+//==------------------------- LowerWarpShuffleDown -------------------------==//
 
 namespace {
 
-class LowerWarpShuffleDownSync : public LowerWarpIntrinsicBase {
+class LowerWarpShuffleDown : public LowerWarpIntrinsicBase {
 protected:
   std::string getCoreImplName(TTID tt);
   Function *getOrInsertCoreImplHip(Module &m);
@@ -380,17 +380,16 @@ protected:
   virtual Value *replaceIntrHip(CallInst *call) override;
 
 public:
-  LowerWarpShuffleDownSync(const TTOptions &tto)
-      : LowerWarpIntrinsicBase(tto) {}
+  LowerWarpShuffleDown(const TTOptions &tto) : LowerWarpIntrinsicBase(tto) {}
 };
 
 } // namespace
 
-std::string LowerWarpShuffleDownSync::getCoreImplName(TTID tt) {
-  return makeImplName(tt, "shfl.down.sync.core");
+std::string LowerWarpShuffleDown::getCoreImplName(TTID tt) {
+  return makeImplName(tt, "shfl.down.core");
 }
 
-Function *LowerWarpShuffleDownSync::getOrInsertCoreImplCuda(Module &m) {
+Function *LowerWarpShuffleDown::getOrInsertCoreImplCuda(Module &m) {
   std::string fname = getCoreImplName(TTID::Cuda);
   if (Function *f = m.getFunction(fname))
     return f;
@@ -437,7 +436,7 @@ Function *LowerWarpShuffleDownSync::getOrInsertCoreImplCuda(Module &m) {
   return f;
 }
 
-Function *LowerWarpShuffleDownSync::getOrInsertCoreImplHip(Module &m) {
+Function *LowerWarpShuffleDown::getOrInsertCoreImplHip(Module &m) {
   std::string fname = getCoreImplName(TTID::Hip);
   if (Function *f = m.getFunction(fname))
     return f;
@@ -483,9 +482,9 @@ Function *LowerWarpShuffleDownSync::getOrInsertCoreImplHip(Module &m) {
   return f;
 }
 
-Value *LowerWarpShuffleDownSync::genPiecewise32(IRBuilder<> &builder, TTID tt,
-                                                Function *coreImpl, Value *mask,
-                                                Value *val, Value *offset) {
+Value *LowerWarpShuffleDown::genPiecewise32(IRBuilder<> &builder, TTID tt,
+                                            Function *coreImpl, Value *mask,
+                                            Value *val, Value *offset) {
   Type *ty = val->getType();
 
   LLVMContext &ctx = builder.getContext();
@@ -498,9 +497,9 @@ Value *LowerWarpShuffleDownSync::genPiecewise32(IRBuilder<> &builder, TTID tt,
   return res;
 }
 
-Value *LowerWarpShuffleDownSync::genPiecewise64(IRBuilder<> &builder, TTID tt,
-                                                Function *coreImpl, Value *mask,
-                                                Value *val, Value *offset) {
+Value *LowerWarpShuffleDown::genPiecewise64(IRBuilder<> &builder, TTID tt,
+                                            Function *coreImpl, Value *mask,
+                                            Value *val, Value *offset) {
   LLVMContext &ctx = builder.getContext();
   Type *i64 = Type::getInt64Ty(ctx);
   Type *i32 = Type::getInt32Ty(ctx);
@@ -533,10 +532,10 @@ Value *LowerWarpShuffleDownSync::genPiecewise64(IRBuilder<> &builder, TTID tt,
   return res;
 }
 
-Function *LowerWarpShuffleDownSync::getOrInsertPiecewiseImpl(Module &m, TTID tt,
-                                                             Function *coreImpl,
-                                                             Type *ty) {
-  std::string fname = makeImplName(tt, "shfl.down.sync", getShortName(ty));
+Function *LowerWarpShuffleDown::getOrInsertPiecewiseImpl(Module &m, TTID tt,
+                                                         Function *coreImpl,
+                                                         Type *ty) {
+  std::string fname = makeImplName(tt, "shfl.down", getShortName(ty));
   if (Function *f = m.getFunction(fname))
     return f;
 
@@ -568,8 +567,8 @@ Function *LowerWarpShuffleDownSync::getOrInsertPiecewiseImpl(Module &m, TTID tt,
   return f;
 }
 
-Value *LowerWarpShuffleDownSync::replaceIntr(CallInst *call, TTID tt,
-                                             Function *coreImpl) {
+Value *LowerWarpShuffleDown::replaceIntr(CallInst *call, TTID tt,
+                                         Function *coreImpl) {
   Module &m = *call->getModule();
   Value *mask = call->getArgOperand(1);
   Value *val = call->getArgOperand(2);
@@ -584,14 +583,14 @@ Value *LowerWarpShuffleDownSync::replaceIntr(CallInst *call, TTID tt,
   return newCall;
 }
 
-Value *LowerWarpShuffleDownSync::replaceIntrCuda(CallInst *call) {
+Value *LowerWarpShuffleDown::replaceIntrCuda(CallInst *call) {
   // There is a single core implementation for a given TTID, so generate it
   // right away.
   Function *coreImpl = getOrInsertCoreImplCuda(*call->getModule());
   return replaceIntr(call, TTID::Cuda, coreImpl);
 }
 
-Value *LowerWarpShuffleDownSync::replaceIntrHip(CallInst *call) {
+Value *LowerWarpShuffleDown::replaceIntrHip(CallInst *call) {
   // Some core implementation functions are not specialized by type. We might
   // as well generate those early.
   Function *coreImpl = getOrInsertCoreImplHip(*call->getModule());
@@ -640,8 +639,8 @@ bool detail::LowerIntrinsicsImpl::lowerGPUWarpIntrinsic(CallInst *call) {
   case Intrinsic::kit_gpu_warp_id: return LowerWarpId(tto).run(call);
   case Intrinsic::kit_gpu_warp_lane: return LowerWarpLane(tto).run(call);
   case Intrinsic::kit_gpu_warp_size: return LowerWarpSize(tto).run(call);
-  case Intrinsic::kit_gpu_warp_shfl_down_sync:
-    return LowerWarpShuffleDownSync(tto).run(call);
+  case Intrinsic::kit_gpu_warp_shfl_down:
+    return LowerWarpShuffleDown(tto).run(call);
   case Intrinsic::kit_gpu_warp_sync: return LowerWarpSync(tto).run(call);
   default: break;
   }

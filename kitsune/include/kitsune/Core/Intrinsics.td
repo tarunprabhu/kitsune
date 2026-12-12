@@ -357,14 +357,14 @@ def int_kit_gpu_warp_lane
 }
 
 // The equivalent of the __shfl_down_sync builtin available in cuda and hip.
-def int_kit_gpu_warp_shfl_down_sync
+def int_kit_gpu_warp_shfl_down
     : KitIntrinsic<[llvm_any_ty],
                    [llvm_i32_ty,      // TTID
                     llvm_i64_ty,      // Thread mask
                     LLVMMatchType<0>, // Value to retrieve from thread T
                     llvm_i32_ty],     // Offset of T from current thread in warp
                    [ImmArg<ArgIndex<0>>, IntrConvergent]> {
-  let Doc = KitGPUWarpShflDownSyncDoc;
+  let Doc = KitGPUWarpShflDownDoc;
   let LowerMode = LowerCustom;
 }
 

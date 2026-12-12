@@ -882,7 +882,7 @@ the full calculation in such cases is, obviously, inefficient.
 }];
 }
 
-def KitGPUWarpShflDownSyncDoc : KitDocIntrinsic {
+def KitGPUWarpShflDownDoc : KitDocIntrinsic {
   let Category = KitDocCatGPU;
   let ParamDocs = [
     KitDocParam<"tt", "The ID of the tapir target calling this intrinsic">,
