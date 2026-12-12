@@ -167,12 +167,12 @@ bool EmbFinalizeReductions::runOn(Function &f, TTID tt) {
 
   LLVMContext &ctx = f.getContext();
   Value *ctt = toConstant(tt, ctx);
+  Value *neg1 = toConstant(-1L, ctx);
 
   ReturnInst *ret = getUniqueInstIn<ReturnInst>(f);
   for (const ReductionInfo &redxn : redxns) {
     CallInst *call = redxn.call;
     Type *type = redxn.getType();
-    Value *unit = redxn.getUnit();
     Value *local = getLocal(redxn);
 
     // Move the final reduction call to just before the return instruction.
@@ -180,7 +180,7 @@ bool EmbFinalizeReductions::runOn(Function &f, TTID tt) {
 
     // It is not clear that we need to synchronize the threads in the warp here,
     // but it is safe. We should try to figure out if it is always safe.
-    createCall(call->getIterator(), Intrinsic::kit_gpu_warp_sync, {ctt});
+    createCall(call->getIterator(), Intrinsic::kit_gpu_warp_sync, {ctt, neg1});
 
     // Update the value being reduced in the call. This is simply loaded from
     // the alloca. On some threads, this will be the result of the warp shuffle.

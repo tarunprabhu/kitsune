@@ -917,10 +917,17 @@ garbage results.
 def KitGPUWarpSyncDoc : KitDocIntrinsic {
   let Category = KitDocCatGPU;
   let ParamDocs = [
-    KitDocParam<"tt", "The ID of the tapir target calling this intrinsic">
+    KitDocParam<"tt", "The ID of the tapir target calling this intrinsic">,
+    KitDocParam<"mask", "Bit mask for the threads participating in this operation">,
   ];
   let Descr = [{
-Synchronize all threads in a warp.
+Synchronize threads in a warp. `mask` is a bitmask indicating which threads are
+to be sync'ed. A value of -1 indicates that all threads in the warp are synced.
+By contrast, if `mask == 0x7ff`, only the first 11 threads in the warp are
+synchronized. The caller must ensure that the mask is accurate and that the
+expected threads will actually reach a call to this intrinsic. If any threads
+fail to do so, typically because of divergent control flow, the code may crash
+or deadlock at runtime.
 }];
 }
 

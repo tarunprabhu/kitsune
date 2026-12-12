@@ -370,7 +370,7 @@ def int_kit_gpu_warp_shfl_down
 
 // Synchronize all threads in a warp.
 def int_kit_gpu_warp_sync
-    : KitIntrinsic<[], [llvm_i32_ty],
+    : KitIntrinsic<[], [llvm_i32_ty, llvm_i64_ty],
                    [ImmArg<ArgIndex<0>>, IntrConvergent]> {
   let Doc = KitGPUWarpSyncDoc;
   let LowerMode = LowerCustom;

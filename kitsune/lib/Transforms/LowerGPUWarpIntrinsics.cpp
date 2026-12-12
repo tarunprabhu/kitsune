@@ -615,10 +615,13 @@ public:
 Value *LowerWarpSync::replaceIntrCuda(CallInst *call) {
   LLVMContext &ctx = call->getContext();
   Type *i32 = Type::getInt32Ty(ctx);
-  Constant *mask = ConstantInt::get(i32, -1, /*isSigned=*/true);
 
   IRBuilder<> builder(call);
-  return builder.CreateIntrinsic(Intrinsic::nvvm_bar_warp_sync, {mask});
+  Value *mask = call->getArgOperand(1);
+  Value *mask32 = builder.CreateIntCast(mask, i32, /*isSigned=*/false);
+  Value *res = builder.CreateIntrinsic(Intrinsic::nvvm_bar_warp_sync, {mask32});
+
+  return res;
 }
 
 Value *LowerWarpSync::replaceIntrHip(CallInst *call) {

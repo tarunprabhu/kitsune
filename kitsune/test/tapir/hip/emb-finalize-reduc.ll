@@ -33,11 +33,11 @@
 ; CHECK-NEXT: br label %[[EXIT:.+]]
 ; CHECK-EMPTY:
 ; CHECK-NEXT: [[EXIT]]:
-; CHECK-NEXT: call void @llvm.kit.gpu.warp.sync(i32 4)
+; CHECK-NEXT: call void @llvm.kit.gpu.warp.sync(i32 4, i64 -1)
 ; CHECK-NEXT: %[[V32:.+]] = load i32, ptr %[[L32]]
 ; CHECK-NEXT: call {{.+}} @llvm.kit.reduce.i32
 ; CHECK-SAME: i32 4, i32 27, ptr %[[R32]], i32 %[[V32]], i32 10
-; CHECK-NEXT: call void @llvm.kit.gpu.warp.sync(i32 4)
+; CHECK-NEXT: call void @llvm.kit.gpu.warp.sync(i32 4, i64 -1)
 ; CHECK-NEXT: %[[V64:.+]] = load i64, ptr %[[L64]]
 ; CHECK-NEXT: call {{.+}} @llvm.kit.reduce.i64
 ; CHECK-SAME: i32 4, i32 5, ptr %[[R64]], i64 %[[V64]], i32 10
@@ -103,11 +103,11 @@ exit:
 ; CHECK-NEXT: br label %[[EXIT:.+]]
 ; CHECK-EMPTY:
 ; CHECK-NEXT: [[EXIT]]:
-; CHECK-NEXT: call void @llvm.kit.gpu.warp.sync(i32 4)
+; CHECK-NEXT: call void @llvm.kit.gpu.warp.sync(i32 4, i64 -1)
 ; CHECK-NEXT: %[[V32:.+]] = load i32, ptr %[[L32]]
 ; CHECK-NEXT: call {{.+}} @llvm.kit.reduce.i32
 ; CHECK-SAME: i32 4, i32 27, ptr %[[R32]], i32 %[[V32]], i32 14
-; CHECK-NEXT: call void @llvm.kit.gpu.warp.sync(i32 4)
+; CHECK-NEXT: call void @llvm.kit.gpu.warp.sync(i32 4, i64 -1)
 ; CHECK-NEXT: %[[V64:.+]] = load i64, ptr %[[L64]]
 ; CHECK-NEXT: call {{.+}} @llvm.kit.reduce.i64
 ; CHECK-SAME: i32 4, i32 5, ptr %[[R64]], i64 %[[V64]], i32 14
