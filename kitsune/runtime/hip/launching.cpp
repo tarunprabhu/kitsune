@@ -315,6 +315,10 @@ static hipStream_t launchKernel2(hipFunction_t f, void **args, size_t tcY,
   // case, the compiler may have to provide hints for the value to use in each
   // direction separately. This would require a change to the runtime interface.
   // For now, we simply do something that is correct, but probably inefficient.
+  //
+  // FIXME: We should ensure that the block sizes are a multiple of 32 to ensure
+  // that all threads in a warp are active (except for a single block that may
+  // contain inactive threads).
   unsigned t = sqrt(tpb);
   unsigned tpbX = kitrt::nearestPowerOf2LE(t);
   unsigned tpbY = kitrt::nearestPowerOf2LE(t);
@@ -349,6 +353,10 @@ static hipStream_t launchKernel3(hipFunction_t f, void **args, size_t tcZ,
   // case, the compiler may have to provide hints for the value to use in each
   // direction separately. This would require a change to the runtime interface.
   // For now, we simply do something that is correct, but probably inefficient.
+  //
+  // FIXME: We should ensure that the block sizes are a multiple of 32 to ensure
+  // that all threads in a warp are active (except for a single block that may
+  // contain inactive threads).
   unsigned t = cbrt(tpb);
   unsigned tpbX = kitrt::nearestPowerOf2LE(t);
   unsigned tpbY = kitrt::nearestPowerOf2LE(t);
