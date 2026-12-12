@@ -516,22 +516,75 @@ void GPUTTLoopBase::emitIndexCalculation(IRBuilder<> &builder, PHINode *iv,
   ivRanges.push_back({iv, ivBeg, ivEnd});
 }
 
+// Consider the tapir loop nest shown below:
+//
+//     parallel_for (i : {0, ni})
+//       parallel_for (j : {0, nj})
+//         parallel_for (k : {0, nk})
+//           f(i, j, k);
+//
+// The loop outliner will have pulled the loop as is into the kernel function.
+// For the loop nest of depth 3, this function will be roughly as follows:
+//
+//     void kernel(i64 zz, i64 tcz, i64 zy, i64 tcy, i64 zx, i64 tcx, ...) {
+//       parallel_for (i : {0, ni})
+//         parallel_for (j : {0, nj})
+//           parallel_for (k : {0, nk})
+//             f(i, j, k);
+//     }
+//
+// With the current lowering, each GPU thread is responsible for computing
+// exactly one iteration of the loop nest shown above. We therefore have to
+// determine the ranges of the induction variables of loop in the nest for the
+// current thread.
+//
+// The initial values of the induction variables are computed using the classic
+// thread index calculation for GPU's:
+//
+//    tid.d = blockIdx.d * blockDim.d + threadIdx.d
+//
+// where d is one of x, y, or z. This computation is inserted into the kernel
+// above:
+//
+//     void kernel(i64 zz, i64 tcz, i64 zy, i64 tcy, i64 zx, i64 tcx, ...) {
+//       t_x = blockIdx.x * blockDim.x + threadIdx.x;
+//       t_y = blockIdx.y * blockDim.y + threadIdx.y;
+//       t_z = blockIdx.z * blockDim.z + threadIdx.z;
+//       parallel_for (i : {t_z, ni})
+//         parallel_for (j : {t_y, nj})
+//           parallel_for (k : {t_x, nk})
+//             f(i, j, k);
+//     }
+//
+// Note that we have updated the start values of the induction variables, but
+// not the end. Currently each thread computes exactly one iteration of the
+// original loop nest. Therefore, the trip counts of each loop in the nest will
+// be 1. Essentially, the kernel function must be transformed so it is as shown
+// below:
+//
+//     void kernel(i64 zz, i64 tcz, i64 zy, i64 tcy, i64 zx, i64 tcx, ...) {
+//       t_x = blockIdx.x * blockDim.x + threadIdx.x;
+//       t_y = blockIdx.y * blockDim.y + threadIdx.y;
+//       t_z = blockIdx.z * blockDim.z + threadIdx.z;
+//       parallel_for (i : {t_z, t_z + 1})
+//         parallel_for (j : {t_y, t_y + 1})
+//           parallel_for (k : {t_x, t_x + 1})
+//             f(i, j, k);
+//     }
+//
+// Since we know that the trip count of the loop is one, we could remove the
+// loops and replace all uses of i, j, and k with t_z, t_y, and t_x
+// respectively. However, we do not do so here. We prefer to adjust the
+// incoming values of the canonical IV's of each loop, and the compare
+// instruction in the loop latch and allow later runs of instcombine,
+// simplifycfg, and other optimization passes to remove the loops.
+//
+// This function carries out the transformation described above.
 void GPUTTLoopBase::processOutlinedIVs(Function &f, TapirLoopInfo &tl,
                                        const ValueToValueMapTy &vmap) {
   Loop *root = loops.front();
   BasicBlock *bbEntry = cast<BasicBlock>(vmap.lookup(root->getLoopPreheader()));
   IRBuilder<> builder(bbEntry->getTerminator());
-
-  // Compute the new ranges of the induction variables of all loops in the nest.
-  SmallVector<IVRange, 4> ivRanges;
-  for (unsigned i = 0; i < getDepth(); ++i) {
-    Loop *loop = loops[i];
-    PHINode *iv =
-        cast<PHINode>(vmap.lookup(loop->getCanonicalInductionVariable()));
-    Dirxn dirxn = dirxns[getDepth() - i - 1];
-
-    emitIndexCalculation(builder, iv, dirxn, ivRanges);
-  }
 
   // Collect the trip counts for all loops in the next. These are passed in as
   // arguments to the kernel function. The argument lists for nests with
@@ -553,8 +606,27 @@ void GPUTTLoopBase::processOutlinedIVs(Function &f, TapirLoopInfo &tl,
   for (unsigned i = 0; i < getDepth(); ++i)
     tcs.push_back(f.getArg(2 * i + 1));
 
-  // Check that the start of all induction variables are less than the
-  // corresponding trip counts.
+  // Compute the initial value of the induction variables. This emits the index
+  // calculation described in the function-level comment above. For the loop
+  // at level i in the original nest, it saves the index in ivRanges[i].
+  SmallVector<IVRange, 4> ivRanges;
+  for (unsigned i = 0; i < getDepth(); ++i) {
+    Loop *loop = loops[i];
+    PHINode *iv =
+        cast<PHINode>(vmap.lookup(loop->getCanonicalInductionVariable()));
+    Dirxn dirxn = dirxns[getDepth() - i - 1];
+
+    emitIndexCalculation(builder, iv, dirxn, ivRanges);
+  }
+
+  // The number of blocks launched by Kitsune's runtime is not guaranteed to be
+  // an integer multiple of the linearized iteration space of the loop nest. In
+  // other words, there may be some threads that do not have any work to do.
+  // This will manifest as their starting index being greater than or equal to
+  // the original trip count.
+  //
+  // Compare the initial values of the induction variables that were computed
+  // earlier with the corresponding original trip count.
   SmallVector<Value *, 4> cmps;
   for (unsigned i = 0; i < getDepth(); ++i) {
     const IVRange &ivRange = ivRanges[i];
@@ -573,8 +645,7 @@ void GPUTTLoopBase::processOutlinedIVs(Function &f, TapirLoopInfo &tl,
   ReplaceInstWithInst(bbEntry->getTerminator(),
                       CondBrInst::Create(allInRange, bbHeader, bbExit));
 
-  // Otherwise, set the initial values of the loop induction variables to be
-  // these computed values.
+  // First, adjust the incoming values of the induction variables in the nest.
   for (unsigned i = 0; i < getDepth(); ++i) {
     const IVRange &ivRange = ivRanges[i];
     PHINode *iv = ivRange.iv;
@@ -585,7 +656,7 @@ void GPUTTLoopBase::processOutlinedIVs(Function &f, TapirLoopInfo &tl,
     iv->setIncomingValueForBlock(ph, ivBeg);
   }
 
-  // Then change the loop conditions to check for the computed final values.
+  // Then change the loop compare instruction.
   for (unsigned i = 0; i < getDepth(); ++i) {
     Loop *loop = loops[i];
     PHINode *iv = ivRanges[i].iv;

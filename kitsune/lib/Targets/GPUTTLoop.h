@@ -39,10 +39,26 @@ protected:
   enum class Dirxn : unsigned { X = 0, Y = 1, Z = 2 };
   static constexpr Dirxn dirxns[3] = {Dirxn::X, Dirxn::Y, Dirxn::Z};
 
-  /// Simple struct to collect induction variables in a tapir loop nest.
+  /// Each GPU thread will process some number of iterations (currently 1) from
+  /// the original loop. This is done by adjusting the initial and final values
+  /// of the induction variables of the loops in the nest that that have been
+  /// outlined into the kernel function. For more details, see the comment
+  /// attached to the processOutlinedIVs function.
+  ///
+  /// This struct helps to keep track of those initial and final values as they
+  /// are computed.
   struct IVRange {
+    /// The induction variable of a loop in the original nest.
     PHINode *iv;
+
+    /// The initial value of \ref iv in the current GPU thread.
     Value *beg;
+
+    /// The value, one past the final value of \ref iv in the current GPU
+    /// thread. At this time, this will just be `\ref beg + 1`. Although it is
+    /// unlikely that we will change our code generation strategy, in principle,
+    /// we could choose to compute more than one iteration of the original loop
+    /// nest per GPU thread, which is why we keep this field around.
     Value *end;
   };
 
