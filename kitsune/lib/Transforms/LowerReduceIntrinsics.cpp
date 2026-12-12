@@ -327,6 +327,7 @@ Function *LowerWarpShuffle::getOrInsertShuffleImpl(Module &m, unsigned dims,
   LLVMContext &ctx = m.getContext();
   PointerType *ptr = PointerType::getUnqual(ctx);
   Type *i32 = Type::getInt32Ty(ctx);
+  Type *i64 = Type::getInt64Ty(ctx);
 
   Value *tt = redxn.getTTV();
   Value *op = redxn.getOpV();
@@ -335,6 +336,7 @@ Function *LowerWarpShuffle::getOrInsertShuffleImpl(Module &m, unsigned dims,
   Type *ty = redxn.getType();
   Constant *zero = ConstantInt::get(i32, 0, /*isSigned=*/false);
   Constant *two = ConstantInt::get(i32, 2, /*isSigned=*/false);
+  Constant *neg1 = ConstantInt::get(i64, -1, /*isSigned=*/true);
 
   Function *f = addImplFunc(m, implName, ty, ty);
   f->getArg(0)->setName("val");
@@ -356,9 +358,13 @@ Function *LowerWarpShuffle::getOrInsertShuffleImpl(Module &m, unsigned dims,
   PHINode *off = builder.CreatePHI(i32, /*Reserved=*/2, "offset");
   off->addIncoming(off0, bbEntry);
   Value *val = builder.CreateLoad(ty, res);
+
+  // At this time, we require all threads in the warp to participate in the
+  // shuffle, so we pass a mask of -1 as the second argument to the
+  // kit.gpu.warp.shfl.down.sync intrinsic.
   Value *newVal =
-      builder.CreateIntrinsic(Intrinsic::kit_gpu_warp_shfl_down_sync, {ty, ty},
-                              {tt, val, off}, /*FMFSource=*/{}, "v");
+      builder.CreateIntrinsic(Intrinsic::kit_gpu_warp_shfl_down_sync, {ty},
+                              {tt, neg1, val, off}, /*FMFSource=*/{}, "v");
 
   Value *naive = toConstant(ReduceStrategy::Naive, ctx);
   Value *res0 = builder.CreateAddrSpaceCast(res, ptr);

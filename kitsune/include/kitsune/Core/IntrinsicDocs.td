@@ -886,6 +886,7 @@ def KitGPUWarpShflDownSyncDoc : KitDocIntrinsic {
   let Category = KitDocCatGPU;
   let ParamDocs = [
     KitDocParam<"tt", "The ID of the tapir target calling this intrinsic">,
+    KitDocParam<"mask", "Bit mask for the threads participating in this operation">,
     KitDocParam<"v", "The variable whose value is to be obtained from the source thread">,
     KitDocParam<"offset", "The offset of the source thread from the current thread">
   ];
@@ -896,10 +897,16 @@ the following call in high-level source:
 
 .. code :: c++
 
-  __shfl_down_sync(0xFFFFFFFF, v, offset);
+  __shfl_down_sync(mask, v, offset);
 
-Since this intrinsic does not accept a mask, it assumes that all threads in the
-warp participate in this call. Failing to ensure this may result in a deadlock.
+Here, `mask` is a bitmask indicating which threads take part in this operation.
+A value of -1 indicates that all threads in the warp take part since this value
+consists entirely of 1's. By contrast, if `mask == 0x7ff`, it indicates that
+only the first 11 threads in the warp take part. The caller must ensure that the
+mask is accurate and that the expected threads will actually reach a call to
+this intrinsic. If any threads fail to do so, typically because of divergent
+control flow, a deadlock or crash may occur.
+
 When called from a thread in lane `n`, the thread in lane `n + offset` *must* be
 in the same warp. It is the caller's responsibility to ensure this. Failing to
 to do so may result in a catastrophic failure at runtime, or the production of

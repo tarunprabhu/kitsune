@@ -13,7 +13,7 @@
 ; CHECK-SAME: i32 %[[OFFSET]]
 ; CHECK-NEXT: ret i32 %[[RESULT]]
 define i32 @i32(i32 %val, i32 %offset) {
-  %1 = call i32 @llvm.kit.gpu.warp.shfl.down.sync.i32(i32 2, i32 %val, i32 %offset)
+  %1 = call i32 @llvm.kit.gpu.warp.shfl.down.sync.i32(i32 2, i64 -1, i32 %val, i32 %offset)
   ret i32 %1
 }
 
@@ -25,7 +25,7 @@ define i32 @i32(i32 %val, i32 %offset) {
 ; CHECK-SAME: i32 %[[OFFSET]]
 ; CHECK-NEXT: ret i64 %[[RESULT]]
 define i64 @i64(i64 %val, i32 %offset) {
-  %1 = call i64 @llvm.kit.gpu.warp.shfl.down.sync.i64(i32 2, i64 %val, i32 %offset)
+  %1 = call i64 @llvm.kit.gpu.warp.shfl.down.sync.i64(i32 2, i64 -1, i64 %val, i32 %offset)
   ret i64 %1
 }
 
@@ -37,7 +37,7 @@ define i64 @i64(i64 %val, i32 %offset) {
 ; CHECK-SAME: i32 %[[OFFSET]]
 ; CHECK-NEXT: ret float %[[RESULT]]
 define float @f32(float %val, i32 %offset) {
-  %1 = call float @llvm.kit.gpu.warp.shfl.down.sync.f32(i32 2, float %val, i32 %offset)
+  %1 = call float @llvm.kit.gpu.warp.shfl.down.sync.f32(i32 2, i64 -1, float %val, i32 %offset)
   ret float %1
 }
 
@@ -49,42 +49,49 @@ define float @f32(float %val, i32 %offset) {
 ; CHECK-SAME: i32 %[[OFFSET]]
 ; CHECK-NEXT: ret double %[[RESULT]]
 define double @f64(double %val, i32 %offset) {
-  %1 = call double @llvm.kit.gpu.warp.shfl.down.sync.f64(i32 2, double %val, i32 %offset)
+  %1 = call double @llvm.kit.gpu.warp.shfl.down.sync.f64(i32 2, i64 -1, double %val, i32 %offset)
   ret double %1
 }
 
 ; CHECK-LABEL: define linkonce_odr i32 @__kit.cuda.warp.shfl.down.sync.core
+; CHECK-SAME: i64 %[[MASK:[^,]+]]
 ; CHECK-SAME: i32 %[[VAL:[^,]+]]
 ; CHECK-SAME: i32 %[[OFFSET:[^)]+]]
 ; CHECK-SAME: #[[ATTRS:[0-9]+]]
+; CHECK-NEXT: %[[MASK32:.+]] = trunc i64 %[[MASK]] to i32
 ; CHECK-NEXT: %[[RESULT:.+]] = call i32 @llvm.nvvm.shfl.sync.down.i32
-; CHECK-SAME: i32 -1
+; CHECK-SAME: i32 %[[MASK32]]
 ; CHECK-SAME: i32 %[[VAL]]
 ; CHECK-SAME: i32 %[[OFFSET]]
 ; CHECK-SAME: i32 31
 ; CHECK-NEXT: ret i32 %[[RESULT]]
 
 ; CHECK-LABEL: define linkonce_odr i32 @__kit.cuda.warp.shfl.down.sync.i32
+; CHECK-SAME: i64 %[[MASK:[^,]+]]
 ; CHECK-SAME: i32 %[[VAL:[^,]+]]
 ; CHECK-SAME: i32 %[[OFFSET:[^)]+]]
 ; CHECK-SAME: #[[ATTRS]]
 ; CHECK-NEXT: %[[RESULT:.+]] = call i32 @__kit.cuda.warp.shfl.down.sync.core
+; CHECK-SAME: i64 %[[MASK]]
 ; CHECK-SAME: i32 %[[VAL]]
 ; CHECK-SAME: i32 %[[OFFSET]]
 ; CHECK-NEXT: ret i32 %[[RESULT]]
 
 ; CHECK-LABEL: define linkonce_odr i64 @__kit.cuda.warp.shfl.down.sync.i64
+; CHECK-SAME: i64 %[[MASK:[^,]+]]
 ; CHECK-SAME: i64 %[[VAL:[^,]+]]
 ; CHECK-SAME: i32 %[[OFFSET:[^)]+]]
 ; CHECK-SAME: #[[ATTRS]]
 ; CHECK-NEXT: %[[L32:.+]] = trunc i64 %[[VAL]] to i32
 ; CHECK-NEXT: %[[RL32T:.+]] = call i32 @__kit.cuda.warp.shfl.down.sync.core
+; CHECK-SAME: i64 %[[MASK]]
 ; CHECK-SAME: i32 %[[L32]]
 ; CHECK-SAME: i32 %[[OFFSET]]
 ; CHECK-NEXT: %[[RL32:.+]] = zext i32 %[[RL32T]] to i64
 ; CHECK-NEXT: %[[SHU32:.+]] = lshr i64 %[[VAL]], 32
 ; CHECK-NEXT: %[[U32:.+]] = trunc nuw i64 %[[SHU32]] to i32
 ; CHECK-NEXT: %[[RU32T:.+]] = call i32 @__kit.cuda.warp.shfl.down.sync.core
+; CHECK-SAME: i64 %[[MASK]]
 ; CHECK-SAME: i32 %[[U32]]
 ; CHECK-SAME: i32 %[[OFFSET]]
 ; CHECK-NEXT: %[[ZU32:.+]] = zext i32 %[[RU32T]] to i64
@@ -93,6 +100,7 @@ define double @f64(double %val, i32 %offset) {
 ; CHECK-NEXT: ret i64 %[[RES]]
 
 ; CHECK-LABEL: define linkonce_odr float @__kit.cuda.warp.shfl.down.sync.f32
+; CHECK-SAME: i64 %[[MASK:[^,]+]]
 ; CHECK-SAME: float %[[VAL:[^,]+]]
 ; CHECK-SAME: i32 %[[OFFSET:[^)]+]]
 ; CHECK-SAME: #[[ATTRS]]
@@ -104,18 +112,21 @@ define double @f64(double %val, i32 %offset) {
 ; CHECK-NEXT: ret float %[[RESULT]]
 
 ; CHECK-LABEL: define linkonce_odr double @__kit.cuda.warp.shfl.down.sync.f64
+; CHECK-SAME: i64 %[[MASK:[^,]+]]
 ; CHECK-SAME: double %[[VAL:[^,]+]]
 ; CHECK-SAME: i32 %[[OFFSET:[^)]+]]
 ; CHECK-SAME: #[[ATTRS]]
 ; CHECK-NEXT: %[[V64:.+]] = bitcast double %[[VAL]] to i64
 ; CHECK-NEXT: %[[L32:.+]] = trunc i64 %[[V64]] to i32
 ; CHECK-NEXT: %[[RL32T:.+]] = call i32 @__kit.cuda.warp.shfl.down.sync.core
+; CHECK-SAME: i64 %[[MASK]]
 ; CHECK-SAME: i32 %[[L32]]
 ; CHECK-SAME: i32 %[[OFFSET]]
 ; CHECK-NEXT: %[[RL32:.+]] = zext i32 %[[RL32T]] to i64
 ; CHECK-NEXT: %[[SHU32:.+]] = lshr i64 %[[V64]], 32
 ; CHECK-NEXT: %[[U32:.+]] = trunc nuw i64 %[[SHU32]] to i32
 ; CHECK-NEXT: %[[RU32T:.+]] = call i32 @__kit.cuda.warp.shfl.down.sync.core
+; CHECK-SAME: i64 %[[MASK]]
 ; CHECK-SAME: i32 %[[U32]]
 ; CHECK-SAME: i32 %[[OFFSET]]
 ; CHECK-NEXT: %[[ZU32:.+]] = zext i32 %[[RU32T]] to i64

@@ -28,7 +28,7 @@
 ; CHECK-SAME: [ %[[OFF0]], %[[ENTRY]] ]
 ; CHECK-SAME: [ %[[OFFN:.+]], %[[BODY]] ]
 ; CHECK-NEXT: %[[CURR:.+]] = load i32, ptr %[[RES]]
-; CHECK-NEXT: %[[NEW:.+]] = call i32 @__kit.cuda.warp.shfl.down.sync.i32(i32 %[[CURR]], i32 %[[OFF]])
+; CHECK-NEXT: %[[NEW:.+]] = call i32 @__kit.cuda.warp.shfl.down.sync.i32(i64 -1, i32 %[[CURR]], i32 %[[OFF]])
 ; CHECK-NEXT: %[[CURR2:.+]] = load i32, ptr %[[RES]]
 ; CHECK-NEXT: %[[NEW2:.+]] = add i32 %[[CURR2]], %[[NEW]]
 ; CHECK-NEXT: store i32 %[[NEW2]], ptr %[[RES]]

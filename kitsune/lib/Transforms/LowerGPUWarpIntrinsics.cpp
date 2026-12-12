@@ -370,9 +370,9 @@ protected:
   Function *getOrInsertPiecewiseImpl(Module &m, TTID tt, Function *coreImpl,
                                      Type *ty);
   Value *genPiecewise32(IRBuilder<> &builder, TTID tt, Function *coreImpl,
-                        Value *val, Value *offset);
+                        Value *mask, Value *val, Value *offset);
   Value *genPiecewise64(IRBuilder<> &builder, TTID tt, Function *coreImpl,
-                        Value *val, Value *offset);
+                        Value *mask, Value *val, Value *offset);
   Value *replaceIntr(CallInst *call, TTID tt, Function *coreImpl);
 
 protected:
@@ -397,9 +397,12 @@ Function *LowerWarpShuffleDownSync::getOrInsertCoreImplCuda(Module &m) {
 
   LLVMContext &ctx = m.getContext();
   Type *i32 = Type::getInt32Ty(ctx);
-  Function *f = addImplFunc(m, fname, i32, i32, i32);
-  f->getArg(0)->setName("val");
-  f->getArg(1)->setName("offset");
+  Type *i64 = Type::getInt64Ty(ctx);
+
+  Function *f = addImplFunc(m, fname, i32, i64, i32, i32);
+  f->getArg(0)->setName("mask");
+  f->getArg(1)->setName("val");
+  f->getArg(2)->setName("offset");
 
   BasicBlock *entry = BasicBlock::Create(ctx, "", f);
   IRBuilder<> builder(entry);
@@ -408,22 +411,27 @@ Function *LowerWarpShuffleDownSync::getOrInsertCoreImplCuda(Module &m) {
   // default NVIDIA implementation is something like this:
   //
   //     c = ((warpSize - width) << 8) | 0x1f;
-  //     __nvvm_shfl_down_sync(mask, var, offset, c)
+  //     __nvvm_shfl_down_sync(mask, val, offset, c)
   //
   // Here `mask` is a bitmask indicating which threads are participate in the
-  // warp shuffle. Since we only use this when lowering reductions, and we do
-  // not support conditional reductions, `mask` is always 0xFFFFFFFFU.
-  // Similarly, we never split a warp, so `width` is always `warpSize`. As a
-  // result, `c` is always 0x1f.
+  // warp shuffle. `offset` is the "distance" of the neighboring thread from
+  // which to retrieve the value of the register `val`. If the calling thread is
+  // at lane `N`, the value of `val` will be retrieved from the thread at
+  // `N + offset`. Since we only use this when lowering reductions, and we do
+  // not support conditional reductions,
+  //
+  // We never split a warp, so `width` is always `warpSize`. As a result, `c` is
+  // always 0x1f.
   //
   // The implementation of this function then simply becomes a call to the
   // intrinsic.
-  Value *val = f->getArg(0);
-  Value *offset = f->getArg(1);
-  Value *maskThrds = toConstant(0xffffffffU, ctx);
+  Value *maskThrds = f->getArg(0);
+  Value *val = f->getArg(1);
+  Value *offset = f->getArg(2);
   Value *maskLanes = toConstant(0x1fU, ctx);
+  Value *mask32 = builder.CreateIntCast(maskThrds, i32, /*isSigned=*/false);
   Value *result = builder.CreateIntrinsic(Intrinsic::nvvm_shfl_sync_down_i32,
-                                          {maskThrds, val, offset, maskLanes});
+                                          {mask32, val, offset, maskLanes});
   builder.CreateRet(result);
 
   return f;
@@ -436,24 +444,28 @@ Function *LowerWarpShuffleDownSync::getOrInsertCoreImplHip(Module &m) {
 
   LLVMContext &ctx = m.getContext();
   Type *i32 = Type::getInt32Ty(ctx);
+  Type *i64 = Type::getInt64Ty(ctx);
 
-  Value *one = toConstant(1U, ctx);
   Value *neg1 = toConstant(-1, ctx);
   Value *zero = toConstant(0, ctx);
   unsigned wavefrontSize = getWarpSize(TTID::Hip);
 
-  Function *f = addImplFunc(m, fname, i32, i32, i32);
+  Function *f = addImplFunc(m, fname, i32, i64, i32, i32);
+  f->getArg(0)->setName("mask");
+  f->getArg(1)->setName("val");
+  f->getArg(2)->setName("offset");
+
   BasicBlock *entry = BasicBlock::Create(ctx, "", f);
   IRBuilder<> b(entry);
 
-  Value *v = f->getArg(0);
-  Value *offset = f->getArg(1);
+  Value *v = f->getArg(1);
+  Value *offset = f->getArg(2);
 
   // This implementation does not perform any error checking. It assumes that,
   // when the offset is added to the current lane, the resulting lane is valid.
   // The basic implementation here is:
   //
-  //     ngbr = (lane_id() & (width - 1)) + offset.
+  //     ngbr = (lane_id & (width - 1)) + offset.
   //
   // Here `width` is the warp size. It is not clear why we need to mask the lane
   // id, but the implementation in AMD's implementation does so.
@@ -461,8 +473,7 @@ Function *LowerWarpShuffleDownSync::getOrInsertCoreImplHip(Module &m) {
   Value *laneId = b.CreateIntrinsic(Intrinsic::amdgcn_mbcnt_lo, {neg1, zero});
   if (wavefrontSize != 32)
     laneId = b.CreateIntrinsic(Intrinsic::amdgcn_mbcnt_hi, {neg1, laneId});
-  Value *width = toConstant(wavefrontSize, ctx);
-  Value *mask = b.CreateSub(width, one, "mask");
+  Value *mask = toConstant(wavefrontSize - 1, ctx);
   Value *lane = b.CreateAnd(laneId, mask, "lane");
   Value *ngbr = b.CreateAdd(lane, offset, "ngbr");
   Value *index = b.CreateShl(ngbr, 2, "index");
@@ -473,23 +484,23 @@ Function *LowerWarpShuffleDownSync::getOrInsertCoreImplHip(Module &m) {
 }
 
 Value *LowerWarpShuffleDownSync::genPiecewise32(IRBuilder<> &builder, TTID tt,
-                                                Function *coreImpl, Value *val,
-                                                Value *offset) {
+                                                Function *coreImpl, Value *mask,
+                                                Value *val, Value *offset) {
   Type *ty = val->getType();
 
   LLVMContext &ctx = builder.getContext();
   Type *i32 = Type::getInt32Ty(ctx);
 
   Value *v32 = builder.CreateBitCast(val, i32, "v32");
-  Value *r32 = builder.CreateCall(coreImpl, {v32, offset});
+  Value *r32 = builder.CreateCall(coreImpl, {mask, v32, offset});
   Value *res = builder.CreateBitCast(r32, ty, "res");
 
   return res;
 }
 
 Value *LowerWarpShuffleDownSync::genPiecewise64(IRBuilder<> &builder, TTID tt,
-                                                Function *coreImpl, Value *val,
-                                                Value *offset) {
+                                                Function *coreImpl, Value *mask,
+                                                Value *val, Value *offset) {
   LLVMContext &ctx = builder.getContext();
   Type *i64 = Type::getInt64Ty(ctx);
   Type *i32 = Type::getInt32Ty(ctx);
@@ -502,14 +513,14 @@ Value *LowerWarpShuffleDownSync::genPiecewise64(IRBuilder<> &builder, TTID tt,
   // will return a 32-bit result which is then zero-extended to get the lower
   // 32-bits of the result.
   Value *l32 = builder.CreateTrunc(v64, i32, "l32");
-  Value *resL32 = builder.CreateCall(coreImpl, {l32, offset}, "rl32");
+  Value *resL32 = builder.CreateCall(coreImpl, {mask, l32, offset}, "rl32");
   Value *resL64 = builder.CreateZExt(resL32, i64, "rl64");
 
   // Shift right by 32 bits and obtain the upper 32 bits of the result.
   // Zero-extend it to 64 bits and shift it left to get the final upper 32 bits.
   Value *u64 = builder.CreateLShr(v64, 32);
   Value *u32 = builder.CreateTrunc(u64, i32, "u32", /*nuw=*/true);
-  Value *resU32 = builder.CreateCall(coreImpl, {u32, offset}, "ru32");
+  Value *resU32 = builder.CreateCall(coreImpl, {mask, u32, offset}, "ru32");
   Value *resU64Tmp = builder.CreateZExt(resU32, i64);
   Value *resU64 =
       builder.CreateShl(resU64Tmp, 32, "ru64", /*nuw=*/false, /*nsw=*/true);
@@ -531,11 +542,14 @@ Function *LowerWarpShuffleDownSync::getOrInsertPiecewiseImpl(Module &m, TTID tt,
 
   LLVMContext &ctx = m.getContext();
   Type *i32 = Type::getInt32Ty(ctx);
+  Type *i64 = Type::getInt64Ty(ctx);
 
-  Function *f = addImplFunc(m, fname, ty, ty, i32);
-  Value *val = f->getArg(0);
-  Value *offset = f->getArg(1);
+  Function *f = addImplFunc(m, fname, ty, i64, ty, i32);
+  Value *mask = f->getArg(0);
+  Value *val = f->getArg(1);
+  Value *offset = f->getArg(2);
 
+  mask->setName("mask");
   val->setName("val");
   offset->setName("offset");
   unsigned size = ty->getPrimitiveSizeInBits();
@@ -544,9 +558,9 @@ Function *LowerWarpShuffleDownSync::getOrInsertPiecewiseImpl(Module &m, TTID tt,
   IRBuilder<> builder(entry);
   Value *result = nullptr;
   if (size == 32)
-    result = genPiecewise32(builder, tt, coreImpl, val, offset);
+    result = genPiecewise32(builder, tt, coreImpl, mask, val, offset);
   else if (size == 64)
-    result = genPiecewise64(builder, tt, coreImpl, val, offset);
+    result = genPiecewise64(builder, tt, coreImpl, mask, val, offset);
   else
     llvm_unreachable("getPiecewiseImpl: Unsupported type size");
   builder.CreateRet(result);
@@ -557,14 +571,15 @@ Function *LowerWarpShuffleDownSync::getOrInsertPiecewiseImpl(Module &m, TTID tt,
 Value *LowerWarpShuffleDownSync::replaceIntr(CallInst *call, TTID tt,
                                              Function *coreImpl) {
   Module &m = *call->getModule();
-  Value *val = call->getArgOperand(1);
-  Value *offset = call->getArgOperand(2);
+  Value *mask = call->getArgOperand(1);
+  Value *val = call->getArgOperand(2);
+  Value *offset = call->getArgOperand(3);
   Type *ty = val->getType();
   Function *impl = getOrInsertPiecewiseImpl(m, tt, coreImpl, ty);
   FunctionType *implTy = impl->getFunctionType();
   InsertPosition insertPt = call->getIterator();
   CallInst *newCall =
-      CallInst::Create(implTy, impl, {val, offset}, "", insertPt);
+      CallInst::Create(implTy, impl, {mask, val, offset}, "", insertPt);
 
   return newCall;
 }
