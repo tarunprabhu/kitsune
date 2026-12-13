@@ -134,6 +134,13 @@ private:
   void emitIndexCalculation(IRBuilder<> &builder, PHINode *iv, Dirxn dirxn,
                             SmallVector<IVRange, 4> &ivRanges);
 
+  /// Add a call to the kit.warp.ballot intrinsic. This determines which threads
+  /// in a warp are active. Since some threads in a block may be inactive, we
+  /// need to pass a mask to any warp-level intrinsics that may be introduced
+  /// into the kernel function. Those intrinsics will use the result of this
+  /// call to kit.warp.ballot as the mask.
+  void addBallotCall(Function &f);
+
 protected:
   /// Populate the \ref usedGlobalValues member with the global values used in
   /// the basic block \p bb.

@@ -18,6 +18,7 @@
 ; CHECK: %[[IVBEG32:.+]] = add i32 %[[BOFF]], %[[TIDX]]
 ; CHECK: %[[IVBEG:.+]] = zext i32 %[[IVBEG32]] to i64
 ; CHECK: %[[IVCOND:.+]] = icmp uge i64 %[[IVBEG]], %[[TC]]
+; CHECK-NEXT: call i64 @llvm.kit.gpu.warp.ballot
 ; CHECK-NEXT: br i1 %[[IVCOND]], label %[[BBEXIT:[^,]+]],
 ; CHECK: [[BBEXIT]]:
 ; CHECK-NEXT: ret void

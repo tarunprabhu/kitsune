@@ -12,10 +12,12 @@
 //===----------------------------------------------------------------------===//
 
 #include "GPUTTLoop.h"
+#include "kitsune/Core/BasicBlockUtils.h"
 #include "kitsune/Core/ConstantUtils.h"
 #include "kitsune/Core/EmbUtils.h"
 #include "kitsune/Core/FuncAttrs.h"
 #include "kitsune/Core/InstUtils.h"
+#include "kitsune/Core/IntrinsicUtils.h"
 #include "kitsune/Core/KernelProperties.h"
 #include "kitsune/Core/LoopAttrs.h"
 #include "kitsune/Core/LoopUtils.h"
@@ -666,6 +668,45 @@ void GPUTTLoopBase::processOutlinedIVs(Function &f, TapirLoopInfo &tl,
   }
 }
 
+void GPUTTLoopBase::addBallotCall(Function &f) {
+  // At this point, the structure of the kernel function, for a 3D kernel, is
+  // expected to be as follows (1D and 2D kernels will have fewer index
+  // computations, trip counts, etc.):
+  //
+  //     void kernel(...) {
+  //       int tid_x = ...;
+  //       int tid_y = ...;
+  //       int tid_z = ...;
+  //       if (tid_x < tc_x && tid_y < tc_y && tid_z < tc_z) {
+  //         // original loop nest with adjusted trip counts here
+  //       }
+  //     }
+  //
+  // The ballot call will be inserted before before the conditional statement to
+  // ensure that all threads in the warp participate in it.
+  //
+  // NOTE: This is not a particularly clean way of doing things. The result of
+  // the ballot will only be used by warp-level intrinsics, and these will only
+  // be present if the loop is a reduction. If we did not insert this call here,
+  // a number of other passes would have to check for an insert a call to this
+  // intrinsic if they were ever to use a warp-level intrinsic. With this
+  // approach, they can instead have sanity checks that expect to find a call
+  // to this intrinsic in the function entry block.
+  assert(isa<CondBrInst>(f.getEntryBlock().getTerminator()) &&
+         "Terminator of entry block is a conditional branch");
+  assert(getCalls(f.getEntryBlock(), Intrinsic::kit_gpu_warp_ballot).empty() &&
+         "No existing call to kit.gpu.warp.ballot in kernel function");
+
+  LLVMContext &ctx = f.getContext();
+  BasicBlock &entry = f.getEntryBlock();
+  CondBrInst *br = cast<CondBrInst>(entry.getTerminator());
+  Value *predicate = br->getCondition();
+  Value *mask = toConstant(-1L, ctx);
+  Value *ctt = toConstant(tt, ctx);
+  (void)createCall(br->getIterator(), Intrinsic::kit_gpu_warp_ballot,
+                   {ctt, mask, predicate});
+}
+
 void GPUTTLoopBase::postProcessOutline(TapirLoopInfo &tl, TaskOutlineInfo &toi,
                                        ValueToValueMapTy &vmap) {
   // The syncregion should not be present in the device module.
@@ -686,6 +727,7 @@ void GPUTTLoopBase::postProcessOutline(TapirLoopInfo &tl, TaskOutlineInfo &toi,
   serializeKernelFunc(*kernelF);
 
   processOutlinedIVs(*kernelF, tl, vmap);
+  addBallotCall(*kernelF);
 }
 
 void GPUTTLoopBase::processOutlinedLoopCall(TapirLoopInfo &tl,
