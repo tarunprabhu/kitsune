@@ -362,6 +362,53 @@ public:
 
 namespace {
 
+class LowerWarpActive : public LowerWarpIntrinsicBase {
+private:
+  Value *replaceIntr(CallInst *call);
+
+protected:
+  virtual Value *replaceIntrCuda(CallInst *call) override;
+  virtual Value *replaceIntrHip(CallInst *call) override;
+
+public:
+  LowerWarpActive(const TTOptions &tto) : LowerWarpIntrinsicBase(tto) {}
+};
+
+} // namespace
+
+Value *LowerWarpActive::replaceIntr(CallInst *call) {
+  Value *mask = call->getArgOperand(1);
+  TTID tt = *getTTIDFromKitIntrCall(*call);
+  unsigned warpSize = getWarpSize(tt);
+
+  IRBuilder<> b(call);
+  Type *i32 = b.getInt32Ty();
+  Type *i64 = b.getInt64Ty();
+  Value *active = nullptr;
+  if (warpSize == 32) {
+    Value *mask32 = b.CreateIntCast(mask, i32, /*isSigned=*/false);
+    active = b.CreateIntrinsic(Intrinsic::ctpop, {i32}, {mask32});
+  } else if (warpSize == 64) {
+    Value *active64 = b.CreateIntrinsic(Intrinsic::ctpop, {i64}, mask);
+    active = b.CreateIntCast(active64, i32, /*isSigned=*/false);
+  } else {
+    llvm_unreachable("LowerWarpActive: Unexpected warp size");
+  }
+  return active;
+}
+
+Value *LowerWarpActive::replaceIntrCuda(CallInst *call) {
+  return replaceIntr(call);
+}
+
+Value *LowerWarpActive::replaceIntrHip(CallInst *call) {
+  return replaceIntr(call);
+}
+
+//==--------------------------- LowerWarpBallot ----------------------------==//
+
+namespace {
+
 class LowerWarpBallot : public LowerWarpIntrinsicBase {
 protected:
   virtual Value *replaceIntrCuda(CallInst *call) override;
@@ -688,6 +735,7 @@ Value *LowerWarpSync::replaceIntrHip(CallInst *call) {
 
 bool detail::LowerIntrinsicsImpl::lowerGPUWarpIntrinsic(CallInst *call) {
   switch (call->getIntrinsicID()) {
+  case Intrinsic::kit_gpu_warp_active: return LowerWarpActive(tto).run(call);
   case Intrinsic::kit_gpu_warp_ballot: return LowerWarpBallot(tto).run(call);
   case Intrinsic::kit_gpu_warp_id: return LowerWarpId(tto).run(call);
   case Intrinsic::kit_gpu_warp_lane: return LowerWarpLane(tto).run(call);

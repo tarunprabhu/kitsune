@@ -122,6 +122,7 @@ static detail::IntrinsicKind getIntrinsicKind(const CallInst &call) {
   case Intrinsic::kit_gpu_warp_id:
   case Intrinsic::kit_gpu_warp_lane:
   case Intrinsic::kit_gpu_warp_size:
+  case Intrinsic::kit_gpu_warp_active:
   case Intrinsic::kit_gpu_warp_ballot:
   case Intrinsic::kit_gpu_warp_shfl_down:
   case Intrinsic::kit_gpu_warp_sync: //

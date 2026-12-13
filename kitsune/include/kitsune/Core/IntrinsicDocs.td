@@ -882,6 +882,19 @@ the full calculation in such cases is, obviously, inefficient.
 }];
 }
 
+def KitGPUWarpActiveDoc : KitDocIntrinsic {
+  let Category = KitDocCatGPU;
+  let ParamDocs = [
+    KitDocParam<"tt", "The ID of the tapir target calling this intrinsic">,
+    KitDocParam<"mask", "Mask of the active threads">
+  ];
+  let Descr = [{
+Count the number of active threads specified in the mask, `mask`. This
+essentially counts the number of set bits in `mask`, modulo the warp/wavefront
+size of the device on which this is executing.
+}];
+}
+
 def KitGPUWarpBallotDoc : KitDocIntrinsic {
   let Category = KitDocCatGPU;
   let ParamDocs = [
