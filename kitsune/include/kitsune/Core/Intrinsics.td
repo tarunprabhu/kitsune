@@ -356,6 +356,14 @@ def int_kit_gpu_warp_lane
   let LowerMode = LowerCustom;
 }
 
+// The equivalent of the __ballot_sync builtin available in cuda and hip.
+def int_kit_gpu_warp_ballot
+    : KitIntrinsic<[llvm_i64_ty], [llvm_i32_ty, llvm_i64_ty, llvm_i1_ty],
+                   [ImmArg<ArgIndex<0>>, IntrConvergent]> {
+  let Doc = KitGPUWarpBallotDoc;
+  let LowerMode = LowerCustom;
+}
+
 // The equivalent of the __shfl_down_sync builtin available in cuda and hip.
 def int_kit_gpu_warp_shfl_down
     : KitIntrinsic<[llvm_any_ty],

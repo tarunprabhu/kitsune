@@ -882,6 +882,27 @@ the full calculation in such cases is, obviously, inefficient.
 }];
 }
 
+def KitGPUWarpBallotDoc : KitDocIntrinsic {
+  let Category = KitDocCatGPU;
+  let ParamDocs = [
+    KitDocParam<"tt", "The ID of the tapir target calling this intrinsic">,
+    KitDocParam<"mask", "Bit mask for the threads participating in this operation">,
+    KitDocParam<"predicate", "The predicate for the thread">
+  ];
+  let Descr = [{
+Returns a 64-bit bitmask where the `i`'th bit is set if `predicate` is `true`
+for the thread in the `i`'th lane of a warp. `mask` is a bitmask indicating
+which threads participate in this operation. A value of -1 indicates that all
+threads participate. By contrast, if `mask` is `0x7ff`, only the first 11
+threads in the warp are participate. The caller must ensure that the mask is
+accurate and that the expected threads will actually reach a call to this
+intrinsic. Otherwise, the code may crash or deadlock at runtime.
+
+The result of this intrinsic is suitable for use as a mask for other intrinsics
+such as :ref:`llvm.kit.gpu.warp.shfl.down`, and :ref:`llvm.kit.gpu.warp.sync`.
+}];
+}
+
 def KitGPUWarpShflDownDoc : KitDocIntrinsic {
   let Category = KitDocCatGPU;
   let ParamDocs = [

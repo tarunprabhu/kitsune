@@ -358,6 +358,55 @@ public:
 
 } // namespace
 
+//==--------------------------- LowerWarpBallot ----------------------------==//
+
+namespace {
+
+class LowerWarpBallot : public LowerWarpIntrinsicBase {
+protected:
+  virtual Value *replaceIntrCuda(CallInst *call) override;
+  virtual Value *replaceIntrHip(CallInst *call) override;
+
+public:
+  LowerWarpBallot(const TTOptions &tto) : LowerWarpIntrinsicBase(tto) {}
+};
+
+} // namespace
+
+Value *LowerWarpBallot::replaceIntrCuda(CallInst *call) {
+  Value *mask = call->getArgOperand(1);
+  Value *predicate = call->getArgOperand(2);
+
+  IRBuilder<> b(call);
+  Type *i32 = b.getInt32Ty();
+  Type *i64 = b.getInt64Ty();
+
+  Value *mask32 = b.CreateIntCast(mask, i32, /*isSigned=*/false);
+  Value *res32 =
+      b.CreateIntrinsic(Intrinsic::nvvm_vote_ballot_sync, {mask32, predicate});
+  Value *res64 = b.CreateIntCast(res32, i64, /*isSigned=*/false);
+
+  return res64;
+}
+
+Value *LowerWarpBallot::replaceIntrHip(CallInst *call) {
+  Value *predicate = call->getArgOperand(2);
+
+  IRBuilder<> b(call);
+  Type *i32 = b.getInt32Ty();
+  Type *i64 = b.getInt64Ty();
+  unsigned wavefrontSize = getWarpSize(TTID::Hip);
+
+  if (wavefrontSize == 32) {
+    Value *r32 =
+        b.CreateIntrinsic(Intrinsic::amdgcn_ballot, {i32}, {predicate});
+    return b.CreateIntCast(r32, i64, /*isSigned=*/false);
+  } else if (wavefrontSize == 64) {
+    return b.CreateIntrinsic(Intrinsic::amdgcn_ballot, {i64}, {predicate});
+  }
+  llvm_unreachable("LowerWarpBallot: unexpected wavefront size");
+}
+
 //==------------------------- LowerWarpShuffleDown -------------------------==//
 
 namespace {
@@ -639,6 +688,7 @@ Value *LowerWarpSync::replaceIntrHip(CallInst *call) {
 
 bool detail::LowerIntrinsicsImpl::lowerGPUWarpIntrinsic(CallInst *call) {
   switch (call->getIntrinsicID()) {
+  case Intrinsic::kit_gpu_warp_ballot: return LowerWarpBallot(tto).run(call);
   case Intrinsic::kit_gpu_warp_id: return LowerWarpId(tto).run(call);
   case Intrinsic::kit_gpu_warp_lane: return LowerWarpLane(tto).run(call);
   case Intrinsic::kit_gpu_warp_size: return LowerWarpSize(tto).run(call);
