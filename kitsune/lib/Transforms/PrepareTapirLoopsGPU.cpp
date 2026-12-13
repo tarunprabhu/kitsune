@@ -42,7 +42,7 @@
 
 #include "PrepareTapirLoopsImpl.h"
 #include "kitsune/Core/Diagnostics.h"
-#include "kitsune/Core/GPUMemUtils.h"
+#include "kitsune/Core/GPUUtils.h"
 #include "kitsune/Core/IRBuilderUtils.h"
 #include "kitsune/Core/LoopAttrs.h"
 #include "kitsune/Core/LoopUtils.h"

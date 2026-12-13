@@ -1,4 +1,4 @@
-//===- GPUMemUtils.cpp - Utilities for GPU memory -------------------------===//
+//===- GPUUtils.cpp - Utilities for GPU-centric code ----------------------===//
 //
 // Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
 // See https://llvm.org/LICENSE.txt for license information.
@@ -6,11 +6,11 @@
 //
 //===----------------------------------------------------------------------===//
 //
-// Types and utilities to work with GPU memory.
+// Miscellaneous types and utilities to work with code intended for the GPU.
 //
 //===----------------------------------------------------------------------===//
 
-#include "kitsune/Core/GPUMemUtils.h"
+#include "kitsune/Core/GPUUtils.h"
 #include "llvm/ADT/StringSwitch.h"
 #include "llvm/Support/ErrorHandling.h"
 

@@ -15,7 +15,7 @@ add_kitsune_unittest(KitCore
   EmbUtilsTest.cpp
   FuncAttrsTest.cpp
   FuncUtilsTest.cpp
-  GPUMemUtilsTest.cpp
+  GPUUtilsTest.cpp
   GVAttrsTest.cpp
   GVUtilsTest.cpp
   InstAttrsTest.cpp
