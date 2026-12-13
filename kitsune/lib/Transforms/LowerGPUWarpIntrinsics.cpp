@@ -12,21 +12,17 @@
 
 #include "LowerIntrinsics.h"
 #include "kitsune/Core/ConstantUtils.h"
+#include "kitsune/Core/GPUUtils.h"
 #include "kitsune/Core/IRBuilderUtils.h"
 #include "kitsune/Core/IntrinsicUtils.h"
 #include "kitsune/Core/ModuleUtils.h"
-#include "kitsune/Core/TTID.h"
-#include "kitsune/Core/TTOptions.h"
 #include "kitsune/Core/TypeUtils.h"
 #include "kitsune/Core/ValueUtils.h"
 #include "llvm/ADT/SmallVector.h"
-#include "llvm/ADT/StringExtras.h"
 #include "llvm/IR/IRBuilder.h"
 #include "llvm/IR/IntrinsicsAMDGPU.h"
 #include "llvm/IR/IntrinsicsNVPTX.h"
 #include "llvm/IR/Module.h"
-#include "llvm/TargetParser/AMDGPUTargetParser.h"
-#include "llvm/TargetParser/TargetParser.h"
 #include "llvm/Transforms/Utils/BasicBlockUtils.h"
 
 using namespace llvm;
@@ -42,8 +38,6 @@ protected:
 
 private:
   Value *replaceImpl(CallInst *call);
-  unsigned getHipWavefrontSize() const;
-  unsigned getCudaWarpSize() const;
 
 protected:
   template <typename... Args>
@@ -66,10 +60,6 @@ protected:
     return join_items(".", "__kit", toString(tt), "warp", base, rest...);
   }
 
-  // We only support codegen for a specific GPU, so we can determine the warp
-  // size, either from the model, or from the tapir target options.
-  unsigned getWarpSize(TTID tt) const;
-
 protected:
   LowerWarpIntrinsicBase(const TTOptions &tto) : tto(tto) {}
 
@@ -82,55 +72,6 @@ public:
 };
 
 } // namespace
-
-unsigned LowerWarpIntrinsicBase::getHipWavefrontSize() const {
-  // Dealing with the warp size on AMDGPU is tricky. Some devices only support a
-  // warp size of 32, others only support 64. But a few support both. To
-  // determine which to use, we first check the hip features set in the
-  // compiler.
-  //
-  //   - If either "+wavefrontsize32", or "+wavefrontsize64" are present in
-  //     target features for the architecture, set the wavefront depending on
-  //     which of the two is present. We check the features in the hip target
-  //     features set in the tapir target options object. If the intrinsic is
-  //     called in a function generated during lowering of a different
-  //     intrinsic, the target features may not be set on the function.
-  //
-  //   - Otherwise, check the device architecture set in the hip tapir target
-  //     options and use the default wavefront size for that architecture.
-  //
-  // At this point, if we have been unable to determine a wavefrontsize for
-  // whatever reason, raise an error. We do not revert to a default because
-  // there is no guarantee that the chosen default will work across devices.
-  StringRef arch = tto.getHipArch();
-  StringRef features = tto.getHipTargetFeatures();
-  bool hasFeature32 = features.contains("+wavefrontsize32");
-  bool hasFeature64 = features.contains("+wavefrontsize64");
-  if (hasFeature32 && !hasFeature64) {
-    return 32;
-  } else if (hasFeature64 && !hasFeature32) {
-    return 64;
-  } else if (AMDGPU::GPUKind kind = AMDGPU::parseArchAMDGCN(arch)) {
-    const unsigned archAttrs = AMDGPU::getArchAttrAMDGCN(kind);
-    const bool hasWave32 = (archAttrs & AMDGPU::FEATURE_WAVE32);
-    return hasWave32 ? 32 : 64;
-  }
-  llvm_unreachable("Could not determine wavefront size");
-}
-
-unsigned LowerWarpIntrinsicBase::getCudaWarpSize() const {
-  // The warp size on all NVIDIA GPU's is always 32.
-  return 32;
-}
-
-unsigned LowerWarpIntrinsicBase::getWarpSize(TTID tt) const {
-  switch (tt) {
-  case TTID::Cuda: return getCudaWarpSize();
-  case TTID::Hip: return getHipWavefrontSize();
-  default: break;
-  }
-  llvm_unreachable("getWarpSize: TTID not handled");
-}
 
 Value *LowerWarpIntrinsicBase::replaceImpl(CallInst *call) {
   switch (*getTTIDFromKitIntrCall(*call)) {
@@ -171,7 +112,7 @@ public:
 Value *LowerWarpSize::replaceIntr(const CallInst &call) {
   LLVMContext &ctx = call.getContext();
   TTID tt = *getTTIDFromKitIntrCall(call);
-  return toConstant(getWarpSize(tt), ctx);
+  return toConstant(getGPUWarpSize(tt, tto), ctx);
 }
 
 Value *LowerWarpSize::replaceIntrCuda(CallInst *call) {
@@ -304,7 +245,7 @@ protected:
     BasicBlock *entry = BasicBlock::Create(ctx, "", f);
     IRBuilder<> builder(entry);
     Value *offset = genOffset(builder, ttV);
-    Value *warpSize = toConstant(getWarpSize(tt), ctx);
+    Value *warpSize = toConstant(getGPUWarpSize(tt, tto), ctx);
     Value *res = builder.CreateBinOp(Op, offset, warpSize);
     builder.CreateRet(res);
 
@@ -379,7 +320,7 @@ public:
 Value *LowerWarpActive::replaceIntr(CallInst *call) {
   Value *mask = call->getArgOperand(1);
   TTID tt = *getTTIDFromKitIntrCall(*call);
-  unsigned warpSize = getWarpSize(tt);
+  unsigned warpSize = getGPUWarpSize(tt, tto);
 
   IRBuilder<> b(call);
   Type *i32 = b.getInt32Ty();
@@ -442,7 +383,7 @@ Value *LowerWarpBallot::replaceIntrHip(CallInst *call) {
   IRBuilder<> b(call);
   Type *i32 = b.getInt32Ty();
   Type *i64 = b.getInt64Ty();
-  unsigned wavefrontSize = getWarpSize(TTID::Hip);
+  unsigned wavefrontSize = getGPUWarpSize(TTID::Hip, tto);
 
   if (wavefrontSize == 32) {
     Value *r32 =
@@ -543,7 +484,7 @@ Function *LowerWarpShuffleDown::getOrInsertCoreImplHip(Module &m) {
 
   Value *neg1 = toConstant(-1, ctx);
   Value *zero = toConstant(0, ctx);
-  unsigned wavefrontSize = getWarpSize(TTID::Hip);
+  unsigned wavefrontSize = getGPUWarpSize(TTID::Hip, tto);
 
   Function *f = addImplFunc(m, fname, i32, i64, i32, i32);
   f->getArg(0)->setName("mask");
