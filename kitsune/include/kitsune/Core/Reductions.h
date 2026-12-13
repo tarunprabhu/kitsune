@@ -60,6 +60,15 @@ public:
   /// Get the LLVMContext from the reduction call.
   LLVMContext &getContext() const { return call->getContext(); }
 
+  /// Get the module containing this reduction.
+  Module *getModule() const { return call->getModule(); }
+
+  /// Get the function containing this reduction.
+  Function *getFunction() const { return call->getFunction(); }
+
+  /// Get the basic block containing this reduction.
+  BasicBlock *getBasicBlock() const { return call->getParent(); }
+
   /// Get the operand corresponding to the tapir target in the call.
   Value *getTTV() const { return call->getArgOperand(argNumTTID); }
 
