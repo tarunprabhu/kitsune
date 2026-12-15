@@ -16,6 +16,7 @@ add_llvm_component_library(LLVMKitCore
   InstAttrs.cpp
   InstUtils.cpp
   Instrumentation.cpp
+  IntrinsicKinds.cpp
   IntrinsicUtils.cpp
   IRBuilderUtils.cpp
   KernelProperties.cpp

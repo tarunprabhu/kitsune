@@ -105,20 +105,18 @@ static bool lowerNumThreadsIntrinsicSerial(CallInst *call) {
   return true;
 }
 
-static detail::IntrinsicKind getIntrinsicKind(const CallInst &call) {
+static KitIntrKind getIntrinsicKind(const CallInst &call) {
   std::optional<TTID> tt = getTTIDFromKitIntrCall(call);
   bool gpu = isGPUTT(*tt);
   switch (call.getIntrinsicID()) {
   case Intrinsic::kit_cpu_num_threads:
     if (tt == TTID::Serial)
-      return detail::IntrinsicKind::SerialNumThreads;
+      return KitIntrKind::SerialNumThreads;
     break;
   case Intrinsic::kit_alloca:
-    return gpu ? detail::IntrinsicKind::GPUAlloca
-               : detail::IntrinsicKind::CPUAlloca;
+    return gpu ? KitIntrKind::GPUAlloca : KitIntrKind::CPUAlloca;
   case Intrinsic::kit_reduce:
-    return gpu ? detail::IntrinsicKind::GPUReduce
-               : detail::IntrinsicKind::CPUReduce;
+    return gpu ? KitIntrKind::GPUReduce : KitIntrKind::CPUReduce;
   case Intrinsic::kit_gpu_warp_id:
   case Intrinsic::kit_gpu_warp_lane:
   case Intrinsic::kit_gpu_warp_size:
@@ -126,7 +124,7 @@ static detail::IntrinsicKind getIntrinsicKind(const CallInst &call) {
   case Intrinsic::kit_gpu_warp_ballot:
   case Intrinsic::kit_gpu_warp_shfl_down:
   case Intrinsic::kit_gpu_warp_sync: //
-    return detail::IntrinsicKind::GPUWarp;
+    return KitIntrKind::GPUWarp;
   case Intrinsic::kit_gpu_thread_id_x:
   case Intrinsic::kit_gpu_thread_id_y:
   case Intrinsic::kit_gpu_thread_id_z:
@@ -139,28 +137,28 @@ static detail::IntrinsicKind getIntrinsicKind(const CallInst &call) {
   case Intrinsic::kit_gpu_grid_size_x:
   case Intrinsic::kit_gpu_grid_size_y:
   case Intrinsic::kit_gpu_grid_size_z: //
-    return detail::IntrinsicKind::GPUIndex;
+    return KitIntrKind::GPUIndex;
   default: break;
   }
-  return detail::IntrinsicKind::Unknown;
+  return KitIntrKind::Unknown;
 }
 
-bool detail::LowerIntrinsicsImpl::shouldLower(IntrinsicKind kind) const {
-  return (kindsToLower & IntrinsicKinds(kind)) == IntrinsicKinds(kind);
+bool detail::LowerIntrinsicsImpl::shouldLower(KitIntrKind kind) const {
+  return hasKind(kindsToLower, kind);
 }
 
 bool detail::LowerIntrinsicsImpl::lowerIntrinsic(CallInst *call) {
-  IntrinsicKind kind = getIntrinsicKind(*call);
+  KitIntrKind kind = getIntrinsicKind(*call);
   if (shouldLower(kind)) {
     switch (kind) {
-    case detail::IntrinsicKind::SerialNumThreads:
+    case KitIntrKind::SerialNumThreads:
       return lowerNumThreadsIntrinsicSerial(call);
-    case detail::IntrinsicKind::CPUAlloca:
-    case detail::IntrinsicKind::GPUAlloca: return lowerAllocaIntrinsic(call);
-    case detail::IntrinsicKind::CPUReduce:
-    case detail::IntrinsicKind::GPUReduce: return lowerReduceIntrinsic(call);
-    case detail::IntrinsicKind::GPUIndex: return lowerGPUIndexIntrinsic(call);
-    case detail::IntrinsicKind::GPUWarp: return lowerGPUWarpIntrinsic(call);
+    case KitIntrKind::CPUAlloca:
+    case KitIntrKind::GPUAlloca: return lowerAllocaIntrinsic(call);
+    case KitIntrKind::CPUReduce:
+    case KitIntrKind::GPUReduce: return lowerReduceIntrinsic(call);
+    case KitIntrKind::GPUIndex: return lowerGPUIndexIntrinsic(call);
+    case KitIntrKind::GPUWarp: return lowerGPUWarpIntrinsic(call);
     default: break;
     }
   }

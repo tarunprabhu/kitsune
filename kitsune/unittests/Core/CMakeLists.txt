@@ -21,6 +21,7 @@ add_kitsune_unittest(KitCore
   InstAttrsTest.cpp
   InstUtilsTest.cpp
   InstrumentationTest.cpp
+  IntrinsicKindsTest.cpp
   IntrinsicUtilsTest.cpp
   IRBuilderUtilsTest.cpp
   LibFuncsTest.cpp

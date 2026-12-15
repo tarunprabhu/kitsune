@@ -33,8 +33,7 @@
 
 using namespace llvm;
 
-static bool lower(Module &devM, const TTOptions &tto,
-                  detail::IntrinsicKinds kinds) {
+static bool lower(Module &devM, const TTOptions &tto, KitIntrKinds kinds) {
   return detail::LowerIntrinsicsImpl(tto, kinds).runOn(devM);
 }
 
@@ -49,17 +48,15 @@ bool EmbLowerIntrinsicsPass::run(TTID tt, Module &devM, Module &hostM,
   // is much more difficult. So we do this in phases. We first lower just the
   // reduce intrinsics so we can be certain that calls to the ballot intrinsic,
   // can be found easily.
-  changed |= lower(devM, tto,
-                   detail::IntrinsicKinds(detail::IntrinsicKind::GPUReduce));
+  changed |= lower(devM, tto, KitIntrKinds(KitIntrKind::GPUReduce));
 
   // At this point, it is safe to reduce everything. It is possible that
   // lowering some warp intrinsics may again introduce reduce intrinsics -
   // though these should be with the naive strategy, so they will not require
   // the results of ballot intrinsics or other warp-level intrinsics.
-  changed |= lower(
-      devM, tto,
-      detail::IntrinsicKind::GPUAlloca | detail::IntrinsicKind::GPUReduce |
-          detail::IntrinsicKind::GPUIndex | detail::IntrinsicKind::GPUWarp);
+  changed |= lower(devM, tto,
+                   KitIntrKind::GPUAlloca | KitIntrKind::GPUReduce |
+                       KitIntrKind::GPUIndex | KitIntrKind::GPUWarp);
 
   return changed;
 }

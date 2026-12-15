@@ -23,9 +23,8 @@ PreservedAnalyses LowerIntrinsicsEarlyPass::run(Function &f,
   // FIXME: We should probably lower kit.alloca intrinsics separately after
   // the loop has been outlined. This will require having this pass accept
   // parameters so we can control which intrinsics are to be lowered.
-  detail::IntrinsicKinds kindsToLower =
-      detail::IntrinsicKind::SerialNumThreads |
-      detail::IntrinsicKind::CPUAlloca | detail::IntrinsicKind::CPUReduce;
+  KitIntrKinds kindsToLower = KitIntrKind::SerialNumThreads |
+                              KitIntrKind::CPUAlloca | KitIntrKind::CPUReduce;
   if (detail::LowerIntrinsicsImpl(tto, kindsToLower).runOn(f))
     return PreservedAnalyses::none();
   return PreservedAnalyses::all();
