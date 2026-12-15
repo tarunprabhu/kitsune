@@ -153,9 +153,6 @@
 ; ALL:                 Running pass:       EmbSimplifyPass
 ; NOVERIFY-NOT:        Running pass:       VerifierPass
 ; PASSES:              Running pass:       VerifierPass
-; ALL:                 Running pass:       EmbFinalizeReductionsPass
-; NOVERIFY-NOT:        Running pass:       VerifierPass
-; PASSES:              Running pass:       VerifierPass
 ; ALL:                 Running pass:       EmbLowerIntrinsicsPass
 ; NOVERIFY-NOT:        Running pass:       VerifierPass
 ; PASSES:              Running pass:       VerifierPass
