@@ -1,0 +1,12 @@
+diff --git a/runtime/global.cpp b/runtime/global.cpp
+index 0c9231b..c9483c9 100644
+--- a/runtime/global.cpp
++++ b/runtime/global.cpp
+@@ -14,6 +14,7 @@
+ #include "local.h"
+ #include <cstdio>
+ #include <cstring>
++#include <limits.h>
+ #include <sched.h>
+ #include <unistd.h> /* _SC_NPROCESSORS_ONLN */
+
