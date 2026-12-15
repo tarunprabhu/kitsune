@@ -11,11 +11,13 @@
 //===----------------------------------------------------------------------===//
 
 #include "kitsune/Core/FuncUtils.h"
+#include "kitsune/Support/ContainerUtils.h"
 #include "llvm/ADT/PostOrderIterator.h"
 #include "llvm/IR/BasicBlock.h"
 #include "llvm/IR/CFG.h"
 #include "llvm/IR/Function.h"
 #include "llvm/IR/Instructions.h"
+#include "llvm/IR/Module.h"
 
 using namespace llvm;
 
@@ -93,10 +95,15 @@ bool llvm::sortBasicBlocks(Function &f) {
 
 SmallVector<CallInst *, 0> llvm::getCalls(Function &f, Intrinsic::ID intr) {
   SmallVector<CallInst *, 0> calls;
-  for (BasicBlock &bb : f)
-    for (Instruction &inst : bb)
-      if (auto *call = dyn_cast<CallInst>(&inst))
-        if (call->getIntrinsicID() == intr)
-          calls.push_back(call);
+  for (Function &decl : *f.getParent())
+    if (decl.getIntrinsicID() == intr)
+      for (User *user : decl.users())
+        if (auto *call = dyn_cast<CallInst>(user))
+          if (call->getIntrinsicID() == intr && call->getFunction() == &f)
+            calls.push_back(call);
   return calls;
+}
+
+std::optional<CallInst *> llvm::getUniqueCall(Function &f, Intrinsic::ID intr) {
+  return getUniqueElem(getCalls(f, intr));
 }

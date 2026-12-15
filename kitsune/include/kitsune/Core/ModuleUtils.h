@@ -112,6 +112,11 @@ SmallVector<GlobalVariable *, 0> getGlobals(Module &m, GVAttrKind attr);
 /// Get all calls to the intrinsic \p intr in a module.
 SmallVector<CallInst *, 0> getCalls(Module &m, Intrinsic::ID intr);
 
+/// Get the unique call to the intrinsic \p intr in the module \p m. If a unique
+/// call is not present, i.e. if the intrinsic is never called, or if there is
+/// more than one call to the intrinsic, return nullptr.
+std::optional<CallInst *> getUniqueCall(Module &m, Intrinsic::ID intr);
+
 /// @}
 
 } // namespace llvm

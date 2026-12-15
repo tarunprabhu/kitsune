@@ -177,6 +177,34 @@ TEST(KitFuncUtils, getCalls) {
   EXPECT_EQ(calls3[0]->getArgOperand(0), one);
 }
 
+static constexpr StringRef uniqCalls = R"(
+define void @f(i32 %n) {
+entry:
+  %nt1 = call i64 @llvm.kit.cpu.num.threads(i32 1)
+  br label %bb
+
+bb:
+  call void @llvm.kit.mobile.free(i32 1, ptr addrspace(67) null)
+  %nt2 = call i64 @llvm.kit.cpu.num.threads(i32 1024)
+  %count = call i32 @llvm.ctpop(i32 %n)
+  br label %exit
+
+exit:
+  ret void
+}
+)";
+
+TEST(KitFuncUtils, getUniqueCall) {
+  LLVMContext ctx;
+  std::unique_ptr<Module> m = parseIR(ctx, uniqCalls);
+  Function *f = m->getFunction("f");
+
+  EXPECT_EQ(getUniqueCall(*f, Intrinsic::kit_cpu_num_threads), std::nullopt);
+  EXPECT_EQ(getUniqueCall(*f, Intrinsic::syncregion_start), std::nullopt);
+  EXPECT_TRUE(getUniqueCall(*f, Intrinsic::kit_mobile_free));
+  EXPECT_TRUE(getUniqueCall(*f, Intrinsic::ctpop));
+}
+
 static constexpr StringRef multRet = R"(
 define i32 @f(i32 %n) {
 entry:

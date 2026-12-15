@@ -221,6 +221,33 @@ TEST(KitBasicBlockUtils, getCalls) {
   EXPECT_EQ(calls[1]->getArgOperand(0), two);
 }
 
+TEST(KitBasicBlockUtils, getUniqueCall) {
+  LLVMContext ctx;
+  Type *i32 = Type::getInt32Ty(ctx);
+  Type *voidTy = Type::getVoidTy(ctx);
+  Constant *one = ConstantInt::get(i32, 1, /*isSigned=*/false);
+  Constant *two = ConstantInt::get(i32, 2, /*isSigned=*/false);
+
+  Module m("", ctx);
+  FunctionCallee callee = m.getOrInsertFunction("f", voidTy, i32);
+  Function *f = cast<Function>(callee.getCallee());
+  Argument *arg = f->getArg(0);
+
+  BasicBlock *bb = BasicBlock::Create(ctx, "", f);
+  IRBuilder<> builder(bb);
+
+  Value *sr = builder.CreateIntrinsic(Intrinsic::syncregion_start, {});
+  builder.CreateIntrinsic(Intrinsic::kit_cpu_num_threads, {one});
+  builder.CreateIntrinsic(Intrinsic::kit_cpu_num_threads, {two});
+  Value *ctpop = builder.CreateIntrinsic(Intrinsic::ctpop, {i32}, {arg});
+  builder.CreateRetVoid();
+
+  EXPECT_EQ(getUniqueCall(*bb, Intrinsic::kit_mobile_free), std::nullopt);
+  EXPECT_EQ(getUniqueCall(*bb, Intrinsic::kit_cpu_num_threads), std::nullopt);
+  EXPECT_EQ(getUniqueCall(*bb, Intrinsic::syncregion_start), sr);
+  EXPECT_EQ(getUniqueCall(*bb, Intrinsic::ctpop), ctpop);
+}
+
 TEST(KitBasicBlockUtils, getFirstNonPHIOrAlloca) {
   LLVMContext ctx;
   Type *i8 = Type::getInt8Ty(ctx);

@@ -78,12 +78,17 @@ bool isDeadEnd(const BasicBlock &bb);
 /// nullptr.
 PHINode *getUniquePHI(BasicBlock &bb);
 
-/// Get all calls to the intrinsic \p intr in a basic block.
-SmallVector<CallInst *, 0> getCalls(BasicBlock &bb, Intrinsic::ID intr);
-
 /// Get the first instruction in the basic block \p bb that is not a PHINode or
 /// AllocaInst. \p bb must not be empty, i.e. it must have a terminator.
 Instruction *getFirstNonPHIOrAlloca(BasicBlock &bb);
+
+/// Get all calls to the intrinsic \p intr in a basic block.
+SmallVector<CallInst *, 0> getCalls(BasicBlock &bb, Intrinsic::ID intr);
+
+/// Get the unique call to the intrinsic \p intr in the basic block \p bb. If a
+/// unique call is not present, i.e. if the intrinsic is never called, or if
+/// there is more than one call to the intrinsic, return nullptr.
+std::optional<CallInst *> getUniqueCall(BasicBlock &bb, Intrinsic::ID intr);
 
 /// @}
 

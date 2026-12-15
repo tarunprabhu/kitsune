@@ -13,6 +13,7 @@
 #include "kitsune/Core/BasicBlockUtils.h"
 #include "kitsune/Core/InstUtils.h"
 #include "kitsune/Core/ValueUtils.h"
+#include "kitsune/Support/ContainerUtils.h"
 #include "llvm/IR/BasicBlock.h"
 #include "llvm/IR/CFG.h"
 #include "llvm/IR/Instructions.h"
@@ -87,6 +88,11 @@ SmallVector<CallInst *, 0> llvm::getCalls(BasicBlock &bb, Intrinsic::ID intr) {
       if (call->getIntrinsicID() == intr)
         calls.push_back(call);
   return calls;
+}
+
+std::optional<CallInst *> llvm::getUniqueCall(BasicBlock &bb,
+                                              Intrinsic::ID intr) {
+  return getUniqueElem(getCalls(bb, intr));
 }
 
 Instruction *llvm::getFirstNonPHIOrAlloca(BasicBlock &bb) {

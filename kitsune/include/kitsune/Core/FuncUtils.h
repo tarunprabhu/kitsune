@@ -95,10 +95,14 @@ bool sortBasicBlocks(Function &f);
 /// Get all calls to the intrinsic \p int in a function.
 SmallVector<CallInst *, 0> getCalls(Function &f, Intrinsic::ID intr);
 
+/// Get the unique call to the intrinsic \p intr in the function \p f. If a
+/// unique call is not present, i.e. if the intrinsic is never called, or if
+/// there is more than one call to the intrinsic, return nullptr.
+std::optional<CallInst *> getUniqueCall(Function &f, Intrinsic::ID intr);
+
 /// Get a unique instruction of type \tparam InstType in a function, or nullptr
 /// if one does not exist.
-template <typename InstType>
-static InstType *getUniqueInstIn(Function &f) {
+template <typename InstType> static InstType *getUniqueInstIn(Function &f) {
   InstType *uniq = nullptr;
   for (BasicBlock &bb : f) {
     for (Instruction &inst : bb) {

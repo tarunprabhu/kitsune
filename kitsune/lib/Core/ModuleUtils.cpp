@@ -12,6 +12,7 @@
 
 #include "kitsune/Core/ModuleUtils.h"
 #include "kitsune/Core/ModuleAttrs.h"
+#include "kitsune/Support/ContainerUtils.h"
 #include "llvm/ADT/SmallSet.h"
 #include "llvm/IR/Instructions.h"
 #include "llvm/IR/Metadata.h"
@@ -74,11 +75,15 @@ SmallVector<GlobalVariable *, 0> llvm::getGlobals(Module &m, GVAttrKind attr) {
 
 SmallVector<CallInst *, 0> llvm::getCalls(Module &m, Intrinsic::ID intr) {
   SmallVector<CallInst *, 0> calls;
-  for (Function &f : m)
-    for (BasicBlock &bb : f)
-      for (Instruction &inst : bb)
-        if (auto *call = dyn_cast<CallInst>(&inst))
+  for (Function &decl : m)
+    if (decl.getIntrinsicID() == intr)
+      for (User *user : decl.users())
+        if (auto *call = dyn_cast<CallInst>(user))
           if (call->getIntrinsicID() == intr)
             calls.push_back(call);
   return calls;
+}
+
+std::optional<CallInst *> llvm::getUniqueCall(Module &m, Intrinsic::ID intr) {
+  return getUniqueElem(getCalls(m, intr));
 }
