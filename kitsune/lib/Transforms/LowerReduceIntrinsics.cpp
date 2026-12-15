@@ -11,6 +11,7 @@
 //===----------------------------------------------------------------------===//
 
 #include "LowerIntrinsics.h"
+#include "kitsune/Core/BasicBlockUtils.h"
 #include "kitsune/Core/ConstantUtils.h"
 #include "kitsune/Core/FuncAttrs.h"
 #include "kitsune/Core/InstUtils.h"
@@ -213,6 +214,10 @@ protected:
                                        const ReductionInfo &redxn);
   Function *getOrInsertShuffleImpl(Module &m, unsigned dims,
                                    const ReductionInfo &redxn);
+  Function *getOrInsertShuffleFullImpl(Module &m, unsigned dims,
+                                       const ReductionInfo &redxn);
+  Function *getOrInsertShufflePartialImpl(Module &m, unsigned dims,
+                                          const ReductionInfo &redxn);
   void lower(const ReductionInfo &redxn) override;
 
 public:
@@ -289,12 +294,12 @@ LowerWarpShuffle::getOrInsertFinalReduceImpl(Module &m, unsigned dims,
   return f;
 }
 
-// Generate the core warp shuffle implementation. This function takes a single
-// argument and returns a value of the same type. The argument is the value
-// contribution of the calling thread to the final result. The code below is how
-// this function might be written in high-level source:
+// Generate the core warp shuffle implementation when all threads in a warp
+// participate in the shuffle. This function takes a single argument, the value
+// being reduced across the threads in the warp, and returns the reduced result.
+// The code below is how this function might be written in high-level source:
 //
-//     V __kit.reduce.warp.shuffle.DIMS.TT.OP.V(V v) {
+//     V __kit.reduce.warp.shuffle.full.DIMS.TT.OP.V(V v) {
 //       unsigned warpSize = __kit_gpu_warp_size();
 //       for (unsigned offset = warpSize / 2; offset > 0; offset /= 2) {
 //         V ngbr = __kit_gpu_warp_shuf_down(val, offset);
@@ -310,18 +315,18 @@ LowerWarpShuffle::getOrInsertFinalReduceImpl(Module &m, unsigned dims,
 //     TT:   Name of the tapir target
 //     V:    Type of the value being reduced
 //
-// Note that this introduces additional intrinsics that must themselves be
-// lowered in a later step. Using the `shfl_down_sync` intrinsic, each thread
-// obtains the value of the register containing `val` from a neighboring thread.
-// If the thread calling the intrinsic is at lane N in the warp, the neighboring
-// thread from which the value is obtained will be at lane `N + offset`. Once
-// control leaves the `offset` loop, the first thread in the warp will have a
-// value that is the warp's contribution to the final reduction. Although every
-// thread will return some calculated value, only the one returned by the call
-// on this first thread should be accumulated into the final result.
-Function *LowerWarpShuffle::getOrInsertShuffleImpl(Module &m, unsigned dims,
-                                                   const ReductionInfo &redxn) {
-  std::string implName = makeImplName("warp.shuffle", dims, redxn);
+// Using the `kit_gpu_warp_shuf_down` intrinsic, each thread obtains the value
+// of the register containing `val` from a neighboring thread. If the thread
+// calling the intrinsic is at lane N in the warp, the neighboring thread will
+// be at lane `N + offset`. Once control leaves the `offset` loop, the first
+// thread in the warp will have a value that is the warp's contribution to the
+// final reduction. Although every thread will return some calculated value,
+// only the one returned by the call on this first thread should be accumulated
+// into the final result.
+Function *
+LowerWarpShuffle::getOrInsertShuffleFullImpl(Module &m, unsigned dims,
+                                             const ReductionInfo &redxn) {
+  std::string implName = makeImplName("warp.shuffle.full", dims, redxn);
   if (Function *f = m.getFunction(implName))
     return f;
 
@@ -337,69 +342,261 @@ Function *LowerWarpShuffle::getOrInsertShuffleImpl(Module &m, unsigned dims,
   Type *ty = redxn.getType();
   Constant *zero = ConstantInt::get(i32, 0, /*isSigned=*/false);
   Constant *two = ConstantInt::get(i32, 2, /*isSigned=*/false);
+  Constant *neg1 = ConstantInt::get(i64, -1L, /*isSigned=*/true);
+
+  Function *f = addImplFunc(m, implName, ty, ty);
+  f->getArg(0)->setName("v");
+
+  Value *v = f->getArg(0);
+  BasicBlock *bbEntry = BasicBlock::Create(ctx, "entry", f);
+  BasicBlock *bbLoop = BasicBlock::Create(ctx, "loop", f);
+  BasicBlock *bbExit = BasicBlock::Create(ctx, "exit", f);
+
+  IRBuilder<> b(ctx);
+
+  b.SetInsertPoint(bbEntry);
+  AllocaInst *res = b.CreateAlloca(ty, /*ArraySize=*/nullptr, "res");
+  b.CreateStore(v, res);
+  Value *warpSize = b.CreateIntrinsic(Intrinsic::kit_gpu_warp_size, {tt});
+  Value *offInit = b.CreateUDiv(warpSize, two, "off.init");
+  b.CreateBr(bbLoop);
+
+  b.SetInsertPoint(bbLoop);
+  PHINode *off = b.CreatePHI(i32, /*Reserved=*/2, "offset");
+  Value *vCurr = b.CreateLoad(ty, res, "currv");
+  Value *vNew =
+      b.CreateIntrinsic(Intrinsic::kit_gpu_warp_shfl_down, {ty},
+                        {tt, neg1, vCurr, off}, /*FMFSource=*/{}, "newv");
+
+  Value *naive = toConstant(ReduceStrategy::Naive, ctx);
+  Value *res0 = b.CreateAddrSpaceCast(res, ptr, "res0");
+  SmallVector<Type *, 2> overloadTys = redxn.getOverloadTypes();
+  SmallVector<Value *, 8> args = {tt};
+  args.push_back(getLocalReduceOpFor(*op));
+  args.append({res0, vNew, naive, size, unit});
+  args.append(getVariadicArgs(*redxn.call));
+  b.CreateIntrinsic(Intrinsic::kit_reduce, overloadTys, args);
+
+  Value *offNext = b.CreateUDiv(off, two, "offset.next");
+  Value *offCmp = b.CreateICmpEQ(offNext, zero, "offset.cmp");
+  b.CreateCondBr(offCmp, bbExit, bbLoop);
+
+  off->addIncoming(offInit, bbEntry);
+  off->addIncoming(offNext, bbLoop);
+
+  b.SetInsertPoint(bbExit);
+  Value *ret = b.CreateLoad(ty, res);
+  b.CreateRet(ret);
+
+  return f;
+}
+
+// Generate the core warp shuffle implementation when only some of the threads
+// in a warp participate in the shuffle. This function takes two arguments. The
+// first is a bit mask where a set bit indicates that the corresponding thread
+// in the warp is active. The second argument is the value being reduced across
+// the threads in the warp. The reduced result is returned. The code below is
+// how this function might be written in high-level source:
+//
+//     V __kit.reduce.warp.shuffle.partial.DIMS.TT.OP.V(uint64_t mask, V v) {
+//       unsigned lane = __kit_gpu_warp_lane();
+//       for (unsigned offset = warpSize / 2; offset > 0; offset /= 2) {
+//         V t = __kit_gpu_warp_shuf_down(val, offset);
+//         unsigned ngbr = 1 << (lane + offset);
+//         V newv = mask & ngbr != 0 ? t : UNIT;
+//         __kit_reduce(&v, OP, newv);
+//       }
+//       return v;
+//     }
+//
+// Here,
+//
+//     DIMS: The number of dimensions in the kernel that calls this intrinsic
+//     OP:   The reduction operator
+//     TT:   Name of the tapir target
+//     V:    Type of the value being reduced
+//     UNIT: The identity for the reduction operator OP
+//
+// Using the `kit_gpu_warp_shuf_down` intrinsic, each thread obtains the value
+// of the register containing `val` from a neighboring thread. If the thread
+// calling the intrinsic is at lane N in the warp, the neighboring thread will
+// be at lane `N + offset`. Since only a subset of threads in the warp are
+// active, we may end up reading a value from an inactive thread. Obviously,
+// this value must not be used, which is why we check the lane and offset and
+// reduce with the identity for the reduction if the neighboring thread is
+// determined to be inactive.
+//
+// Once control leaves the `offset` loop, the first thread in the warp will have
+// a value that is the warp's contribution to the final reduction. Although
+// every thread will return some calculated value, only the one returned by the
+// call on this first thread should be accumulated into the final result.
+Function *
+LowerWarpShuffle::getOrInsertShufflePartialImpl(Module &m, unsigned dims,
+                                                const ReductionInfo &redxn) {
+  std::string implName = makeImplName("warp.shuffle.partial", dims, redxn);
+  if (Function *f = m.getFunction(implName))
+    return f;
+
+  LLVMContext &ctx = m.getContext();
+  PointerType *ptr = PointerType::getUnqual(ctx);
+  Type *i32 = Type::getInt32Ty(ctx);
+  Type *i64 = Type::getInt64Ty(ctx);
+
+  Value *tt = redxn.getTTV();
+  Value *op = redxn.getOpV();
+  Value *size = redxn.getElemSizeV();
+  Value *unit = redxn.getUnit();
+  Type *ty = redxn.getType();
+  Constant *zero = ConstantInt::get(i32, 0, /*isSigned=*/false);
+  Constant *one = ConstantInt::get(i64, 1, /*isSigned=*/false);
+  Constant *two = ConstantInt::get(i32, 2, /*isSigned=*/false);
+  Constant *cdims = ConstantInt::get(i32, dims, /*isSigned=*/false);
+
+  Function *f = addImplFunc(m, implName, ty, i64, ty);
+  f->getArg(0)->setName("mask");
+  f->getArg(1)->setName("v");
+
+  Value *mask = f->getArg(0);
+  Value *v = f->getArg(1);
+  BasicBlock *bbEntry = BasicBlock::Create(ctx, "entry", f);
+  BasicBlock *bbLoop = BasicBlock::Create(ctx, "loop", f);
+  BasicBlock *bbExit = BasicBlock::Create(ctx, "exit", f);
+
+  IRBuilder<> b(ctx);
+
+  b.SetInsertPoint(bbEntry);
+  AllocaInst *res = b.CreateAlloca(ty, /*ArraySize=*/nullptr, "res");
+  b.CreateStore(v, res);
+  Value *lane = b.CreateIntrinsic(Intrinsic::kit_gpu_warp_lane, {tt, cdims});
+  Value *warpSize = b.CreateIntrinsic(Intrinsic::kit_gpu_warp_size, {tt});
+  Value *offInit = b.CreateUDiv(warpSize, two, "off.init");
+  b.CreateBr(bbLoop);
+
+  b.SetInsertPoint(bbLoop);
+  PHINode *off = b.CreatePHI(i32, /*Reserved=*/2, "offset");
+  Value *vCurr = b.CreateLoad(ty, res, "currv");
+  Value *vNgbr =
+      b.CreateIntrinsic(Intrinsic::kit_gpu_warp_shfl_down, {ty},
+                        {tt, mask, vCurr, off}, /*FMFSource=*/{}, "ngbrv");
+  Value *ngbr = b.CreateAdd(lane, off, "ngbr", /*HasNUW=*/true);
+  Value *ngbr64 = b.CreateIntCast(ngbr, i64, /*isSigned=*/false);
+  Value *ngbrMask = b.CreateShl(one, ngbr64, "ngbrmask");
+  Value *ngbrAnd = b.CreateAnd(ngbrMask, mask);
+  Value *isActive = b.CreateICmpNE(ngbrAnd, b.getInt64(0), "isactive");
+  Value *vNew = b.CreateSelect(isActive, vNgbr, unit, "newv");
+
+  Value *naive = toConstant(ReduceStrategy::Naive, ctx);
+  Value *res0 = b.CreateAddrSpaceCast(res, ptr, "res0");
+  SmallVector<Type *, 2> overloadTys = redxn.getOverloadTypes();
+  SmallVector<Value *, 8> args = {tt};
+  args.push_back(getLocalReduceOpFor(*op));
+  args.append({res0, vNew, naive, size, unit});
+  args.append(getVariadicArgs(*redxn.call));
+  b.CreateIntrinsic(Intrinsic::kit_reduce, overloadTys, args);
+
+  Value *offNext = b.CreateUDiv(off, two, "offset.next");
+  Value *offCmp = b.CreateICmpEQ(offNext, zero, "offset.cmp");
+  b.CreateCondBr(offCmp, bbExit, bbLoop);
+
+  off->addIncoming(offInit, bbEntry);
+  off->addIncoming(offNext, bbLoop);
+
+  b.SetInsertPoint(bbExit);
+  Value *ret = b.CreateLoad(ty, res);
+  b.CreateRet(ret);
+
+  return f;
+}
+
+// Generate the core warp shuffle implementation. This function takes two
+// arguments. The first is a mask which indicates which threads in the warp
+// participate in the warp shuffle. The second is the contribution of the
+// calling thread to the final result. The result of the shuffle across the
+// participating threads is returned. This will be the warp's contribution to
+// the final reduction. The code below is how this function might
+// be written in high-level source:
+//
+//     V __kit.reduce.warp.shuffle.DIMS.TT.OP.V(uint64_t mask, V v) {
+//       unsigned numOnes = __popcnt(mask);
+//       unsigned warpSize = __kit_gpu_warp_size();
+//       if (numOnes == warpSize)
+//         return __kit.reduce.warp.shuffle.full.DIMS.TT.OP.V(v);
+//       else
+//         return __kit.reduce.warp.shuffle.partial.DIMS.TT.OP.V(mask, v);
+//     }
+//
+// Here,
+//
+//     DIMS: The number of dimensions in the kernel that calls this intrinsic
+//     OP:   The reduction operator
+//     TT:   Name of the tapir target
+//     V:    Type of the value being reduced
+//
+// Note that this introduces additional intrinsics that must themselves be
+// lowered in a later step.
+Function *LowerWarpShuffle::getOrInsertShuffleImpl(Module &m, unsigned dims,
+                                                   const ReductionInfo &redxn) {
+  std::string implName = makeImplName("warp.shuffle", dims, redxn);
+  if (Function *f = m.getFunction(implName))
+    return f;
+
+  LLVMContext &ctx = m.getContext();
+  Type *i64 = Type::getInt64Ty(ctx);
+
+  Value *tt = redxn.getTTV();
+  Type *ty = redxn.getType();
 
   Function *f = addImplFunc(m, implName, ty, i64, ty);
   f->getArg(0)->setName("mask");
   f->getArg(1)->setName("val");
 
   Value *mask = f->getArg(0);
-  Value *argVal = f->getArg(1);
+  Value *val = f->getArg(1);
   BasicBlock *bbEntry = BasicBlock::Create(ctx, "entry", f);
-  BasicBlock *bbLoop = BasicBlock::Create(ctx, "loop", f);
+  BasicBlock *bbFull = BasicBlock::Create(ctx, "full", f);
+  BasicBlock *bbPartial = BasicBlock::Create(ctx, "partial", f);
   BasicBlock *bbExit = BasicBlock::Create(ctx, "exit", f);
 
-  IRBuilder<> builder(ctx);
+  IRBuilder<> b(ctx);
 
-  builder.SetInsertPoint(bbEntry);
-  AllocaInst *res = builder.CreateAlloca(ty, /*ArraySize=*/nullptr, "res");
-  builder.CreateStore(argVal, res);
-  Value *warpSize = builder.CreateIntrinsic(Intrinsic::kit_gpu_warp_size, {tt});
-  Value *off0 = builder.CreateUDiv(warpSize, two, "off0");
-  builder.CreateBr(bbLoop);
+  b.SetInsertPoint(bbEntry);
+  Value *active = b.CreateIntrinsic(Intrinsic::kit_gpu_warp_active, {tt, mask},
+                                    /*FMFSource=*/{}, "active");
+  Value *warpSize = b.CreateIntrinsic(Intrinsic::kit_gpu_warp_size, {tt});
+  Value *isFull = b.CreateICmpEQ(active, warpSize, "isfull");
+  b.CreateCondBr(isFull, bbFull, bbPartial);
 
-  builder.SetInsertPoint(bbLoop);
-  PHINode *off = builder.CreatePHI(i32, /*Reserved=*/2, "offset");
-  off->addIncoming(off0, bbEntry);
-  Value *val = builder.CreateLoad(ty, res);
+  b.SetInsertPoint(bbFull);
+  Function *implFull = getOrInsertShuffleFullImpl(m, dims, redxn);
+  Value *resFull = b.CreateCall(implFull, {val});
+  b.CreateBr(bbExit);
 
-  // At this time, we require all threads in the warp to participate in the
-  // shuffle, so we pass a mask of -1 as the second argument to the
-  // kit.gpu.warp.shfl.down intrinsic.
-  Value *newVal =
-      builder.CreateIntrinsic(Intrinsic::kit_gpu_warp_shfl_down, {ty},
-                              {tt, mask, val, off}, /*FMFSource=*/{}, "v");
+  b.SetInsertPoint(bbPartial);
+  Function *implPartial = getOrInsertShufflePartialImpl(m, dims, redxn);
+  Value *resPartial = b.CreateCall(implPartial, {mask, val});
+  b.CreateBr(bbExit);
 
-  Value *naive = toConstant(ReduceStrategy::Naive, ctx);
-  Value *res0 = builder.CreateAddrSpaceCast(res, ptr);
-  SmallVector<Type *, 2> overloadTys = redxn.getOverloadTypes();
-  SmallVector<Value *, 8> args = {tt};
-  args.push_back(getLocalReduceOpFor(*op));
-  args.append({res0, newVal, naive, size, unit});
-  args.append(getVariadicArgs(*redxn.call));
-  builder.CreateIntrinsic(Intrinsic::kit_reduce, overloadTys, args);
-
-  Value *newOff = builder.CreateUDiv(off, two, "offset.next");
-  Value *is0 = builder.CreateICmpEQ(newOff, zero, "offset.cmp");
-  off->addIncoming(newOff, bbLoop);
-  builder.CreateCondBr(is0, bbExit, bbLoop);
-
-  builder.SetInsertPoint(bbExit);
-  Value *ret = builder.CreateLoad(ty, res);
-  builder.CreateRet(ret);
+  b.SetInsertPoint(bbExit);
+  PHINode *res = b.CreatePHI(ty, /*Reserved=*/2, "res");
+  res->addIncoming(resFull, bbFull);
+  res->addIncoming(resPartial, bbPartial);
+  b.CreateRet(res);
 
   return f;
 }
 
 void LowerWarpShuffle::lower(const ReductionInfo &redxn) {
   auto sanityCheck = [](CallInst *call) -> void {
-    assert(hasKernelAttr(*call->getFunction()) &&
+    [[maybe_unused]] Function *f = call->getFunction();
+    assert(hasKernelAttr(*f) &&
            "Function containing warp shuffle intrinsic must be a kernel");
+
+    [[maybe_unused]] BasicBlock &entry = f->getEntryBlock();
+    assert(getUniqueCall(entry, Intrinsic::kit_gpu_warp_ballot).has_value() &&
+           "Entry block contains a single call to kit.gpu.warp.ballot");
   };
 
   sanityCheck(redxn.call);
-
-  LLVMContext &ctx = redxn.getContext();
-  Constant *neg1 = toConstant(-1L, ctx);
 
   Value *value = redxn.getValue();
   Value *dest = redxn.getDest();
@@ -407,14 +604,16 @@ void LowerWarpShuffle::lower(const ReductionInfo &redxn) {
 
   Module &m = *call->getModule();
   Function &f = *call->getFunction();
+  BasicBlock &entry = f.getEntryBlock();
   unsigned dims = *getKernelAttr(f);
+  Value *mask = *getUniqueCall(entry, Intrinsic::kit_gpu_warp_ballot);
 
   Function *implShuffle = getOrInsertShuffleImpl(m, dims, redxn);
   Function *implReduce = getOrInsertFinalReduceImpl(m, dims, redxn);
 
-  IRBuilder<> builder(call);
-  Value *reduced = builder.CreateCall(implShuffle, {neg1, value});
-  (void)builder.CreateCall(implReduce, {dest, reduced});
+  IRBuilder<> b(call);
+  Value *reduced = b.CreateCall(implShuffle, {mask, value});
+  (void)b.CreateCall(implReduce, {dest, reduced});
 }
 
 //===-------------------------- LowerSharedMemory -------------------------===//
