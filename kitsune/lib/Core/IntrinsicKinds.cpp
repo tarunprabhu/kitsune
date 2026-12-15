@@ -13,6 +13,7 @@
 #include "kitsune/Core/IntrinsicKinds.h"
 #include "kitsune/Support/ErrorHandling.h"
 #include "llvm/ADT/StringSwitch.h"
+#include "llvm/Support/FormatVariadic.h"
 
 using namespace llvm;
 
@@ -40,4 +41,19 @@ template <> std::string llvm::toString(const KitIntrKind &kind) {
   case KitIntrKind::Unknown: break;
   }
   llvm_unreachable("toString: Reduction operator not handled");
+}
+
+Expected<KitIntrKinds> llvm::parseKitIntrKindPassParams(StringRef params) {
+  KitIntrKinds kinds = 0x0;
+  while (!params.empty()) {
+    StringRef param;
+    std::tie(param, params) = params.split(';');
+    if (std::optional<KitIntrKind> kind = fromString<KitIntrKind>(param))
+      kinds |= *kind;
+    else
+      return make_error<StringError>(
+          formatv("invalid intrinsic kind '{}'", param).str(),
+          inconvertibleErrorCode());
+  }
+  return kinds;
 }

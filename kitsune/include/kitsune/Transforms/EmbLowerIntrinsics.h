@@ -13,6 +13,7 @@
 #ifndef KITSUNE_TRANSFORMS_EMB_LOWER_INTRINSICS_H
 #define KITSUNE_TRANSFORMS_EMB_LOWER_INTRINSICS_H
 
+#include "kitsune/Core/IntrinsicKinds.h"
 #include "kitsune/Passes/EmbPass.h"
 
 namespace llvm {
@@ -22,9 +23,12 @@ namespace llvm {
 class EmbLowerIntrinsicsPass : public EmbModulePass<EmbLowerIntrinsicsPass> {
 protected:
   const TTOptions &tto;
+  const KitIntrKinds kindsToLower;
 
 public:
-  EmbLowerIntrinsicsPass(const TTOptions &tto) : tto(tto) {}
+  EmbLowerIntrinsicsPass(const TTOptions &tto);
+  EmbLowerIntrinsicsPass(const TTOptions &tto, KitIntrKind kindToLower);
+  EmbLowerIntrinsicsPass(const TTOptions &tto, KitIntrKinds kindsToLower);
 
   bool run(TTID tt, Module &devM, Module &hostM, ModuleAnalysisManager &hostAM);
 

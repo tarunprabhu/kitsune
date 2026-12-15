@@ -33,9 +33,20 @@
 
 using namespace llvm;
 
-static bool lower(Module &devM, const TTOptions &tto, KitIntrKinds kinds) {
-  return detail::LowerIntrinsicsImpl(tto, kinds).runOn(devM);
-}
+static constexpr KitIntrKinds defaultKindsToLower =
+    KitIntrKind::GPUAlloca | KitIntrKind::GPUReduce | KitIntrKind::GPUIndex |
+    KitIntrKind::GPUWarp;
+
+EmbLowerIntrinsicsPass::EmbLowerIntrinsicsPass(const TTOptions &tto)
+    : EmbLowerIntrinsicsPass(tto, defaultKindsToLower) {}
+
+EmbLowerIntrinsicsPass::EmbLowerIntrinsicsPass(const TTOptions &tto,
+                                               KitIntrKind kind)
+    : EmbLowerIntrinsicsPass(tto, KitIntrKinds(kind)) {}
+
+EmbLowerIntrinsicsPass::EmbLowerIntrinsicsPass(const TTOptions &tto,
+                                               KitIntrKinds kindsToLower)
+    : tto(tto), kindsToLower(kindsToLower) {}
 
 bool EmbLowerIntrinsicsPass::run(TTID tt, Module &devM, Module &hostM,
                                  ModuleAnalysisManager &hostAM) {
@@ -48,15 +59,15 @@ bool EmbLowerIntrinsicsPass::run(TTID tt, Module &devM, Module &hostM,
   // is much more difficult. So we do this in phases. We first lower just the
   // reduce intrinsics so we can be certain that calls to the ballot intrinsic,
   // can be found easily.
-  changed |= lower(devM, tto, KitIntrKinds(KitIntrKind::GPUReduce));
+  if (hasKind(kindsToLower, KitIntrKind::GPUReduce))
+    changed |=
+        detail::LowerIntrinsicsImpl(tto, KitIntrKind::GPUReduce).runOn(devM);
 
   // At this point, it is safe to reduce everything. It is possible that
   // lowering some warp intrinsics may again introduce reduce intrinsics -
   // though these should be with the naive strategy, so they will not require
   // the results of ballot intrinsics or other warp-level intrinsics.
-  changed |= lower(devM, tto,
-                   KitIntrKind::GPUAlloca | KitIntrKind::GPUReduce |
-                       KitIntrKind::GPUIndex | KitIntrKind::GPUWarp);
+  changed |= detail::LowerIntrinsicsImpl(tto, kindsToLower).runOn(devM);
 
   return changed;
 }

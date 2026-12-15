@@ -2,7 +2,7 @@
 ; lowered correctly when the operator is subtraction.
 ;
 ; RUN: %kit-enc --tapir=cuda %s \
-; RUN:     | opt -passes=emb-lower-intrinsics \
+; RUN:     | opt -passes='emb-lower-intrinsics<gpureduce>' \
 ; RUN:           --tapir=cuda --tapir-cuda-arch=sm_80 \
 ; RUN:     | %kit-mbc -S -o - \
 ; RUN:     | FileCheck %s
@@ -12,8 +12,7 @@
 ; CHECK-SAME: i64 %[[VAL:[^)]+]]
 ; CHECK-NEXT: [[ENTRY:.+]]:
 ; CHECK-NEXT: %[[PREDICATE:.+]] = call i1 @ext()
-; CHECK-NEXT: %[[MASK32:.]] = call i32 @llvm.nvvm.vote.ballot.sync(i32 -1, i1 %[[PREDICATE]])
-; CHECK-NEXT: %[[MASK:.+]] = zext i32 %[[MASK32]] to i64
+; CHECK-NEXT: %[[MASK:.+]] = call i64 @llvm.kit.gpu.warp.ballot(i32 2, i64 -1, i1 %[[PREDICATE]])
 ; CHECK-NEXT: br label %[[BODY:.+]]
 ; CHECK-EMPTY:
 ; CHECK-NEXT: [[BODY]]:
@@ -28,9 +27,9 @@
 ; CHECK-SAME: i64 %[[MASK:[^,]+]]
 ; CHECK-SAME: i64 %[[VAL:[^)]+]]
 ; CHECK-NEXT: [[ENTRY:.+]]:
-; CHECK-NEXT: %[[MASK32:.+]] = trunc i64 %[[MASK]] to i32
-; CHECK-NEXT: %[[ACTIVE:.+]] = call i32 @llvm.ctpop.i32(i32 %[[MASK32]])
-; CHECK-NEXT: %[[ISFULL:.+]] = icmp eq i32 %[[ACTIVE]], 32
+; CHECK-NEXT: %[[ACTIVE:.+]] = call i32 @llvm.kit.gpu.warp.active(i32 2, i64 %[[MASK]])
+; CHECK-NEXT: %[[WARPSIZE:.+]] = call i32 @llvm.kit.gpu.warp.size(i32 2)
+; CHECK-NEXT: %[[ISFULL:.+]] = icmp eq i32 %[[ACTIVE]], %[[WARPSIZE]]
 ; CHECK-NEXT: br i1 %[[ISFULL]], label %[[FULL:.+]], label %[[PARTIAL:.+]]
 ; CHECK-EMPTY:
 ; CHECK-NEXT: [[FULL]]:
@@ -52,7 +51,8 @@
 ; CHECK-NEXT: [[ENTRY:.+]]:
 ; CHECK-NEXT: %[[RES:.+]] = alloca i64
 ; CHECK-NEXT: store i64 %[[VAL]], ptr %[[RES]]
-; CHECK-NEXT: %[[OFF_INIT:.+]] = udiv i32 32, 2
+; CHECK-NEXT: %[[WARPSIZE:.+]] = call i32 @llvm.kit.gpu.warp.size(i32 2)
+; CHECK-NEXT: %[[OFF_INIT:.+]] = udiv i32 %[[WARPSIZE]], 2
 ; CHECK-NEXT: br label %[[LOOP:.+]]
 ; CHECK-EMPTY:
 ; CHECK-NEXT: [[LOOP]]:
@@ -60,7 +60,7 @@
 ; CHECK-SAME: [ %[[OFF_INIT]], %[[ENTRY]] ]
 ; CHECK-SAME: [ %[[OFF_NEXT:.+]], %[[LOOP]] ]
 ; CHECK-NEXT: %[[V_CURR:.+]] = load i64, ptr %[[RES]]
-; CHECK-NEXT: %[[V_NGBR:.+]] = call i64 @__kit.cuda.warp.shfl.down.i64(i64 -1, i64 %[[V_CURR]], i32 %[[OFF]])
+; CHECK-NEXT: %[[V_NGBR:.+]] = call i64 @llvm.kit.gpu.warp.shfl.down.i64(i32 2, i64 -1, i64 %[[V_CURR]], i32 %[[OFF]])
 ; CHECK-NEXT: %[[V_CURR:.+]] = load i64, ptr %[[RES]]
 ; CHECK-NEXT: %[[V_NEW:.+]] = add i64 %[[V_CURR]], %[[V_NGBR]]
 ; CHECK-NEXT: store i64 %[[V_NEW]], ptr %[[RES]]
@@ -78,8 +78,9 @@
 ; CHECK-NEXT: [[ENTRY:.+]]:
 ; CHECK-NEXT: %[[RES:.+]] = alloca i64
 ; CHECK-NEXT: store i64 %[[VAL]], ptr %[[RES]]
-; CHECK-NEXT: %[[LANE:.+]] = call i32 @__kit.cuda.warp.lane(i32 1)
-; CHECK-NEXT: %[[OFF_INIT:.+]] = udiv i32 32, 2
+; CHECK-NEXT: %[[LANE:.+]] = call i32 @llvm.kit.gpu.warp.lane(i32 2, i32 1)
+; CHECK-NEXT: %[[WARPSIZE:.+]] = call i32 @llvm.kit.gpu.warp.size(i32 2)
+; CHECK-NEXT: %[[OFF_INIT:.+]] = udiv i32 %[[WARPSIZE]], 2
 ; CHECK-NEXT: br label %[[LOOP:.+]]
 ; CHECK-EMPTY:
 ; CHECK-NEXT: [[LOOP]]:
@@ -87,7 +88,7 @@
 ; CHECK-SAME: [ %[[OFF_INIT]], %[[ENTRY]] ]
 ; CHECK-SAME: [ %[[OFF_NEXT:.+]], %[[LOOP]] ]
 ; CHECK-NEXT: %[[V_CURR:.+]] = load i64, ptr %[[RES]]
-; CHECK-NEXT: %[[V_NGBR:.+]] = call i64 @__kit.cuda.warp.shfl.down.i64(i64 %[[MASK]], i64 %[[V_CURR]], i32 %[[OFF]])
+; CHECK-NEXT: %[[V_NGBR:.+]] = call i64 @llvm.kit.gpu.warp.shfl.down.i64(i32 2, i64 %[[MASK]], i64 %[[V_CURR]], i32 %[[OFF]])
 ; CHECK-NEXT: %[[NGBR:.+]] = add nuw i32 %[[LANE]], %[[OFF]]
 ; CHECK-NEXT: %[[NGBR64:.+]] = zext i32 %[[NGBR]] to i64
 ; CHECK-NEXT: %[[NGBRMASK:.+]] = shl i64 1, %[[NGBR64]]
@@ -109,7 +110,7 @@
 ; CHECK-SAME: ptr %[[RESULT:[^,]+]]
 ; CHECK-SAME: i64 %[[VAL:[^)]+]]
 ; CHECK-NEXT: [[ENTRY:.+]]:
-; CHECK-NEXT: %[[LANE:.+]] = call i32 @__kit.cuda.warp.lane(i32 1)
+; CHECK-NEXT: %[[LANE:.+]] = call i32 @llvm.kit.gpu.warp.lane(i32 2, i32 1)
 ; CHECK-NEXT: %[[IS0:.+]] = icmp eq i32 %[[LANE]], 0
 ; CHECK-NEXT: br i1 %[[IS0]], label %[[REDUCE:.+]], label %[[EXIT:.+]]
 ; CHECK-EMPTY:

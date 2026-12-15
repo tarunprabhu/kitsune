@@ -95,6 +95,10 @@ constexpr inline bool hasKind(KitIntrKinds kinds, KitIntrKind kind) {
   return kinds & KitIntrKinds(kind);
 }
 
+/// Parse a semicolon-separated list of intrinsic kinds. This will have been
+/// obtained from the options passed to a pass on opt's command line.
+Expected<KitIntrKinds> parseKitIntrKindPassParams(StringRef params);
+
 } // namespace llvm
 
 /// @}

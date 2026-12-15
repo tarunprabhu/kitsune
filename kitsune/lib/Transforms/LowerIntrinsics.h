@@ -66,6 +66,9 @@ public:
   LowerIntrinsicsImpl(const TTOptions &tto, KitIntrKinds kindsToLower)
       : tto(tto), kindsToLower(kindsToLower) {}
 
+  LowerIntrinsicsImpl(const TTOptions &tto, KitIntrKind kindToLower)
+      : LowerIntrinsicsImpl(tto, KitIntrKinds(kindToLower)) {}
+
   /// Lower calls to Kitsune's intrinsic in the given function. Lowering an
   /// intrinsic may result in calls to other intrinsics being created. This
   /// function will iterate until there are no intrinsics to be lowered. Returns
