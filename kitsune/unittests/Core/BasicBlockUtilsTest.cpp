@@ -8,6 +8,7 @@
 
 #include "kitsune/Core/BasicBlockUtils.h"
 #include "TestUtils.h"
+#include "kitsune/Core/InstUtils.h"
 #include "llvm/IR/BasicBlock.h"
 #include "llvm/IR/Constants.h"
 #include "llvm/IR/IRBuilder.h"
@@ -246,6 +247,37 @@ TEST(KitBasicBlockUtils, getUniqueCall) {
   EXPECT_EQ(getUniqueCall(*bb, Intrinsic::kit_cpu_num_threads), std::nullopt);
   EXPECT_EQ(getUniqueCall(*bb, Intrinsic::syncregion_start), sr);
   EXPECT_EQ(getUniqueCall(*bb, Intrinsic::ctpop), ctpop);
+}
+
+TEST(KitBasicBlockUtils, eraseInstsIf) {
+  LLVMContext ctx;
+  Type *i32 = Type::getInt32Ty(ctx);
+  Type *voidTy = Type::getVoidTy(ctx);
+  Constant *one = ConstantInt::get(i32, 1, /*isSigned=*/false);
+  Constant *two = ConstantInt::get(i32, 2, /*isSigned=*/false);
+
+  Module m("", ctx);
+  FunctionCallee callee = m.getOrInsertFunction("f", voidTy, i32);
+  Function *f = cast<Function>(callee.getCallee());
+  Argument *arg = f->getArg(0);
+
+  BasicBlock *bb = BasicBlock::Create(ctx, "", f);
+  IRBuilder<> builder(bb);
+
+  builder.CreateIntrinsic(Intrinsic::syncregion_start, {});
+  builder.CreateIntrinsic(Intrinsic::kit_cpu_num_threads, {one});
+  builder.CreateIntrinsic(Intrinsic::kit_cpu_num_threads, {two});
+  builder.CreateIntrinsic(Intrinsic::ctpop, {i32}, {arg});
+  builder.CreateRetVoid();
+
+  EXPECT_FALSE(eraseInstsIf(
+      *bb, [](const Instruction &inst) { return isa<PHINode>(inst); }));
+
+  EXPECT_TRUE(eraseInstsIf(*bb, [](const Instruction &inst) {
+    return isIntrinsicCall(inst, Intrinsic::kit_cpu_num_threads);
+  }));
+
+  EXPECT_TRUE(getCalls(*bb, Intrinsic::kit_cpu_num_threads).empty());
 }
 
 TEST(KitBasicBlockUtils, getFirstNonPHIOrAlloca) {

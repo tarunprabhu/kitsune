@@ -100,6 +100,12 @@ SmallVector<CallInst *, 0> getCalls(Function &f, Intrinsic::ID intr);
 /// there is more than one call to the intrinsic, return nullptr.
 std::optional<CallInst *> getUniqueCall(Function &f, Intrinsic::ID intr);
 
+/// Erase all instructions in the function for which the predicate \p predicate
+/// is true. Returns true if at least one instruction was erased, false
+/// otherwise.
+bool eraseInstsIf(Function &f,
+                  std::function<bool(const Instruction &)> predicate);
+
 /// Get a unique instruction of type \tparam InstType in a function, or nullptr
 /// if one does not exist.
 template <typename InstType> static InstType *getUniqueInstIn(Function &f) {

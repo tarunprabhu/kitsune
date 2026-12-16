@@ -8,6 +8,7 @@
 
 #include "kitsune/Core/FuncUtils.h"
 #include "TestUtils.h"
+#include "kitsune/Core/InstUtils.h"
 #include "llvm/IR/Constants.h"
 #include "llvm/IR/Function.h"
 #include "llvm/IR/Instructions.h"
@@ -203,6 +204,21 @@ TEST(KitFuncUtils, getUniqueCall) {
   EXPECT_EQ(getUniqueCall(*f, Intrinsic::syncregion_start), std::nullopt);
   EXPECT_TRUE(getUniqueCall(*f, Intrinsic::kit_mobile_free));
   EXPECT_TRUE(getUniqueCall(*f, Intrinsic::ctpop));
+}
+
+TEST(KitFuncUtils, eraseInstsIf) {
+  LLVMContext ctx;
+  std::unique_ptr<Module> m = parseIR(ctx, uniqCalls);
+  Function *f = m->getFunction("f");
+
+  EXPECT_FALSE(eraseInstsIf(
+      *f, [](const Instruction &inst) { return isa<PHINode>(inst); }));
+
+  EXPECT_TRUE(eraseInstsIf(*f, [](const Instruction &inst) {
+    return isIntrinsicCall(inst, Intrinsic::kit_cpu_num_threads);
+  }));
+
+  EXPECT_TRUE(getCalls(*f, Intrinsic::kit_cpu_num_threads).empty());
 }
 
 static constexpr StringRef multRet = R"(

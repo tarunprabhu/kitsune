@@ -90,6 +90,11 @@ SmallVector<CallInst *, 0> getCalls(BasicBlock &bb, Intrinsic::ID intr);
 /// there is more than one call to the intrinsic, return nullptr.
 std::optional<CallInst *> getUniqueCall(BasicBlock &bb, Intrinsic::ID intr);
 
+/// Erase all instructions in the basic block for which the predicate
+/// \p predicate is true. Returns true if at least one instruction was erased,
+/// false otherwise.
+bool eraseInstsIf(BasicBlock &bb, std::function<bool(const Instruction &)>);
+
 /// @}
 
 } // namespace llvm

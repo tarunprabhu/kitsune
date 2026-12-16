@@ -104,3 +104,16 @@ Instruction *llvm::getFirstNonPHIOrAlloca(BasicBlock &bb) {
       return &inst;
   return nullptr;
 }
+
+bool llvm::eraseInstsIf(BasicBlock &bb,
+                        std::function<bool(const Instruction &)> predicate) {
+  SmallVector<Instruction *, 0> toErase;
+  for (Instruction &inst : bb)
+    if (predicate(inst))
+      toErase.push_back(&inst);
+
+  for (Instruction *inst : toErase)
+    inst->eraseFromParent();
+
+  return toErase.size();
+}

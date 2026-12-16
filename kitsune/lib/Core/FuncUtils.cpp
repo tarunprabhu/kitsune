@@ -107,3 +107,17 @@ SmallVector<CallInst *, 0> llvm::getCalls(Function &f, Intrinsic::ID intr) {
 std::optional<CallInst *> llvm::getUniqueCall(Function &f, Intrinsic::ID intr) {
   return getUniqueElem(getCalls(f, intr));
 }
+
+bool llvm::eraseInstsIf(Function &f,
+                        std::function<bool(const Instruction &)> predicate) {
+  SmallVector<Instruction *, 0> toErase;
+  for (BasicBlock &bb : f)
+    for (Instruction &inst : bb)
+      if (predicate(inst))
+        toErase.push_back(&inst);
+
+  for (Instruction *inst : toErase)
+    inst->eraseFromParent();
+
+  return toErase.size();
+}
