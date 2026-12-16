@@ -79,6 +79,8 @@
 ; O123:        Running pass:       PrefetchForDevicePass
 ; O123:        Running pass:       EmbSimplifyPass
 ; O123:        Running pass:       EmbLowerIntrinsicsPass
+; O123:        Running pass:       EmbDeadWarpIntrinsicEliminationPass
+; O123:        Running pass:       EmbLowerIntrinsicsPass
 ; O123:        Running pass:       EmbResolveLibDeviceCallsPass
 ; O123:        Running pass:       EmbPreparePass
 ; O123:        Running pass:       EmbLinkLibDeviceBitcodePass

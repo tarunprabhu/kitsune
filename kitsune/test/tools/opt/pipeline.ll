@@ -41,6 +41,7 @@
 ; DEFAULT-NOT: Running pass:       PrefetchForDevicePass
 ; DEFAULT-NOT: Running pass:       EmbSimplifyPass
 ; DEFAULT-NOT: Running pass:       EmbLowerIntrinsicsPass
+; DEFAULT-NOT: Running pass:       EmbDeadWarpIntrinsicEliminationPass
 ; DEFAULT-NOT: Running pass:       EmbLowerIntrinsicsPass
 ; DEFAULT-NOT: Running pass:       EmbResolveLibDeviceCallsPass
 ; DEFAULT-NOT: Running pass:       EmbPreparePass
@@ -130,6 +131,7 @@
 ; O123:        Running pass:       PrefetchForDevicePass
 ; O123:        Running pass:       EmbSimplifyPass
 ; O123:        Running pass:       EmbLowerIntrinsicsPass
+; O123:        Running pass:       EmbDeadWarpIntrinsicEliminationPass
 ; O123:        Running pass:       EmbLowerIntrinsicsPass
 ; O123:        Running pass:       EmbResolveLibDeviceCallsPass
 ; O123:        Running pass:       EmbPreparePass

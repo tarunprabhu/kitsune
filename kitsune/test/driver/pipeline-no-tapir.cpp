@@ -48,6 +48,7 @@
 // CHECK-NOT:  Running pass:       PrefetchForDevicePass
 // CHECK-NOT:  Running pass:       EmbSimplifyPass
 // CHECK-NOT:  Running pass:       EmbLowerIntrinsicsPass
+// CHECK-NOT:  Running pass:       EmbDeadWarpIntrinsicEliminationPass
 // CHECK-NOT:  Running pass:       EmbLowerIntrinsicsPass
 // CHECK-NOT:  Running pass:       EmbResolveLibDeviceCallsPass
 // CHECK-NOT:  Running pass:       EmbPreparePass
