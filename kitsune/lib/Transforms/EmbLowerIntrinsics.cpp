@@ -41,10 +41,6 @@ EmbLowerIntrinsicsPass::EmbLowerIntrinsicsPass(const TTOptions &tto)
     : EmbLowerIntrinsicsPass(tto, defaultKindsToLower) {}
 
 EmbLowerIntrinsicsPass::EmbLowerIntrinsicsPass(const TTOptions &tto,
-                                               KitIntrKind kind)
-    : EmbLowerIntrinsicsPass(tto, KitIntrKinds(kind)) {}
-
-EmbLowerIntrinsicsPass::EmbLowerIntrinsicsPass(const TTOptions &tto,
                                                KitIntrKinds kindsToLower)
     : tto(tto), kindsToLower(kindsToLower) {}
 

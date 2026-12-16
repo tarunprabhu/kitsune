@@ -106,13 +106,9 @@ static bool lowerNumThreadsIntrinsicSerial(CallInst *call) {
   return true;
 }
 
-bool detail::LowerIntrinsicsImpl::shouldLower(KitIntrKind kind) const {
-  return hasKind(kindsToLower, kind);
-}
-
 bool detail::LowerIntrinsicsImpl::lowerIntrinsic(CallInst *call) {
   KitIntrKind kind = getKitIntrKind(*call);
-  if (shouldLower(kind)) {
+  if (kindsToLower.contains(kind)) {
     switch (kind) {
     case KitIntrKind::SerialNumThreads:
       return lowerNumThreadsIntrinsicSerial(call);

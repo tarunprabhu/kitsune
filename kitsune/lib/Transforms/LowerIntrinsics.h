@@ -40,8 +40,6 @@ protected:
   KitIntrKinds kindsToLower;
 
 protected:
-  bool shouldLower(KitIntrKind kind) const;
-
   /// Lower a call to an index intrinsic. These intrinsics correspond to the
   /// threadIdx, blockIdx, blockDim, gridSize, and gridDim builtin objects. The
   /// call will be erased from the function. Always returns true.

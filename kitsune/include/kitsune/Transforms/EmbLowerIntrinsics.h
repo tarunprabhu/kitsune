@@ -27,7 +27,6 @@ protected:
 
 public:
   EmbLowerIntrinsicsPass(const TTOptions &tto);
-  EmbLowerIntrinsicsPass(const TTOptions &tto, KitIntrKind kindToLower);
   EmbLowerIntrinsicsPass(const TTOptions &tto, KitIntrKinds kindsToLower);
 
   bool run(TTID tt, Module &devM, Module &hostM, ModuleAnalysisManager &hostAM);

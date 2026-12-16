@@ -14,37 +14,39 @@ using namespace llvm;
 
 namespace {
 
-TEST(KitIntrinsicKinds, hasKind) {
-  EXPECT_FALSE(hasKind(0x0, KitIntrKind::Unknown));
-  EXPECT_FALSE(hasKind(0x0, KitIntrKind::Other));
-  EXPECT_FALSE(hasKind(0x0, KitIntrKind::SerialNumThreads));
-  EXPECT_FALSE(hasKind(0x0, KitIntrKind::GPUAlloca));
+TEST(KitIntrinsicKinds, contains) {
+  KitIntrKinds none;
+  EXPECT_FALSE(none.contains(KitIntrKind::Unknown));
+  EXPECT_FALSE(none.contains(KitIntrKind::Other));
+  EXPECT_FALSE(none.contains(KitIntrKind::SerialNumThreads));
+  EXPECT_FALSE(none.contains(KitIntrKind::GPUAlloca));
 
-  EXPECT_FALSE(hasKind(-1L, KitIntrKind::Unknown));
-  EXPECT_TRUE(hasKind(-1L, KitIntrKind::Other));
-  EXPECT_TRUE(hasKind(-1L, KitIntrKind::GPUReduce));
-  EXPECT_TRUE(hasKind(-1L, KitIntrKind::CPUAlloca));
-  EXPECT_TRUE(hasKind(-1L, KitIntrKind::SerialNumThreads));
+  KitIntrKinds all = -1L;
+  EXPECT_FALSE(all.contains(KitIntrKind::Unknown));
+  EXPECT_TRUE(all.contains(KitIntrKind::Other));
+  EXPECT_TRUE(all.contains(KitIntrKind::GPUReduce));
+  EXPECT_TRUE(all.contains(KitIntrKind::CPUAlloca));
+  EXPECT_TRUE(all.contains(KitIntrKind::SerialNumThreads));
 
   KitIntrKinds cpuKinds = KitIntrKind::CPUAlloca | KitIntrKind::CPUReduce;
-  EXPECT_FALSE(hasKind(cpuKinds, KitIntrKind::Unknown));
-  EXPECT_FALSE(hasKind(cpuKinds, KitIntrKind::Other));
-  EXPECT_FALSE(hasKind(cpuKinds, KitIntrKind::GPUAlloca));
-  EXPECT_FALSE(hasKind(cpuKinds, KitIntrKind::GPUReduce));
-  EXPECT_FALSE(hasKind(cpuKinds, KitIntrKind::GPUWarp));
-  EXPECT_TRUE(hasKind(cpuKinds, KitIntrKind::CPUAlloca));
-  EXPECT_TRUE(hasKind(cpuKinds, KitIntrKind::CPUReduce));
+  EXPECT_FALSE(cpuKinds.contains(KitIntrKind::Unknown));
+  EXPECT_FALSE(cpuKinds.contains(KitIntrKind::Other));
+  EXPECT_FALSE(cpuKinds.contains(KitIntrKind::GPUAlloca));
+  EXPECT_FALSE(cpuKinds.contains(KitIntrKind::GPUReduce));
+  EXPECT_FALSE(cpuKinds.contains(KitIntrKind::GPUWarp));
+  EXPECT_TRUE(cpuKinds.contains(KitIntrKind::CPUAlloca));
+  EXPECT_TRUE(cpuKinds.contains(KitIntrKind::CPUReduce));
 
   KitIntrKinds gpuKinds = KitIntrKind::GPUAlloca | KitIntrKind::GPUIndex |
                           KitIntrKind::GPUReduce | KitIntrKind::GPUWarp;
-  EXPECT_FALSE(hasKind(gpuKinds, KitIntrKind::Unknown));
-  EXPECT_FALSE(hasKind(gpuKinds, KitIntrKind::Other));
-  EXPECT_FALSE(hasKind(gpuKinds, KitIntrKind::CPUAlloca));
-  EXPECT_FALSE(hasKind(gpuKinds, KitIntrKind::CPUReduce));
-  EXPECT_TRUE(hasKind(gpuKinds, KitIntrKind::GPUAlloca));
-  EXPECT_TRUE(hasKind(gpuKinds, KitIntrKind::GPUIndex));
-  EXPECT_TRUE(hasKind(gpuKinds, KitIntrKind::GPUReduce));
-  EXPECT_TRUE(hasKind(gpuKinds, KitIntrKind::GPUWarp));
+  EXPECT_FALSE(gpuKinds.contains(KitIntrKind::Unknown));
+  EXPECT_FALSE(gpuKinds.contains(KitIntrKind::Other));
+  EXPECT_FALSE(gpuKinds.contains(KitIntrKind::CPUAlloca));
+  EXPECT_FALSE(gpuKinds.contains(KitIntrKind::CPUReduce));
+  EXPECT_TRUE(gpuKinds.contains(KitIntrKind::GPUAlloca));
+  EXPECT_TRUE(gpuKinds.contains(KitIntrKind::GPUIndex));
+  EXPECT_TRUE(gpuKinds.contains(KitIntrKind::GPUReduce));
+  EXPECT_TRUE(gpuKinds.contains(KitIntrKind::GPUWarp));
 }
 
 } // namespace
