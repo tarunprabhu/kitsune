@@ -12,6 +12,8 @@
 
 #include "kitsune/Core/InstUtils.h"
 #include "kitsune/Core/ConstantUtils.h"
+#include "kitsune/Core/IntrinsicUtils.h"
+#include "kitsune/Core/TTUtils.h"
 #include "kitsune/Core/ValueUtils.h"
 #include "llvm/ADT/SmallString.h"
 #include "llvm/IR/Instructions.h"
@@ -105,7 +107,7 @@ StringRef llvm::getInstClassName(const Instruction &inst) {
   llvm_unreachable("getClassName: Instruction opcode not handled");
 }
 
-Value* llvm::getArgOperandOrNull(const CallBase &call, unsigned i) {
+Value *llvm::getArgOperandOrNull(const CallBase &call, unsigned i) {
   if (call.arg_size() > i)
     return call.getArgOperand(i);
   return nullptr;
@@ -209,4 +211,45 @@ bool llvm::isIntrinsicCall(const Instruction &inst, Intrinsic::ID id) {
     if (call->getIntrinsicID() == id)
       return true;
   return false;
+}
+
+KitIntrKind llvm::getKitIntrKind(const CallInst &call) {
+  std::optional<TTID> tt = getTTIDFromKitIntrCall(call);
+  if (!tt.has_value())
+    return KitIntrKind::Unknown;
+
+  bool gpu = isGPUTT(*tt);
+  switch (call.getIntrinsicID()) {
+  case Intrinsic::kit_cpu_num_threads:
+    if (tt == TTID::Serial)
+      return KitIntrKind::SerialNumThreads;
+    break;
+  case Intrinsic::kit_alloca:
+    return gpu ? KitIntrKind::GPUAlloca : KitIntrKind::CPUAlloca;
+  case Intrinsic::kit_reduce:
+    return gpu ? KitIntrKind::GPUReduce : KitIntrKind::CPUReduce;
+  case Intrinsic::kit_gpu_warp_id:
+  case Intrinsic::kit_gpu_warp_lane:
+  case Intrinsic::kit_gpu_warp_size:
+  case Intrinsic::kit_gpu_warp_active:
+  case Intrinsic::kit_gpu_warp_ballot:
+  case Intrinsic::kit_gpu_warp_shfl_down:
+  case Intrinsic::kit_gpu_warp_sync: //
+    return KitIntrKind::GPUWarp;
+  case Intrinsic::kit_gpu_thread_id_x:
+  case Intrinsic::kit_gpu_thread_id_y:
+  case Intrinsic::kit_gpu_thread_id_z:
+  case Intrinsic::kit_gpu_block_id_x:
+  case Intrinsic::kit_gpu_block_id_y:
+  case Intrinsic::kit_gpu_block_id_z:
+  case Intrinsic::kit_gpu_block_size_x:
+  case Intrinsic::kit_gpu_block_size_y:
+  case Intrinsic::kit_gpu_block_size_z:
+  case Intrinsic::kit_gpu_grid_size_x:
+  case Intrinsic::kit_gpu_grid_size_y:
+  case Intrinsic::kit_gpu_grid_size_z: //
+    return KitIntrKind::GPUIndex;
+  default: break;
+  }
+  return KitIntrKind::Other;
 }

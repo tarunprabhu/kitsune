@@ -13,6 +13,7 @@
 #ifndef KITSUNE_CORE_INST_UTILS_H
 #define KITSUNE_CORE_INST_UTILS_H
 
+#include "kitsune/Core/IntrinsicKinds.h"
 #include "kitsune/Core/Reductions.h"
 #include "llvm/ADT/SmallVector.h"
 #include "llvm/ADT/StringRef.h"
@@ -114,6 +115,11 @@ bool replaceStrategy(Instruction &inst, ReduceStrategy newStrategy);
 
 /// Is the instruction a call to the given intrinsic.
 bool isIntrinsicCall(const Instruction &inst, Intrinsic::ID id);
+
+/// If the calleee in \p call is a Kitsune intrinsic, returns its kind. If a
+/// kind could not be determined, or if the call does not call a
+/// Kitsune-specific intrinsic, return KitIntrKind::Unknown.
+KitIntrKind getKitIntrKind(const CallInst &call);
 
 /// @}
 

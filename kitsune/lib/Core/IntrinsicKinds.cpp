@@ -19,6 +19,7 @@ using namespace llvm;
 
 template <> std::optional<KitIntrKind> llvm::fromString(StringRef s) {
   return StringSwitch<std::optional<KitIntrKind>>(s)
+      .Case("other", KitIntrKind::Other)
       .Case("cpualloca", KitIntrKind::CPUAlloca)
       .Case("cpureduce", KitIntrKind::CPUReduce)
       .Case("gpualloca", KitIntrKind::GPUAlloca)
@@ -31,6 +32,7 @@ template <> std::optional<KitIntrKind> llvm::fromString(StringRef s) {
 
 template <> std::string llvm::toString(const KitIntrKind &kind) {
   switch (kind) {
+  case KitIntrKind::Other: return "other";
   case KitIntrKind::CPUAlloca: return "cpualloca";
   case KitIntrKind::CPUReduce: return "cpureduce";
   case KitIntrKind::GPUAlloca: return "gpualloca";
@@ -40,7 +42,7 @@ template <> std::string llvm::toString(const KitIntrKind &kind) {
   case KitIntrKind::SerialNumThreads: return "serialnumthreads";
   case KitIntrKind::Unknown: break;
   }
-  llvm_unreachable("toString: Reduction operator not handled");
+  llvm_unreachable("toString: Kitsune intrinsic kind not handled");
 }
 
 Expected<KitIntrKinds> llvm::parseKitIntrKindPassParams(StringRef params) {

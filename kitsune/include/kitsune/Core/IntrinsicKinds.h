@@ -42,35 +42,38 @@ namespace llvm {
 /// a mask that will be used by the \ref lowerIntrinsics functions.
 ///
 enum class KitIntrKind : uint64_t {
-  /// Kind for an intrinsic that does not fit into any known category.
+  /// The intrinsic is not Kitsune-specific.
   Unknown = 0x0,
+
+  /// Kind for an intrinsic that does not fit into any specific category.
+  Other = 0x1,
 
   /// The @llvm.kit.cpu.num.threads intrinsic called with the 'serial' tapir
   /// target.
-  SerialNumThreads = 0x1,
+  SerialNumThreads = 0x2,
 
   /// The @llvm.kit.reduce intrinsic where the TTID argument in the call is a
   /// CPU-centric tapir target.
-  CPUReduce = 0x2,
+  CPUReduce = 0x4,
 
   /// The @llvm.kit.reduce intrinsic where the TTID argument in the call is a
   /// GPU-centric tapir target.
-  GPUReduce = 0x4,
+  GPUReduce = 0x8,
 
   /// The "index" intrinsics that return the indices of threads, thread groups
   /// etc. on GPU's.
-  GPUIndex = 0x8,
+  GPUIndex = 0x10,
 
   /// The intrinsics that will be lowered to warp-level operations on GPU's.
-  GPUWarp = 0x10,
+  GPUWarp = 0x20,
 
   /// The @llvm.kit.alloca intrinsic where the TTID argument in the call is a
   /// CPU-centric tapir target.
-  CPUAlloca = 0x20,
+  CPUAlloca = 0x40,
 
   /// The @llvm.kit.alloca intrinsic where the TTID argument in the call is a
   /// CPU-centric tapir target.
-  GPUAlloca = 0x40,
+  GPUAlloca = 0x80,
 };
 
 /// Type of the bitmask obtained by OR'ing members of \ref KitIntrKind.

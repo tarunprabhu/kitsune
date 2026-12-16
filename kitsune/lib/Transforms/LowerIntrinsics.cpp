@@ -15,14 +15,15 @@
 #include "LowerIntrinsics.h"
 #include "kitsune/Core/AddrSpace.h"
 #include "kitsune/Core/BasicBlockUtils.h"
+#include "kitsune/Core/InstUtils.h"
 #include "kitsune/Core/IntrinsicUtils.h"
-#include "kitsune/Core/TTUtils.h"
 #include "kitsune/Core/TypeUtils.h"
 #include "kitsune/Core/ValueUtils.h"
 #include "llvm/ADT/SmallVector.h"
 #include "llvm/IR/Constants.h"
 #include "llvm/IR/IRBuilder.h"
 #include "llvm/IR/Instructions.h"
+#include "llvm/IR/Module.h"
 
 using namespace llvm;
 
@@ -105,50 +106,12 @@ static bool lowerNumThreadsIntrinsicSerial(CallInst *call) {
   return true;
 }
 
-static KitIntrKind getIntrinsicKind(const CallInst &call) {
-  std::optional<TTID> tt = getTTIDFromKitIntrCall(call);
-  bool gpu = isGPUTT(*tt);
-  switch (call.getIntrinsicID()) {
-  case Intrinsic::kit_cpu_num_threads:
-    if (tt == TTID::Serial)
-      return KitIntrKind::SerialNumThreads;
-    break;
-  case Intrinsic::kit_alloca:
-    return gpu ? KitIntrKind::GPUAlloca : KitIntrKind::CPUAlloca;
-  case Intrinsic::kit_reduce:
-    return gpu ? KitIntrKind::GPUReduce : KitIntrKind::CPUReduce;
-  case Intrinsic::kit_gpu_warp_id:
-  case Intrinsic::kit_gpu_warp_lane:
-  case Intrinsic::kit_gpu_warp_size:
-  case Intrinsic::kit_gpu_warp_active:
-  case Intrinsic::kit_gpu_warp_ballot:
-  case Intrinsic::kit_gpu_warp_shfl_down:
-  case Intrinsic::kit_gpu_warp_sync: //
-    return KitIntrKind::GPUWarp;
-  case Intrinsic::kit_gpu_thread_id_x:
-  case Intrinsic::kit_gpu_thread_id_y:
-  case Intrinsic::kit_gpu_thread_id_z:
-  case Intrinsic::kit_gpu_block_id_x:
-  case Intrinsic::kit_gpu_block_id_y:
-  case Intrinsic::kit_gpu_block_id_z:
-  case Intrinsic::kit_gpu_block_size_x:
-  case Intrinsic::kit_gpu_block_size_y:
-  case Intrinsic::kit_gpu_block_size_z:
-  case Intrinsic::kit_gpu_grid_size_x:
-  case Intrinsic::kit_gpu_grid_size_y:
-  case Intrinsic::kit_gpu_grid_size_z: //
-    return KitIntrKind::GPUIndex;
-  default: break;
-  }
-  return KitIntrKind::Unknown;
-}
-
 bool detail::LowerIntrinsicsImpl::shouldLower(KitIntrKind kind) const {
   return hasKind(kindsToLower, kind);
 }
 
 bool detail::LowerIntrinsicsImpl::lowerIntrinsic(CallInst *call) {
-  KitIntrKind kind = getIntrinsicKind(*call);
+  KitIntrKind kind = getKitIntrKind(*call);
   if (shouldLower(kind)) {
     switch (kind) {
     case KitIntrKind::SerialNumThreads:
@@ -176,9 +139,8 @@ bool detail::LowerIntrinsicsImpl::runOn(Function &f) {
     for (BasicBlock &bb : f)
       for (Instruction &inst : bb)
         if (auto *call = dyn_cast<CallInst>(&inst))
-          if (Intrinsic::ID intr = call->getIntrinsicID())
-            if (isKitIntrinsic(intr))
-              calls.push_back(call);
+          if (getKitIntrKind(*call) != KitIntrKind::Unknown)
+            calls.push_back(call);
 
     changed = false;
     for (CallInst *call : calls)
