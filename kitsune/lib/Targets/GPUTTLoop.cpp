@@ -16,6 +16,7 @@
 #include "kitsune/Core/ConstantUtils.h"
 #include "kitsune/Core/EmbUtils.h"
 #include "kitsune/Core/FuncAttrs.h"
+#include "kitsune/Core/FuncUtils.h"
 #include "kitsune/Core/InstUtils.h"
 #include "kitsune/Core/IntrinsicUtils.h"
 #include "kitsune/Core/KernelProperties.h"
@@ -299,39 +300,6 @@ void GPUTTLoopBase::cloneReachableIFuncs(ValueToValueMapTy &vmap) {
   for (GlobalValue *v : usedGlobalValues)
     if (isa<GlobalIFunc>(v))
       llvm_unreachable("cloneReachableIFuncsInto: not yet implemented");
-}
-
-void GPUTTLoopBase::serializeKernelFunc(Function &f) {
-  auto shouldRemove = [](const Instruction &inst) -> bool {
-    if (isa<DetachInst>(inst) || isa<ReattachInst>(inst) || isa<SyncInst>(inst))
-      return true;
-    else if (const auto *call = dyn_cast<CallBase>(&inst))
-      if (Intrinsic::ID callee = call->getIntrinsicID())
-        return callee == Intrinsic::syncregion_start;
-    return false;
-  };
-
-  // Collect the instructions to be deleted.
-  SmallVector<Instruction *, 8> del;
-  for (inst_iterator i = inst_begin(f), e = inst_end(f); i != e; ++i)
-    if (shouldRemove(*i))
-      del.push_back(cast<Instruction>(&*i));
-
-  // Fixup the terminator instructions.
-  for (Instruction *inst : del) {
-    if (auto *detach = dyn_cast<DetachInst>(inst))
-      ReplaceInstWithInst(detach, UncondBrInst::Create(detach->getDetached()));
-    else if (auto *reattach = dyn_cast<ReattachInst>(inst))
-      ReplaceInstWithInst(reattach,
-                          UncondBrInst::Create(reattach->getDetachContinue()));
-    else if (auto *sync = dyn_cast<SyncInst>(inst))
-      ReplaceInstWithInst(sync, UncondBrInst::Create(sync->getSuccessor(0)));
-  }
-
-  // Finally, delete the syncregion creation calls.
-  for (Instruction *inst : del)
-    if (isa<CallInst>(inst))
-      inst->eraseFromParent();
 }
 
 void GPUTTLoopBase::updateTripCount(Loop *loop, PHINode *iv, Value *newTC,
@@ -707,13 +675,42 @@ void GPUTTLoopBase::addBallotCall(Function &f) {
                    {ctt, mask, predicate});
 }
 
+// Loop-spawning only operates on the root of a tapir loop nest. The outliner
+// will have serialized the outermost loop, but any inner loops will contain
+// detach, reattach and sync instructions. This means that the original tapir
+// loop nest on the left will now look something like the nest on the right:
+//
+//    forall (...)           for (...)
+//      forall (...)           forall (...)
+//        forall (...)           forall (...)
+//
+// The serialization utilities and passes may not work because the root of
+// the original nest may no longer "look" like a tapir loop while the inner
+// loops do. We could just treat the loop at level 2 as the root of a nest, but
+// that is still a workaround for the fact that the code at this point is in
+// in some intermediate partially serialized state.
+//
+// Instead, it's just easier to implement a custom serialization here that is
+// more complicated but guaranteed to work. This also removes all syncregions.
+static void serializeTapirLoops(Function &f) {
+  for (BasicBlock &bb : f) {
+    Instruction *term = bb.getTerminator();
+    if (auto *detach = dyn_cast<DetachInst>(term))
+      ReplaceInstWithInst(detach, UncondBrInst::Create(detach->getDetached()));
+    else if (auto *reattach = dyn_cast<ReattachInst>(term))
+      ReplaceInstWithInst(reattach,
+                          UncondBrInst::Create(reattach->getDetachContinue()));
+    else if (auto *sync = dyn_cast<SyncInst>(term))
+      ReplaceInstWithInst(sync, UncondBrInst::Create(sync->getSuccessor(0)));
+  }
+
+  eraseInstsIf(f, [](const Instruction &inst) -> bool {
+    return isIntrinsicCall(inst, Intrinsic::syncregion_start);
+  });
+}
+
 void GPUTTLoopBase::postProcessOutline(TapirLoopInfo &tl, TaskOutlineInfo &toi,
                                        ValueToValueMapTy &vmap) {
-  // The syncregion should not be present in the device module.
-  Task *task = tl.getTask();
-  Value *syncreg = vmap[task->getDetach()->getSyncRegion()];
-  cast<Instruction>(syncreg)->eraseFromParent();
-
   Function *kernelF = toi.Outline;
   kernelF->setName(kernelName);
   addKernelAttr(*kernelF, getDepth());
@@ -724,7 +721,7 @@ void GPUTTLoopBase::postProcessOutline(TapirLoopInfo &tl, TaskOutlineInfo &toi,
   setKernelFuncVisibility(*kernelF);
   setModuleAttrsForKernelFunc(*kernelF);
 
-  serializeKernelFunc(*kernelF);
+  serializeTapirLoops(*kernelF);
 
   processOutlinedIVs(*kernelF, tl, vmap);
   addBallotCall(*kernelF);

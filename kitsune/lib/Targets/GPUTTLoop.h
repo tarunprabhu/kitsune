@@ -193,11 +193,6 @@ protected:
   ///             cloned ifuncs.
   void cloneReachableIFuncs(ValueToValueMapTy &vmap);
 
-  /// Remove all tapir instructions and calls to syncregion create intrinsics
-  /// from the kernel function, \p f. This function must been constructed from
-  /// the tapir loop nest lowered by this loop outline processor.
-  void serializeKernelFunc(Function &f);
-
   /// Change the trip count of the loop to \p tc. This will change the compare
   /// instruction in the loop latch.
   /// \param loop The loop
