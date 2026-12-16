@@ -167,6 +167,9 @@
 // ALL:                Running pass:       EmbLowerIntrinsicsPass
 // NOVERIFY-NOT:       Running pass:       VerifierPass
 // PASSES:             Running pass:       VerifierPass
+// ALL:                Running pass:       EmbLowerIntrinsicsPass
+// NOVERIFY-NOT:       Running pass:       VerifierPass
+// PASSES:             Running pass:       VerifierPass
 // ALL:                Running pass:       EmbResolveLibDeviceCallsPass
 // NOVERIFY-NOT:       Running pass:       VerifierPass
 // PASSES:             Running pass:       VerifierPass
