@@ -26,7 +26,7 @@ template <> std::optional<KitIntrKind> llvm::fromString(StringRef s) {
       .Case("gpuindex", KitIntrKind::GPUIndex)
       .Case("gpureduce", KitIntrKind::GPUReduce)
       .Case("gpuwarp", KitIntrKind::GPUWarp)
-      .Case("serialnumthreads", KitIntrKind::SerialNumThreads)
+      .Case("serialthreads", KitIntrKind::SerialNumThreads)
       .Default(std::nullopt);
 }
 

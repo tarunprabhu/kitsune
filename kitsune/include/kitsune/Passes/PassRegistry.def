@@ -24,7 +24,7 @@
 // NOTE: An include guard has *MUST NOT* be added.
 
 #define LOWER_INTRINSICS_PARAMS                                                \
-  "cpualloca;cpureduce;gpualloca;gpuindex;gpureduce;gpuwarp"
+  "cpualloca;cpureduce;gpualloca;gpuindex;gpureduce;gpuwarp;serialthreads"
 
 #ifdef MODULE_ANALYSIS
 #endif // MODULE_ANALYSIS

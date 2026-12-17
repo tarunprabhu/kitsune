@@ -14,6 +14,20 @@ using namespace llvm;
 
 namespace {
 
+TEST(KitIntrinsicsKinds, fromString) {
+  EXPECT_EQ(fromString<KitIntrKind>(""), std::nullopt);
+  EXPECT_EQ(fromString<KitIntrKind>("unknown"), std::nullopt);
+
+  EXPECT_EQ(fromString<KitIntrKind>("cpualloca"), KitIntrKind::CPUAlloca);
+  EXPECT_EQ(fromString<KitIntrKind>("cpureduce"), KitIntrKind::CPUReduce);
+  EXPECT_EQ(fromString<KitIntrKind>("gpualloca"), KitIntrKind::GPUAlloca);
+  EXPECT_EQ(fromString<KitIntrKind>("gpuindex"), KitIntrKind::GPUIndex);
+  EXPECT_EQ(fromString<KitIntrKind>("gpureduce"), KitIntrKind::GPUReduce);
+  EXPECT_EQ(fromString<KitIntrKind>("gpuwarp"), KitIntrKind::GPUWarp);
+  EXPECT_EQ(fromString<KitIntrKind>("serialthreads"),
+            KitIntrKind::SerialNumThreads);
+}
+
 TEST(KitIntrinsicKinds, contains) {
   KitIntrKinds none = KitIntrKinds::none();
   EXPECT_FALSE(none.contains(KitIntrKind::Unknown));
