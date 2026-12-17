@@ -2,7 +2,7 @@
 ; lowered correctly.
 ;
 ; RUN: %kit-enc --tapir=cuda %s \
-; RUN:     | opt -passes='emb-lower-intrinsics<gpureduce>' \
+; RUN:     | opt -passes='emb-lower-intrinsics<reduce>' \
 ; RUN:           --tapir=cuda --tapir-cuda-arch=sm_80 \
 ; RUN:     | %kit-mbc -S -o - \
 ; RUN:     | FileCheck %s

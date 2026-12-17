@@ -553,7 +553,8 @@ llvm::populateKitPostTapirPasses(PassBuilder &pb, OptimizationLevel optLevel,
   addModulePass<EmbSimplifyPass>(mpm);
   addModulePass<EmbLowerIntrinsicsPass>(mpm, tto, KitIntrKind::GPUReduce);
   addModulePass<EmbDeadWarpIntrinsicEliminationPass>(mpm);
-  addModulePass<EmbLowerIntrinsicsPass>(mpm, tto);
+  addModulePass<EmbLowerIntrinsicsPass>(mpm, tto,
+                                        EmbLowerIntrinsicsPass::defaultKinds);
   addModulePass<EmbResolveLibDeviceCallsPass>(mpm, tto);
   addModulePass<EmbPreparePass>(mpm, tto);
   addModulePass<EmbLinkLibDeviceBitcodePass>(mpm, tto);

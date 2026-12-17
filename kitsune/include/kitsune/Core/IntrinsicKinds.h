@@ -126,10 +126,6 @@ public:
 // Convenience typedef.
 using KitIntrKind = KitIntrKinds::KitIntrKind;
 
-/// Parse a semicolon-separated list of intrinsic kinds. This will have been
-/// obtained from the options passed to a pass on opt's command line.
-Expected<KitIntrKinds> parseKitIntrKindPassParams(StringRef params);
-
 /// @}
 
 } // namespace llvm

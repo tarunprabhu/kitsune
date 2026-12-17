@@ -27,18 +27,39 @@
 //===----------------------------------------------------------------------===//
 
 #include "kitsune/Transforms/EmbLowerIntrinsics.h"
+#include "kitsune/Support/ErrorHandling.h"
 #include "kitsune/Transforms/LowerIntrinsics.h"
+#include "llvm/Support/FormatVariadic.h"
 
 #define DEBUG_TYPE "emb-lower-intrinsics"
 
 using namespace llvm;
 
-static constexpr KitIntrKinds defaultKindsToLower =
-    KitIntrKind::GPUAlloca | KitIntrKind::GPUReduce | KitIntrKind::GPUIndex |
-    KitIntrKind::GPUWarp;
+Expected<KitIntrKinds>
+llvm::parseEmbLowerIntrinsicsPassParams(StringRef params) {
+  if (params.empty())
+    return EmbLowerIntrinsicsPass::defaultKinds;
 
-EmbLowerIntrinsicsPass::EmbLowerIntrinsicsPass(const TTOptions &tto)
-    : EmbLowerIntrinsicsPass(tto, defaultKindsToLower) {}
+  KitIntrKinds kinds = KitIntrKinds::none();
+  while (!params.empty()) {
+    StringRef param;
+    std::tie(param, params) = params.split(';');
+    if (param == "alloca")
+      kinds |= KitIntrKind::GPUAlloca;
+    else if (param == "index")
+      kinds |= KitIntrKind::GPUIndex;
+    else if (param == "reduce")
+      kinds |= KitIntrKind::GPUReduce;
+    else if (param == "warp")
+      kinds |= KitIntrKind::GPUWarp;
+    else
+      return make_error<StringError>(
+          formatv("invalid emb-lower-intrinsic pass parameter '{}'", param)
+              .str(),
+          inconvertibleErrorCode());
+  }
+  return kinds;
+}
 
 EmbLowerIntrinsicsPass::EmbLowerIntrinsicsPass(const TTOptions &tto,
                                                KitIntrKinds kindsToLower)

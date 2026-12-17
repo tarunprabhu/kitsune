@@ -26,13 +26,21 @@ protected:
   const KitIntrKinds kindsToLower;
 
 public:
-  EmbLowerIntrinsicsPass(const TTOptions &tto);
+  static constexpr KitIntrKinds defaultKinds =
+      KitIntrKind::GPUAlloca | KitIntrKind::GPUReduce | KitIntrKind::GPUIndex |
+      KitIntrKind::GPUWarp;
+
+public:
   EmbLowerIntrinsicsPass(const TTOptions &tto, KitIntrKinds kindsToLower);
 
   bool run(TTID tt, Module &devM, Module &hostM, ModuleAnalysisManager &hostAM);
 
   using EmbModulePass<EmbLowerIntrinsicsPass>::run;
 };
+
+/// Parse options for the emb-lower-intrinsics pass from opt's pass pipeline.
+/// \p params is a, potentially empty, semicolon separated list
+Expected<KitIntrKinds> parseEmbLowerIntrinsicsPassParams(StringRef params);
 
 } // namespace llvm
 

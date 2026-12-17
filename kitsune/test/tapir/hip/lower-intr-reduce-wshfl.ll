@@ -2,7 +2,7 @@
 ; lowered correctly.
 ;
 ; RUN: %kit-enc --tapir=hip %s \
-; RUN:     | opt -passes='emb-lower-intrinsics<gpureduce>' \
+; RUN:     | opt -passes='emb-lower-intrinsics<reduce>' \
 ; RUN:           --tapir=hip --tapir-hip-arch=gfx1103 \
 ; RUN:     | %kit-mbc -S -o - \
 ; RUN:     | FileCheck %s

@@ -23,9 +23,6 @@
 //
 // NOTE: An include guard has *MUST NOT* be added.
 
-#define LOWER_INTRINSICS_PARAMS                                                \
-  "cpualloca;cpureduce;gpualloca;gpuindex;gpureduce;gpuwarp;serialthreads"
-
 #ifdef MODULE_ANALYSIS
 #endif // MODULE_ANALYSIS
 
@@ -57,14 +54,9 @@ MODULE_PASS("kit-verify-prelower", PreLowerVerificationPass(/*exitIfErr=*/true))
 MODULE_PASS_WITH_PARAMS(
     "emb-lower-intrinsics", "EmbLowerIntrinsicsPass",
     [&](KitIntrKinds kindsToLower) {
-      // The kindsToLower may be 0 if no arguments were given to the pass on the
-      // opt command-line.
-      if (!kindsToLower)
-        return EmbLowerIntrinsicsPass(PTO.TTOpts);
-      else
-        return EmbLowerIntrinsicsPass(PTO.TTOpts, kindsToLower);
+      return EmbLowerIntrinsicsPass(PTO.TTOpts, kindsToLower);
     },
-    parseKitIntrKindPassParams, LOWER_INTRINSICS_PARAMS)
+    parseEmbLowerIntrinsicsPassParams, "alloca;index;reduce;warp")
 #endif // MODULE_PASS_WITH_PARAMS
 
 #ifdef CGSCC_ANALYSIS
