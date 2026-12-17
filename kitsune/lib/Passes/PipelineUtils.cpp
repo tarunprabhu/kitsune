@@ -414,7 +414,8 @@ llvm::populateKitPreparePasses(PassBuilder &pb, OptimizationLevel optLevel,
 
   // Lowering some intrinsics right away may allow more optimizations to be
   // performed.
-  addFunctionPass<LowerIntrinsicsEarlyPass>(fpm, pto.TTOpts);
+  addFunctionPass<LowerIntrinsicsPass>(fpm, pto.TTOpts,
+                                       LowerIntrinsicsPass::earlyKinds);
 
   if (pto.KitInstrOpts.enabled()) {
     // Intrinsic lowering may have broken the loop simplify structure.

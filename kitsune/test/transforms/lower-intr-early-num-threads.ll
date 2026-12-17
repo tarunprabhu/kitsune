@@ -1,7 +1,7 @@
 ; Check that the kit-lower-intrinsics-early pass only lowers calls to
 ; @llvm.kit.cpu.num.threads when the TTID is 'serial'
 ;
-; RUN: opt -passes='kit-lower-intrinsics-early' -S %s | FileCheck %s
+; RUN: opt -passes='kit-lower-intrinsics<early>' -S %s | FileCheck %s
 ;
 ; CHECK-LABEL: @f
 ; CHECK-NEXT: %[[OPENCILK:.+]] = call i64 @llvm.kit.cpu.num.threads(i32 8)

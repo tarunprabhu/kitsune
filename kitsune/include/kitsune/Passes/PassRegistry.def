@@ -90,8 +90,6 @@ FUNCTION_PASS("kit-hoist-allocas", HoistAllocasPass())
 FUNCTION_PASS("kit-indvars", IndVarCanonicalizePass())
 FUNCTION_PASS("kit-instrument", InstrumentPass(PTO.KitInstrOpts))
 FUNCTION_PASS("kit-loop-normalize", TapirLoopNormalizePass())
-FUNCTION_PASS("kit-lower-intrinsics-early",
-              LowerIntrinsicsEarlyPass(PTO.TTOpts))
 FUNCTION_PASS("kit-prepare", PrepareTapirLoopsPass())
 FUNCTION_PASS("kit-reduce-localize", LocalizeReductionsPass())
 #endif // FUNCTION_PASS
@@ -100,14 +98,9 @@ FUNCTION_PASS("kit-reduce-localize", LocalizeReductionsPass())
 FUNCTION_PASS_WITH_PARAMS(
     "kit-lower-intrinsics", "LowerIntrinsicsPass",
     [&](KitIntrKinds kindsToLower) {
-      // The kindsToLower may be 0 if no arguments were given to the pass on the
-      // opt command-line.
-      if (!kindsToLower)
-        return LowerIntrinsicsPass(PTO.TTOpts);
-      else
-        return LowerIntrinsicsPass(PTO.TTOpts, kindsToLower);
+      return LowerIntrinsicsPass(PTO.TTOpts, kindsToLower);
     },
-    parseKitIntrKindPassParams, LOWER_INTRINSICS_PARAMS)
+    parseLowerIntrinsicsPassParams, "all;early;other")
 FUNCTION_PASS_WITH_PARAMS(
     "kit-serialize", "SerializePass",
     [](SerializeOptions opts) { return SerializePass(opts); },

@@ -46,7 +46,7 @@
 ; O123-NOT:    Running pass:       PrepareTapirLoopsPass
 ; O123-NOT:    Running pass:       LocalizeReductionsPass
 ; O123-NOT:    Running pass:       ComputeReductionStrategyPass
-; O123-NOT:    Running pass:       LowerIntrinsicsEarlyPass
+; O123-NOT:    Running pass:       LowerIntrinsicsPass
 ; O123-NOT:    Running pass:       InstrumentPass
 ;
 ; ... pipeline pre-tapir

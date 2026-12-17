@@ -110,7 +110,7 @@
 // ALL:                Running pass:       ComputeReductionStrategyPass
 // NOVERIFY-NOT:       Running pass:       VerifierPass
 // PASSES:             Running pass:       VerifierPass
-// ALL:                Running pass:       LowerIntrinsicsEarlyPass
+// ALL:                Running pass:       LowerIntrinsicsPass
 // NOVERIFY-NOT:       Running pass:       VerifierPass
 // PASSES:             Running pass:       VerifierPass
 // ALL:                Running pass:       InstrumentPass

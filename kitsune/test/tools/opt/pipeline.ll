@@ -28,7 +28,7 @@
 ; DEFAULT-NOT: Running pass:       GuardLoopPass
 ; DEFAULT-NOT: Running pass:       PrepareTapirLoopsPass
 ; DEFAULT-NOT: Running pass:       LocalizeReductionsPass
-; DEFAULT-NOT: Running pass:       LowerIntrinsicsEarlyPass
+; DEFAULT-NOT: Running pass:       LowerIntrinsicsPass
 ; DEFAULT-NOT: Running pass:       SecondaryIVEliminationPass
 ; DEFAULT-NOT: Running pass:       SerializePass
 ; DEFAULT-NOT: Running pass:       PreLowerVerificationPass
@@ -101,7 +101,7 @@
 ; O123:        Running pass:       PrepareTapirLoopsPass
 ; O123:        Running pass:       LocalizeReductionsPass
 ; O123:        Running pass:       ComputeReductionStrategyPass
-; O123:        Running pass:       LowerIntrinsicsEarlyPass
+; O123:        Running pass:       LowerIntrinsicsPass
 ; O123-NOT:    Running pass:       InstrumentPass
 ;
 ; ... pipeline pre-vectorize

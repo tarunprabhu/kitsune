@@ -24,7 +24,6 @@ add_llvm_component_library(LLVMKitTransforms
   LowerGPUMemoryIntrinsics.cpp
   LowerGPUWarpIntrinsics.cpp
   LowerIntrinsics.cpp
-  LowerIntrinsicsEarly.cpp
   LowerLaunchIntrinsics.cpp
   LowerMemoryIntrinsics.cpp
   LowerMobileIntrinsics.cpp

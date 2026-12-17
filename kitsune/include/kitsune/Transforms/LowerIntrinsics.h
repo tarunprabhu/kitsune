@@ -160,11 +160,26 @@ private:
   KitIntrKinds kindsToLower;
 
 public:
+  /// The kinds to lower by default. This is what is used when this pass is run
+  /// during codegen.
+  static constexpr KitIntrKinds defaultKinds = KitIntrKinds::all();
+
+  /// The categories of intrinsics that are to be lowered during the early phase
+  /// of Kitsune's pipeline
+  static constexpr KitIntrKinds earlyKinds = KitIntrKind::SerialNumThreads |
+                                             KitIntrKind::CPUAlloca |
+                                             KitIntrKind::CPUReduce;
+
+public:
   LowerIntrinsicsPass(const TTOptions &tto);
   LowerIntrinsicsPass(const TTOptions &tto, KitIntrKinds kindsToLower);
 
   PreservedAnalyses run(Function &f, FunctionAnalysisManager &am);
 };
+
+/// Parse options for the kit-lower-intrinsics pass from opt's pass pipeline.
+/// The option cannot be a list. It must be a single option.
+Expected<KitIntrKinds> parseLowerIntrinsicsPassParams(StringRef params);
 
 /// @}
 

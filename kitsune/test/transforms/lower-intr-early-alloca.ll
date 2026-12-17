@@ -1,6 +1,6 @@
 ; Check that calls to kit.alloca intrinsic are lowered correctly.
 ;
-; RUN: opt -passes='kit-lower-intrinsics-early' -S %s | FileCheck %s
+; RUN: opt -passes='kit-lower-intrinsics<early>' -S %s | FileCheck %s
 
 ; CHECK-LABEL: @scalar
 ; CHECK-NEXT: [[ENTRY:.+]]:

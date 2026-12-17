@@ -298,8 +298,23 @@ bool LowerIntrinsics::runOn(Module &m) {
 
 //==------------------------------------------------------------------------==//
 
+Expected<KitIntrKinds> llvm::parseLowerIntrinsicsPassParams(StringRef params) {
+  if (params.empty())
+    return LowerIntrinsicsPass::defaultKinds;
+  else if (params == "all")
+    return KitIntrKinds::all();
+  else if (params == "early")
+    return LowerIntrinsicsPass::earlyKinds;
+  else if (params == "other")
+    return KitIntrKind::Other;
+
+  return make_error<StringError>(
+      formatv("invalid kit-lower-intrinsics pass parameter '{}'", params).str(),
+      inconvertibleErrorCode());
+}
+
 LowerIntrinsicsPass::LowerIntrinsicsPass(const TTOptions &tto)
-    : LowerIntrinsicsPass(tto, KitIntrKinds::all()) {}
+    : LowerIntrinsicsPass(tto, defaultKinds) {}
 
 LowerIntrinsicsPass::LowerIntrinsicsPass(const TTOptions &tto,
                                          KitIntrKinds kindsToLower)

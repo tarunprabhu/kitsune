@@ -2,7 +2,7 @@
 ; correctly by the kit-lower-intrinsics-early-pass. This will only lower calls
 ; with a CPU-centric tapir target.
 ;
-; RUN: opt -passes=kit-lower-intrinsics-early -S %s | FileCheck %s
+; RUN: opt -passes='kit-lower-intrinsics<early>' -S %s | FileCheck %s
 
 ; CHECK-LABEL: @f
 ; CHECK-SAME: ptr %[[RESULT:[^,]+]]

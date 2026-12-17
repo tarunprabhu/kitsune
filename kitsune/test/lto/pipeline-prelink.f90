@@ -44,7 +44,7 @@
 ! O123:        Running pass:       PrepareTapirLoopsPass
 ! O123:        Running pass:       LocalizeReductionsPass
 ! O123:        Running pass:       ComputeReductionStrategyPass
-! O123:        Running pass:       LowerIntrinsicsEarlyPass
+! O123:        Running pass:       LowerIntrinsicsPass
 ! O123-NOT:    Running pass:       InstrumentPass
 !
 ! ... pipeline pre-vectorize
@@ -94,7 +94,7 @@
 !
 ! INSTR:       Running pass:       PrepareTapirLoopsPass
 ! INSTR:       Running pass:       LocalizeReductionsPass
-! INSTR:       Running pass:       LowerIntrinsicsEarlyPass
+! INSTR:       Running pass:       LowerIntrinsicsPass
 ! INSTR:       Running pass:       InstrumentPass
 !
 ! -----------------------------------------------------------------------------
