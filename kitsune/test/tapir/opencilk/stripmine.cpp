@@ -22,10 +22,10 @@
 // RUN: %kitxx -### -O3 --tapir=opencilk -fstripmine %s 2>&1 \
 // RUN:     | FileCheck %s --check-prefix STRIPMINE
 //
+// -----------------------------------------------------------------------------
 // Check that the -fstripmine and -fno-stripmine flags override the defaults.
 //
-// -----------------------------------------------------------------------------
-// RUN: %kitxx -### -O1 --tapir=opencilk -fstripmine %s 2>&1    \
+// RUN: %kitxx -### -O1 --tapir=opencilk -fstripmine %s 2>&1 \
 // RUN:     | FileCheck %s -check-prefix STRIPMINE
 // RUN: %kitxx -### -O2 --tapir=opencilk -fno-stripmine %s 2>&1 \
 // RUN:     | FileCheck %s -check-prefix NO-STRIPMINE

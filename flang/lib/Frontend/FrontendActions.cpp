@@ -620,7 +620,7 @@ getFPOpFusionMode(Fortran::common::LangOptions::FPModeKind fpContractMode) {
   llvm_unreachable("getFPOpFusionMode: Unexpected FP contract mode");
 }
 
-static std::optional<llvm::TTOptions> getTTOptions(CompilerInstance &ci) {
+static llvm::TTOptions getTTOptions(CompilerInstance &ci) {
   CompilerInvocation &invoc = ci.getInvocation();
   const llvm::driver::KitOptions &kitOpts = invoc.getKitOpts();
   const Fortran::common::LangOptions &langOpts = invoc.getLangOpts();
@@ -629,7 +629,10 @@ static std::optional<llvm::TTOptions> getTTOptions(CompilerInstance &ci) {
   llvm::FPOpFusion::FPOpFusionMode fpFusion =
       getFPOpFusionMode(langOpts.getFPContractMode());
 
-  return llvm::TTOptions::create(kitOpts, level, fpFusion);
+  llvm::TTOptions tto;
+  tto.init(kitOpts, level, fpFusion);
+
+  return tto;
 }
 
 // Lower using HLFIR then run the FIR to HLFIR pipeline
@@ -958,7 +961,7 @@ static void generateMachineCodeOrAssemblyImpl(
       return;
     }
   }
-  llvm::populateKitCodeGenPasses(codeGenPasses, getTapirTargetOptions(ci));
+  llvm::populateKitCodeGenPasses(codeGenPasses, getTTOptions(ci));
   if (tm.addPassesToEmitFile(codeGenPasses, os, dwoOS ? &dwoOS->os() : nullptr,
                              cgft)) {
     unsigned diagID =
