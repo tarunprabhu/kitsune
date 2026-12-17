@@ -92,10 +92,10 @@ static SmallVector<Value *, 4> getDefaultLoweringArgs(CallInst &call,
   return args;
 }
 
-// Return a new attribute list which is exactly the same as the given
-// attribute list \ref attrs except that the attributes at index \ref src of
-// \ref call's attribute list are added to index \ref dst of \ref attrs. The
-// newly created attribute list is returned.
+// Return a new attribute list which is exactly the same as the given attribute
+// list \ref attrs except that the attributes at index \ref src of \ref call's
+// attribute list are added to index \ref dst of \ref attrs. The newly created
+// attribute list is returned.
 static AttributeList addAttrsFrom(AttributeList attrs, unsigned dst,
                                   const CallInst &call, unsigned src) {
   LLVMContext &ctx = call.getContext();
@@ -131,19 +131,6 @@ static AttributeList createNewAttrList(const CallInst &call) {
   return attrs;
 }
 
-// Create a new call to the given function to replace an existing call. The
-// debug info, metadata, and calling convention will be copied over from the
-// original call. However, the attributes and tail call kind will not be copied.
-// The new call is returned, but the original call will remain unchanged.
-//
-// The attributes are not copied because there are some intrinsics where the
-// attributes cannot be copied over directly. To avoid having conditional
-// statements in this function, we require the attributes to be copied over by
-// callers.
-//
-// Because the result of the lowered intrinsic may be cast to a different type
-// (typically this will be an address space cast), tail calls cannot be
-// guaranteed.
 Value *LowerIntrinsics::createNewCallFor(CallInst &call, FunctionCallee f,
                                          ArrayRef<Value *> args) {
   IRBuilder<> builder(&call);
@@ -171,7 +158,6 @@ Value *LowerIntrinsics::createNewCallFor(CallInst &call, FunctionCallee f,
   return newInst;
 }
 
-// Default lowering of a call to the runtime function \p rtFunc.
 bool LowerIntrinsics::lowerCall(CallInst &call, FunctionCallee rtFunc) {
   SmallVector<Value *, 4> args = getDefaultLoweringArgs(call, rtFunc);
   (void)createNewCallFor(call, rtFunc, args);
@@ -183,8 +169,6 @@ FunctionCallee LowerIntrinsics::getRuntimeFunc(Module &m, KitFunc rtFunc) {
   return getOrInsertLibFunc(m, rtFunc);
 }
 
-// Get the kitsune runtime function that will replace the intrinsic called in
-// the given call instruction.
 FunctionCallee LowerIntrinsics::getRuntimeFunc(CallInst &call) {
   Intrinsic::ID id = call.getIntrinsicID();
   const LibFuncMap &libFuncMap = intrLibFuncMap.at(id);
