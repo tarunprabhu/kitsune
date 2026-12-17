@@ -24,6 +24,8 @@
 #include "llvm/IR/Module.h"
 #include "llvm/Transforms/Utils/BasicBlockUtils.h"
 
+#define DEBUG_TYPE "kit-lower-intrinsics"
+
 using namespace llvm;
 
 namespace {

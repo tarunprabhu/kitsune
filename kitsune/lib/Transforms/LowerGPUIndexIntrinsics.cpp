@@ -20,6 +20,8 @@
 #include "llvm/IR/IntrinsicsNVPTX.h"
 #include "llvm/Transforms/Utils/BasicBlockUtils.h"
 
+#define DEBUG_TYPE "kit-lower-intrinsics"
+
 using namespace llvm;
 
 static bool replaceSimple(CallBase *call, Intrinsic::ID newIntr) {

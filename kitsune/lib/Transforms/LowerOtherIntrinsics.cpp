@@ -16,6 +16,8 @@
 #include "llvm/IR/Constants.h"
 #include "llvm/IR/Instructions.h"
 
+#define DEBUG_TYPE "kit-lower-intrinsics"
+
 using namespace llvm;
 
 // This only lowers calls to @llvm.kit.cpu.num.threads with the serial tapir

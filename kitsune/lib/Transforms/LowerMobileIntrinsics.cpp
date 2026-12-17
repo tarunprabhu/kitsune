@@ -15,6 +15,8 @@
 #include "kitsune/Transforms/LowerIntrinsics.h"
 #include "llvm/IR/Instructions.h"
 
+#define DEBUG_TYPE "kit-lower-intrinsics"
+
 using namespace llvm;
 
 bool LowerIntrinsics::lowerMobileInit(CallInst &call) {

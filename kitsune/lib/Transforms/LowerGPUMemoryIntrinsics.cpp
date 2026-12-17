@@ -16,6 +16,8 @@
 #include "kitsune/Core/ValueUtils.h"
 #include "kitsune/Transforms/LowerIntrinsics.h"
 
+#define DEBUG_TYPE "kit-lower-intrinsics"
+
 using namespace llvm;
 
 static KitFunc getMemsetFuncCuda(const CallInst &call) {
