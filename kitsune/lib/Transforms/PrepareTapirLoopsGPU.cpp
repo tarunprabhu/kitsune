@@ -77,6 +77,7 @@ protected:
   IShadowMem(LLVMContext &ctx);
 
 public:
+  virtual ~IShadowMem() = default;
   virtual Value *alloc(IRBuilder<> &builder, const ReductionInfo &redxn) = 0;
   virtual void copy(IRBuilder<> &builder, Value *shadow, Value *dest,
                     const ReductionInfo &redxn) = 0;
@@ -262,7 +263,6 @@ static std::unique_ptr<IShadowMem> getShadowMemImpl(const Loop &root) {
     return std::make_unique<ShadowMemGlobal>(ctx);
   case GPUDynMemAllocKind::UVM: //
     return std::make_unique<ShadowMemUVM>(ctx);
-  default: break;
   }
   llvm_unreachable("getShadowMemImpl: GPUDynMemAllocKind not handled");
 }

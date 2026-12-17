@@ -41,11 +41,13 @@ struct StructStructNoPtr {
 };
 
 class ClassPrivate {
+  [[maybe_unused]]
   int i;
 };
 
 class ClassMixed {
 private:
+  [[maybe_unused]]
   int i;
 
 public:

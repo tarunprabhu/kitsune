@@ -120,9 +120,7 @@ bool TapirLoopNormalizeImpl::runOnLoop(Loop &loop) {
   if (isTapirLoopNormalized(loop, dt))
     return false;
 
-  bool changed = false;
-  changed |=
-      simplifyLoop(&loop, &dt, &li, &se, &ac, &mssau, /*PreserveLCSSA=*/true);
+  simplifyLoop(&loop, &dt, &li, &se, &ac, &mssau, /*PreserveLCSSA=*/true);
 
   // The loop is simplified, in LCSSA form, and has a canonical induction
   // variable. The only thing stopping this from being normalized is the compare

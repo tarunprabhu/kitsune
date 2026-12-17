@@ -45,7 +45,7 @@ Type *ReductionInfo::getResultBufferType() const {
   LLVMContext &ctx = type->getContext();
   Type *i8 = Type::getInt8Ty(ctx);
   return ArrayType::get(i8, elemSize);
-};
+}
 
 Value *ReductionInfo::getCustomReducer() const {
   if (op == ReduceOp::Custom)

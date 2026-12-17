@@ -470,7 +470,7 @@ bool PrepareTapirNestParallel::run(TapirLoopInfo &tapirLoop) {
     assert(hasPerfectLevelAttr(loop) && "Loop has perfect.level attribute");
   };
 
-  StringRef name = getName(*tapirLoop.getLoop());
+  std::string name = getName(*tapirLoop.getLoop());
   LLVM_DEBUG(dbgs() << "PrepareTapirNestParallel: BEGIN '" << name << "'\n");
   sanityCheck(tapirLoop);
 
@@ -692,7 +692,7 @@ bool PrepareTapirNestSerial::run(TapirLoopInfo &tapirLoop) {
            "Tapir loop has the serial tapir target");
   };
 
-  StringRef name = getName(*tapirLoop.getLoop());
+  std::string name = getName(*tapirLoop.getLoop());
   LLVM_DEBUG(dbgs() << "PrepareTapirNestSerial: BEGIN '" << name << "'\n");
   sanityCheck(tapirLoop);
 

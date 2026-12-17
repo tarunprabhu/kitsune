@@ -142,6 +142,8 @@ protected:
         dtu(dt, DomTreeUpdater::UpdateStrategy::Eager), mssau(&mssa) {}
 
 public:
+  virtual ~WrapLoopBase() = default;
+
   Loop *runOn(const TapirLoopInfo &tapirLoop);
 };
 
@@ -156,6 +158,8 @@ protected:
                                 const LoopBlocks &bbsGen) override final;
 
 public:
+  virtual ~WrapWithSerialLoop() = default;
+
   WrapWithSerialLoop(DominatorTree &dt, LoopInfo &li, MemorySSA &mssa,
                      ScalarEvolution &se, TaskInfo &ti)
       : WrapLoopBase(dt, li, mssa, se, ti) {}
@@ -180,6 +184,8 @@ protected:
                                 const LoopBlocks &bbsGen) override final;
 
 public:
+  virtual ~WrapWithTapirLoop() = default;
+
   WrapWithTapirLoop(DominatorTree &dt, LoopInfo &li, MemorySSA &mssa,
                     ScalarEvolution &se, TaskInfo &ti)
       : WrapLoopBase(dt, li, mssa, se, ti) {}

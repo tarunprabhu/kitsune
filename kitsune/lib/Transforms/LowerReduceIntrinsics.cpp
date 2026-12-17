@@ -66,6 +66,8 @@ protected:
   LowerGPUBase(LLVMContext &ctx) : ctx(ctx) {}
 
 public:
+  virtual ~LowerGPUBase() = default;
+
   bool run(const ReductionInfo &redxn) {
     CallInst *call = redxn.call;
     lower(call);
@@ -94,6 +96,8 @@ protected:
   void lower(const ReductionInfo &redxn) override;
 
 public:
+  virtual ~LowerNaive() = default;
+
   LowerNaive(LLVMContext &ctx) : LowerGPUBase(ctx), builder(ctx) {}
 };
 
@@ -172,6 +176,8 @@ protected:
   void lower(const ReductionInfo &redxn) override;
 
 public:
+  virtual ~LowerDirect() = default;
+
   LowerDirect(LLVMContext &ctx) : LowerGPUBase(ctx) {}
 };
 
@@ -223,6 +229,8 @@ protected:
   void lower(const ReductionInfo &redxn) override;
 
 public:
+  virtual ~LowerWarpShuffle() = default;
+
   LowerWarpShuffle(LLVMContext &ctx) : LowerGPUBase(ctx) {}
 };
 
@@ -633,6 +641,8 @@ protected:
   }
 
 public:
+  virtual ~LowerSharedMemory() = default;
+
   LowerSharedMemory(LLVMContext &ctx) : LowerGPUBase(ctx) {}
 };
 
@@ -654,10 +664,12 @@ protected:
   }
 
 public:
+  virtual ~LowerWarpShuffleWithSharedMemory() = default;
+
   LowerWarpShuffleWithSharedMemory(LLVMContext &ctx) : LowerGPUBase(ctx) {}
 };
 
-}; // namespace
+} // namespace
 
 //===----------------------------------------------------------------------===//
 

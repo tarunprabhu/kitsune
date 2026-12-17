@@ -46,7 +46,8 @@ class TaskInfo;
 /// safe to query loop-local properties for loops that have not yet been
 /// transformed. At some point, loop-spawning will be fixed so the analyses
 /// are always valid. At that point, this warning should be removed.
-struct FunctionAnalyses {
+class FunctionAnalyses {
+public:
   AssumptionCache &ac;
   DominatorTree &dt;
   LoopInfo &li;
@@ -56,6 +57,7 @@ struct FunctionAnalyses {
   TargetTransformInfo &tti;
   TaskInfo &ti;
 
+public:
   FunctionAnalyses(AssumptionCache &ac, DominatorTree &dt, LoopInfo &li,
                    OptimizationRemarkEmitter &ore, ScalarEvolution &se,
                    TargetLibraryInfo &tli, TargetTransformInfo &tti,

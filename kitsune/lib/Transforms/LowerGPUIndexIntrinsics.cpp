@@ -63,7 +63,7 @@ static bool replaceLibDevice(CallInst *call, StringRef fname, unsigned dirxn) {
     ReplaceInstWithInst(call, newCall);
   }
   return true;
-};
+}
 
 static bool lowerForHip(CallInst *call) {
   // These functions are provide by ockl.bc - a bitcode file that is part of

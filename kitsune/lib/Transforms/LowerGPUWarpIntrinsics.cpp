@@ -70,6 +70,8 @@ protected:
   virtual Value *replaceIntrHip(CallInst *call) = 0;
 
 public:
+  virtual ~LowerWarpIntrinsicBase() = default;
+
   bool run(CallInst *call);
 };
 
@@ -106,6 +108,8 @@ protected:
   virtual Value *replaceIntrHip(CallInst *call) override;
 
 public:
+  virtual ~LowerWarpSize() = default;
+
   LowerWarpSize(const TTOptions &tto) : LowerWarpIntrinsicBase(tto) {}
 };
 
@@ -275,6 +279,9 @@ protected:
   virtual Value *replaceIntrHip(CallInst *call) override {
     return replaceIntr(call);
   }
+
+public:
+  virtual ~LowerWarpIdOrLane() = default;
 };
 
 } // namespace
@@ -285,6 +292,8 @@ namespace {
 
 class LowerWarpId : public LowerWarpIdOrLane<Instruction::UDiv> {
 public:
+  virtual ~LowerWarpId() = default;
+
   LowerWarpId(const TTOptions &tto) : LowerWarpIdOrLane(tto) {}
 };
 
@@ -296,6 +305,8 @@ namespace {
 
 class LowerWarpLane : public LowerWarpIdOrLane<Instruction::URem> {
 public:
+  virtual ~LowerWarpLane() = default;
+
   LowerWarpLane(const TTOptions &tto) : LowerWarpIdOrLane(tto) {}
 };
 
@@ -314,6 +325,8 @@ protected:
   virtual Value *replaceIntrHip(CallInst *call) override;
 
 public:
+  virtual ~LowerWarpActive() = default;
+
   LowerWarpActive(const TTOptions &tto) : LowerWarpIntrinsicBase(tto) {}
 };
 
@@ -358,6 +371,8 @@ protected:
   virtual Value *replaceIntrHip(CallInst *call) override;
 
 public:
+  virtual ~LowerWarpBallot() = default;
+
   LowerWarpBallot(const TTOptions &tto) : LowerWarpIntrinsicBase(tto) {}
 };
 
@@ -419,6 +434,8 @@ protected:
   virtual Value *replaceIntrHip(CallInst *call) override;
 
 public:
+  virtual ~LowerWarpShuffleDown() = default;
+
   LowerWarpShuffleDown(const TTOptions &tto) : LowerWarpIntrinsicBase(tto) {}
 };
 
@@ -646,6 +663,8 @@ protected:
   virtual Value *replaceIntrHip(CallInst *call) override;
 
 public:
+  virtual ~LowerWarpSync() = default;
+
   LowerWarpSync(const TTOptions &tto) : LowerWarpIntrinsicBase(tto) {}
 };
 

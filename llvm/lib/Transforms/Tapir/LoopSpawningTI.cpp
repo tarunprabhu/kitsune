@@ -683,7 +683,7 @@ private:
   TaskInfo &TI;
   ScalarEvolution &SE;
   AssumptionCache &AC;
-  TargetLibraryInfo &TLI;
+  [[maybe_unused]] TargetLibraryInfo &TLI;
   TargetTransformInfo &TTI;
   OptimizationRemarkEmitter &ORE;
   const TTObjects &TTObjs;

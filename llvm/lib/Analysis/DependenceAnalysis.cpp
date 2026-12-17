@@ -3310,7 +3310,7 @@ bool DependenceInfo::tryDelinearizeFixedSize(
         const SCEV *S = Subscripts[I];
         if (!isKnownNonNegative(S, Ptr))
           return false;
-        if (auto *SType = dyn_cast<IntegerType>(S->getType())) {
+        if (isa<IntegerType>(S->getType())) {
           const SCEV *Range = DimensionSizes[I - 1];
           if (!isKnownLessThan(S, Range))
             return false;
