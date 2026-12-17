@@ -10,10 +10,10 @@
 //
 //===----------------------------------------------------------------------===//
 
-#include "LowerIntrinsics.h"
 #include "kitsune/Core/ConstantUtils.h"
 #include "kitsune/Core/IntrinsicUtils.h"
 #include "kitsune/Core/ModuleUtils.h"
+#include "kitsune/Transforms/LowerIntrinsics.h"
 #include "llvm/ADT/SmallVector.h"
 #include "llvm/IR/Instructions.h"
 #include "llvm/IR/IntrinsicsAMDGPU.h"
@@ -130,10 +130,10 @@ static bool lowerForCuda(CallInst *call) {
   llvm_unreachable("lowerGPUIndexIntrinsicForCuda: Unexpected intrinsic");
 }
 
-bool detail::LowerIntrinsicsImpl::lowerGPUIndexIntrinsic(CallInst *call) {
-  switch (*getTTIDFromKitIntrCall(*call)) {
-  case TTID::Cuda: return lowerForCuda(call);
-  case TTID::Hip: return lowerForHip(call);
+bool LowerIntrinsics::lowerGPUIndexIntrinsic(CallInst &call) {
+  switch (*getTTIDFromKitIntrCall(call)) {
+  case TTID::Cuda: return lowerForCuda(&call);
+  case TTID::Hip: return lowerForHip(&call);
   default: break;
   }
   llvm_unreachable("lowerGPUIndexIntrinsic: TTID not handled");

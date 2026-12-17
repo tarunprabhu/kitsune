@@ -10,7 +10,6 @@
 //
 //===----------------------------------------------------------------------===//
 
-#include "LowerIntrinsics.h"
 #include "kitsune/Core/BasicBlockUtils.h"
 #include "kitsune/Core/ConstantUtils.h"
 #include "kitsune/Core/FuncAttrs.h"
@@ -18,6 +17,7 @@
 #include "kitsune/Core/ModuleUtils.h"
 #include "kitsune/Core/Reductions.h"
 #include "kitsune/Core/TypeUtils.h"
+#include "kitsune/Transforms/LowerIntrinsics.h"
 #include "llvm/IR/Constants.h"
 #include "llvm/IR/IRBuilder.h"
 #include "llvm/IR/Instructions.h"
@@ -664,8 +664,8 @@ template <typename C> static bool run(const ReductionInfo &redxn) {
   return C(ctx).run(redxn);
 }
 
-bool detail::LowerIntrinsicsImpl::lowerReduceIntrinsic(CallInst *call) {
-  ReductionInfo redxn(call);
+bool LowerIntrinsics::lowerReduceIntrinsic(CallInst &call) {
+  ReductionInfo redxn(&call);
   switch (redxn.strategy) {
   case ReduceStrategy::Auto:
     llvm_unreachable("Unexpected reduction strategy: 'auto'");

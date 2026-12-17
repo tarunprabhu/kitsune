@@ -27,7 +27,7 @@
 //===----------------------------------------------------------------------===//
 
 #include "kitsune/Transforms/EmbLowerIntrinsics.h"
-#include "LowerIntrinsics.h"
+#include "kitsune/Transforms/LowerIntrinsics.h"
 
 #define DEBUG_TYPE "emb-lower-intrinsics"
 
@@ -46,5 +46,5 @@ EmbLowerIntrinsicsPass::EmbLowerIntrinsicsPass(const TTOptions &tto,
 
 bool EmbLowerIntrinsicsPass::run(TTID tt, Module &devM, Module &hostM,
                                  ModuleAnalysisManager &hostAM) {
-  return detail::LowerIntrinsicsImpl(tto, kindsToLower).runOn(devM);
+  return LowerIntrinsics(tto, kindsToLower).runOn(devM);
 }

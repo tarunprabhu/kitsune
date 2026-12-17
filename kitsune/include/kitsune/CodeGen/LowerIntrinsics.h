@@ -13,6 +13,7 @@
 #ifndef KITSUNE_CODEGEN_LOWER_INTRINSICS_H
 #define KITSUNE_CODEGEN_LOWER_INTRINSICS_H
 
+#include "kitsune/Core/TTOptions.h"
 #include "kitsune/Passes/Pass.h"
 
 namespace llvm {
@@ -20,18 +21,14 @@ namespace llvm {
 class FunctionPass;
 class PassRegistry;
 
-///\ingroup kitsune
+///\addtogroup kitsune
 /// @{
-
-/// Lower Kitsune-specific intrinsics in the host module.
-class LowerIntrinsicsPass : public KitPass<LowerIntrinsicsPass> {
-public:
-  PreservedAnalyses run(Function &f, FunctionAnalysisManager &am);
-};
 
 /// Create a legacy pass to lower Kitsune-specific intrinsics in the host
 /// module.
-FunctionPass *createLowerIntrinsicsLegacyPass();
+FunctionPass *
+createLowerIntrinsicsLegacyPass(const TTOptions &tto = TTOptions());
+
 void initializeLowerIntrinsicsLegacyPassPass(PassRegistry &);
 
 /// @}

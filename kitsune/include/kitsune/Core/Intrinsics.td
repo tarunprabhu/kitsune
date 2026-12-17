@@ -189,10 +189,7 @@ def int_kit_cpu_free
 def int_kit_cpu_num_threads
     : KitIntrinsic<[llvm_i64_ty], [llvm_i32_ty], [ImmArg<ArgIndex<0>>]> {
   let Doc = KitCPUNumThreadsDoc;
-  let RTSpec = [RT<OpenCilk, kitocilk_num_workers>,
-                RT<OpenMP, kitomp_num_threads>,
-                RT<Pthreads, kitpthr_num_threads>,
-                RT<Qthreads, kitqthr_num_workers>];
+  let LowerMode = LowerCustom;
 }
 
 // Get the ID of the thread from which this is called.
@@ -249,6 +246,7 @@ def int_kit_gpu_thread_id_x
     : KitIntrinsic<[llvm_i32_ty], [llvm_i32_ty],
                    [ImmArg<ArgIndex<0>>, IntrNoMem]> {
   let Doc = KitGPUTIDXDoc;
+  let LowerMode = LowerCustom;
 }
 
 // Get the thread index in the y dimension in a GPU kernel.
@@ -256,6 +254,7 @@ def int_kit_gpu_thread_id_y
     : KitIntrinsic<[llvm_i32_ty], [llvm_i32_ty],
                    [ImmArg<ArgIndex<0>>, IntrNoMem]> {
   let Doc = KitGPUTIDYDoc;
+  let LowerMode = LowerCustom;
 }
 
 // Get the thread index in the z dimension in a GPU kernel.
@@ -263,6 +262,7 @@ def int_kit_gpu_thread_id_z
     : KitIntrinsic<[llvm_i32_ty], [llvm_i32_ty],
                    [ImmArg<ArgIndex<0>>, IntrNoMem]> {
   let Doc = KitGPUTIDZDoc;
+  let LowerMode = LowerCustom;
 }
 
 // Get the block index in the x dimension in a GPU kernel.
@@ -270,6 +270,7 @@ def int_kit_gpu_block_id_x
     : KitIntrinsic<[llvm_i32_ty], [llvm_i32_ty],
                    [ImmArg<ArgIndex<0>>, IntrNoMem]> {
   let Doc = KitGPUBlockIDXDoc;
+  let LowerMode = LowerCustom;
 }
 
 // Get the block index in the y dimension in a GPU kernel.
@@ -277,6 +278,7 @@ def int_kit_gpu_block_id_y
     : KitIntrinsic<[llvm_i32_ty], [llvm_i32_ty],
                    [ImmArg<ArgIndex<0>>, IntrNoMem]> {
   let Doc = KitGPUBlockIDYDoc;
+  let LowerMode = LowerCustom;
 }
 
 // Get the block index in the z dimension in a GPU kernel.
@@ -284,6 +286,7 @@ def int_kit_gpu_block_id_z
     : KitIntrinsic<[llvm_i32_ty], [llvm_i32_ty],
                    [ImmArg<ArgIndex<0>>, IntrNoMem]> {
   let Doc = KitGPUBlockIDZDoc;
+  let LowerMode = LowerCustom;
 }
 
 // Get the number of blocks in the x dimension in a GPU kernel.
@@ -291,6 +294,7 @@ def int_kit_gpu_block_size_x
     : KitIntrinsic<[llvm_i32_ty], [llvm_i32_ty],
                    [ImmArg<ArgIndex<0>>, IntrNoMem]> {
   let Doc = KitGPUBlockSizeXDoc;
+  let LowerMode = LowerCustom;
 }
 
 // Get the number of blocks in the y dimension in a GPU kernel.
@@ -298,6 +302,7 @@ def int_kit_gpu_block_size_y
     : KitIntrinsic<[llvm_i32_ty], [llvm_i32_ty],
                    [ImmArg<ArgIndex<0>>, IntrNoMem]> {
   let Doc = KitGPUBlockSizeYDoc;
+  let LowerMode = LowerCustom;
 }
 
 // Get the number of blocks in the z dimension in a GPU kernel.
@@ -305,6 +310,7 @@ def int_kit_gpu_block_size_z
     : KitIntrinsic<[llvm_i32_ty], [llvm_i32_ty],
                    [ImmArg<ArgIndex<0>>, IntrNoMem]> {
   let Doc = KitGPUBlockSizeZDoc;
+  let LowerMode = LowerCustom;
 }
 
 // Get the number of grids in the x dimension in a GPU kernel.
@@ -312,6 +318,7 @@ def int_kit_gpu_grid_size_x
     : KitIntrinsic<[llvm_i32_ty], [llvm_i32_ty],
                    [ImmArg<ArgIndex<0>>, IntrNoMem]> {
   let Doc = KitGPUGridSizeXDoc;
+  let LowerMode = LowerCustom;
 }
 
 // Get the number of blocks in the y dimension in a GPU kernel.
@@ -319,6 +326,7 @@ def int_kit_gpu_grid_size_y
     : KitIntrinsic<[llvm_i32_ty], [llvm_i32_ty],
                    [ImmArg<ArgIndex<0>>, IntrNoMem]> {
   let Doc = KitGPUGridSizeYDoc;
+  let LowerMode = LowerCustom;
 }
 
 // Get the number of blocks in the z dimension in a GPU kernel.
@@ -326,6 +334,7 @@ def int_kit_gpu_grid_size_z
     : KitIntrinsic<[llvm_i32_ty], [llvm_i32_ty],
                    [ImmArg<ArgIndex<0>>, IntrNoMem]> {
   let Doc = KitGPUGridSizeZDoc;
+  let LowerMode = LowerCustom;
 }
 
 // Get the number of threads per warp. This is not really convergent since it

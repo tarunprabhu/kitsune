@@ -40,6 +40,7 @@
 #include "kitsune/Transforms/IndVarCanonicalize.h"
 #include "kitsune/Transforms/Instrument.h"
 #include "kitsune/Transforms/LocalizeReductions.h"
+#include "kitsune/Transforms/LowerIntrinsics.h"
 #include "kitsune/Transforms/LowerIntrinsicsEarly.h"
 #include "kitsune/Transforms/PrefetchForDevice.h"
 #include "kitsune/Transforms/PrepareTapirLoops.h"

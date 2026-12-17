@@ -10,7 +10,6 @@
 //
 //===----------------------------------------------------------------------===//
 
-#include "LowerIntrinsics.h"
 #include "kitsune/Core/ConstantUtils.h"
 #include "kitsune/Core/GPUUtils.h"
 #include "kitsune/Core/IRBuilderUtils.h"
@@ -18,6 +17,7 @@
 #include "kitsune/Core/ModuleUtils.h"
 #include "kitsune/Core/TypeUtils.h"
 #include "kitsune/Core/ValueUtils.h"
+#include "kitsune/Transforms/LowerIntrinsics.h"
 #include "llvm/ADT/SmallVector.h"
 #include "llvm/IR/IRBuilder.h"
 #include "llvm/IR/IntrinsicsAMDGPU.h"
@@ -674,16 +674,16 @@ Value *LowerWarpSync::replaceIntrHip(CallInst *call) {
 
 //==------------------------------------------------------------------------==//
 
-bool detail::LowerIntrinsicsImpl::lowerGPUWarpIntrinsic(CallInst *call) {
-  switch (call->getIntrinsicID()) {
-  case Intrinsic::kit_gpu_warp_active: return LowerWarpActive(tto).run(call);
-  case Intrinsic::kit_gpu_warp_ballot: return LowerWarpBallot(tto).run(call);
-  case Intrinsic::kit_gpu_warp_id: return LowerWarpId(tto).run(call);
-  case Intrinsic::kit_gpu_warp_lane: return LowerWarpLane(tto).run(call);
-  case Intrinsic::kit_gpu_warp_size: return LowerWarpSize(tto).run(call);
+bool LowerIntrinsics::lowerGPUWarpIntrinsic(CallInst &call) {
+  switch (call.getIntrinsicID()) {
+  case Intrinsic::kit_gpu_warp_active: return LowerWarpActive(tto).run(&call);
+  case Intrinsic::kit_gpu_warp_ballot: return LowerWarpBallot(tto).run(&call);
+  case Intrinsic::kit_gpu_warp_id: return LowerWarpId(tto).run(&call);
+  case Intrinsic::kit_gpu_warp_lane: return LowerWarpLane(tto).run(&call);
+  case Intrinsic::kit_gpu_warp_size: return LowerWarpSize(tto).run(&call);
   case Intrinsic::kit_gpu_warp_shfl_down:
-    return LowerWarpShuffleDown(tto).run(call);
-  case Intrinsic::kit_gpu_warp_sync: return LowerWarpSync(tto).run(call);
+    return LowerWarpShuffleDown(tto).run(&call);
+  case Intrinsic::kit_gpu_warp_sync: return LowerWarpSync(tto).run(&call);
   default: break;
   }
   llvm_unreachable("lowerGPUWarpIntrinsic: Warp intrinsic not handled");

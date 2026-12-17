@@ -584,7 +584,7 @@ void llvm::populateKitCodeGenPasses(legacy::PassManager &pm,
   initializeCore(*registry);
   initializeIPO(*registry);
 
-  addPass(pm, createLowerIntrinsicsLegacyPass());
+  addPass(pm, createLowerIntrinsicsLegacyPass(tto));
   pm.add(createGlobalDCEPass());
   addPass(pm, createStripKitAddrSpacesLegacyPass());
   addPass(pm, createCodeGenFatBinariesLegacyPass(tto));

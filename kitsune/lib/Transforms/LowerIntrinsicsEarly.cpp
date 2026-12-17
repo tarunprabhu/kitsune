@@ -12,7 +12,7 @@
 //===----------------------------------------------------------------------===//
 
 #include "kitsune/Transforms/LowerIntrinsicsEarly.h"
-#include "LowerIntrinsics.h"
+#include "kitsune/Transforms/LowerIntrinsics.h"
 
 #define DEBUG_TYPE "kit-lower-intrinsics-early"
 
@@ -25,7 +25,7 @@ PreservedAnalyses LowerIntrinsicsEarlyPass::run(Function &f,
   // parameters so we can control which intrinsics are to be lowered.
   KitIntrKinds kindsToLower = KitIntrKind::SerialNumThreads |
                               KitIntrKind::CPUAlloca | KitIntrKind::CPUReduce;
-  if (detail::LowerIntrinsicsImpl(tto, kindsToLower).runOn(f))
+  if (LowerIntrinsics(tto, kindsToLower).runOn(f))
     return PreservedAnalyses::none();
   return PreservedAnalyses::all();
 }

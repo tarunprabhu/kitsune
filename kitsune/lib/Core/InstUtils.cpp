@@ -214,12 +214,13 @@ bool llvm::isIntrinsicCall(const Instruction &inst, Intrinsic::ID id) {
 }
 
 KitIntrKind llvm::getKitIntrKind(const CallInst &call) {
-  std::optional<TTID> tt = getTTIDFromKitIntrCall(call);
-  if (!tt.has_value())
+  Intrinsic::ID id = call.getIntrinsicID();
+  if (!isKitIntrinsic(id))
     return KitIntrKind::Unknown;
 
-  bool gpu = isGPUTT(*tt);
-  switch (call.getIntrinsicID()) {
+  TTID tt = *getTTIDFromKitIntrCall(call);
+  bool gpu = isGPUTT(tt);
+  switch (id) {
   case Intrinsic::kit_cpu_num_threads:
     if (tt == TTID::Serial)
       return KitIntrKind::SerialNumThreads;

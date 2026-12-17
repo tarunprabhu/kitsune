@@ -21,9 +21,14 @@ add_llvm_component_library(LLVMKitTransforms
   LocalizeReductions.cpp
   LoopWrapping.cpp
   LowerGPUIndexIntrinsics.cpp
+  LowerGPUMemoryIntrinsics.cpp
   LowerGPUWarpIntrinsics.cpp
   LowerIntrinsics.cpp
   LowerIntrinsicsEarly.cpp
+  LowerLaunchIntrinsics.cpp
+  LowerMemoryIntrinsics.cpp
+  LowerMobileIntrinsics.cpp
+  LowerOtherIntrinsics.cpp
   LowerReduceIntrinsics.cpp
   PrefetchForDevice.cpp
   PrepareTapirLoops.cpp
