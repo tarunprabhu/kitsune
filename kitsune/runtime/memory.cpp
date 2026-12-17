@@ -69,9 +69,7 @@ extern "C" [[gnu::malloc]] void *__kitrt_malloc(uint64_t bytes) {
   return malloc(bytes);
 }
 
-extern "C" void __kitrt_free(void *ptr) {
-  free(ptr);
-}
+extern "C" void __kitrt_free(void *ptr) { free(ptr); }
 
 extern "C" [[gnu::malloc]] void *__kitrt_default_mem_alloc(uint64_t bytes) {
   void *ptr = malloc(bytes);

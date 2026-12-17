@@ -95,7 +95,7 @@ ReduceStrategy ComputeStrategy::computeStrategyGPU(const ReductionInfo &redxn,
 }
 
 ReduceStrategy ComputeStrategy::computeStrategy(const ReductionInfo &redxn,
-                                                   const Loop &loop) {
+                                                const Loop &loop) {
   TTID tt = redxn.tt;
   if (tt == TTID::Serial)
     return ReduceStrategy::Naive;

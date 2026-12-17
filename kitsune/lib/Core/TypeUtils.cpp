@@ -39,7 +39,7 @@ PointerType *llvm::getMobileTy(LLVMContext &ctx) {
   return PointerType::get(ctx, KitAS::Mobile);
 }
 
-ArrayType* llvm::getByteArrayType(LLVMContext &ctx, unsigned size) {
+ArrayType *llvm::getByteArrayType(LLVMContext &ctx, unsigned size) {
   Type *i8 = Type::getInt8Ty(ctx);
   return ArrayType::get(i8, size);
 }
