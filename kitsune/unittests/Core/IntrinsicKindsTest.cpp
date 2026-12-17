@@ -15,13 +15,13 @@ using namespace llvm;
 namespace {
 
 TEST(KitIntrinsicKinds, contains) {
-  KitIntrKinds none;
+  KitIntrKinds none = KitIntrKinds::none();
   EXPECT_FALSE(none.contains(KitIntrKind::Unknown));
   EXPECT_FALSE(none.contains(KitIntrKind::Other));
   EXPECT_FALSE(none.contains(KitIntrKind::SerialNumThreads));
   EXPECT_FALSE(none.contains(KitIntrKind::GPUAlloca));
 
-  KitIntrKinds all = -1L;
+  KitIntrKinds all = KitIntrKinds::all();
   EXPECT_FALSE(all.contains(KitIntrKind::Unknown));
   EXPECT_TRUE(all.contains(KitIntrKind::Other));
   EXPECT_TRUE(all.contains(KitIntrKind::GPUReduce));

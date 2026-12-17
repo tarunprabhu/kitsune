@@ -117,6 +117,10 @@ public:
     this->mask |= other.mask;
     return *this;
   }
+
+public:
+  static constexpr KitIntrKinds none() { return KitIntrKinds(0); }
+  static constexpr KitIntrKinds all() { return KitIntrKinds(-1L); }
 };
 
 // Convenience typedef.
