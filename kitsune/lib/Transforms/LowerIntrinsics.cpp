@@ -13,19 +13,15 @@
 //===----------------------------------------------------------------------===//
 
 #include "kitsune/Transforms/LowerIntrinsics.h"
-#include "kitsune/Core/AddrSpace.h"
-#include "kitsune/Core/BasicBlockUtils.h"
 #include "kitsune/Core/InstUtils.h"
 #include "kitsune/Core/IntrinsicUtils.h"
-#include "kitsune/Core/TypeUtils.h"
-#include "kitsune/Core/ValueUtils.h"
-#include "llvm/ADT/SmallVector.h"
-#include "llvm/IR/Constants.h"
 #include "llvm/IR/IRBuilder.h"
 #include "llvm/IR/Instructions.h"
 #include "llvm/IR/Module.h"
 
 #include <map>
+
+#define DEBUG_TYPE "kit-lower-intrinsics"
 
 using namespace llvm;
 
@@ -298,4 +294,20 @@ bool LowerIntrinsics::runOn(Module &m) {
     if (f.size())
       changed |= runOn(f);
   return changed;
+}
+
+//==------------------------------------------------------------------------==//
+
+LowerIntrinsicsPass::LowerIntrinsicsPass(const TTOptions &tto)
+    : LowerIntrinsicsPass(tto, KitIntrKinds::all()) {}
+
+LowerIntrinsicsPass::LowerIntrinsicsPass(const TTOptions &tto,
+                                         KitIntrKinds kindsToLower)
+    : tto(tto), kindsToLower(kindsToLower) {}
+
+PreservedAnalyses LowerIntrinsicsPass::run(Function &f,
+                                           FunctionAnalysisManager &am) {
+  if (LowerIntrinsics(tto, kindsToLower).runOn(f))
+    return PreservedAnalyses::none();
+  return PreservedAnalyses::all();
 }

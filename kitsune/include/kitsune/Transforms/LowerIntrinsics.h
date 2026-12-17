@@ -157,9 +157,11 @@ public:
 class LowerIntrinsicsPass : public KitPass<LowerIntrinsicsPass> {
 private:
   const TTOptions &tto;
+  KitIntrKinds kindsToLower;
 
 public:
-  LowerIntrinsicsPass(const TTOptions &tto) : tto(tto) {}
+  LowerIntrinsicsPass(const TTOptions &tto);
+  LowerIntrinsicsPass(const TTOptions &tto, KitIntrKinds kindsToLower);
 
   PreservedAnalyses run(Function &f, FunctionAnalysisManager &am);
 };

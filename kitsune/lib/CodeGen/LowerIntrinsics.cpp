@@ -40,7 +40,7 @@ public:
   void getAnalysisUsage(AnalysisUsage &au) const override {}
 
   bool runOnFunction(Function &f) override {
-    return LowerIntrinsics(tto, KitIntrKinds::Other).runOn(f);
+    return LowerIntrinsics(tto, KitIntrKinds::all()).runOn(f);
   }
 
 public:
@@ -58,11 +58,4 @@ INITIALIZE_PASS_END(LowerIntrinsicsLegacyPass, DEBUG_TYPE,
 
 FunctionPass *llvm::createLowerIntrinsicsLegacyPass(const TTOptions &tto) {
   return new LowerIntrinsicsLegacyPass(tto);
-}
-
-PreservedAnalyses LowerIntrinsicsPass::run(Function &f,
-                                           FunctionAnalysisManager &am) {
-  if (LowerIntrinsics(tto, KitIntrKinds::Other).runOn(f))
-    return PreservedAnalyses::none();
-  return PreservedAnalyses::all();
 }
