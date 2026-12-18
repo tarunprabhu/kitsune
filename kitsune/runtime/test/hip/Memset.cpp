@@ -10,10 +10,9 @@
 #include "common/unreachable.h"
 #include "hip/kithip.h"
 
-#include "gtest/gtest.h"
-
 #include <cstdint>
 #include <cstdlib>
+#include <limits>
 
 template <typename T> static T min() { return std::numeric_limits<T>::min(); }
 
