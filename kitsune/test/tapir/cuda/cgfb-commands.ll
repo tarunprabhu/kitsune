@@ -17,3 +17,4 @@
 ; CHECK-SAME: --64
 ; CHECK-SAME: --create
 ; CHECK-SAME: {{.+}}.cufatbin
+; CHECK-SAME: --image3=kind=elf,sm=86,file=[[ASMFILE]]

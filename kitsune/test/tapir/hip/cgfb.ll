@@ -6,8 +6,8 @@
 ; RUN:     | FileCheck %s
 ;
 ; CHECK-NOT: @{{.+}}.bc{{.*}} = constant [{{[0-9]+}} x i8] c"{{.+}}"
-; CHECK: @{{.+}}.fb{{.*}} = constant [{{[0-9]+}} x i8] c"{{[^,]+}}",
-; CHECK-SAME: section ".hip_fatbin"
+; CHECK: @{{.+}}.fb{{.*}} = constant [{{[0-9]+}} x i8] c"{{.+}}", section
+; CHECK-SAME: ".hip_fatbin"
 ; CHECK-SAME: !kit.gv ![[MD:[0-9]+]]
 ;
 ; CHECK-DAG: ![[MD]] = distinct !{![[MD]], ![[DC:[0-9]+]]}

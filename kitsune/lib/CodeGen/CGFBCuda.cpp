@@ -185,16 +185,16 @@ CGFBCuda::createFatBinary(ToolOutputFile &asmFile) {
   args.push_back("--create");
   args.push_back(fatbinFilename);
 
-  // args is a vector of StringRefs. Since it doesn't own the contents, the
-  // contents of args must live at least as long as args. If imgArgs is declared
-  // inside the conditional, it will go out of scope when the body of the
-  // conditional is exited.
-  std::string imgArgs;
-  if constexpr (kitCudaMajorVersion() < 13) {
-    imgArgs = join_items("", "--image=profile=", tto.getCudaArch(),
-                         ",file=", asmFile.getFilename());
-    args.push_back(imgArgs);
-  }
+  // args is a vector of StringRef's, so we need the underlying string to live
+  // at least as long as args itself. The value of the sm parameter in the
+  // command below is expected to only be the architecture number without the
+  // leading 'sm_'.
+  assert(tto.getCudaArch().starts_with("sm_") &&
+         "Cuda architecture starts with sm_");
+  std::string imgArgs =
+      join_items("", "--image3=kind=elf,sm=", tto.getCudaArch().substr(3),
+                 ",file=", asmFile.getFilename());
+  args.push_back(imgArgs);
 
   // FIXME: This code looks like it is broken.
   // std::list<std::string> PTXFilesArgList;

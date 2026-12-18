@@ -340,7 +340,7 @@ if (KITSUNE_CUDA_ENABLED)
   # working range.
 
   # The minimum cuda version that is supported
-  set(KITSUNE_CUDA_VERSION_MIN 12.8)
+  set(KITSUNE_CUDA_VERSION_MIN 13.0)
 
   # The lowest unsupported cuda version that is greater than the minimum
   # supported version
