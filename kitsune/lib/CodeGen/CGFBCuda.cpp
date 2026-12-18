@@ -41,29 +41,35 @@ private:
   const detail::CGFBOptions &cgfbOpts;
 
 private:
-  std::unique_ptr<ToolOutputFile> generatePTX(Module &km);
-  std::unique_ptr<ToolOutputFile> assemblePTX(ToolOutputFile &ptxFile);
-  std::unique_ptr<ToolOutputFile> createFatBinary(ToolOutputFile &asmFile);
+  /// Generate PTX from the device module. This is obtained from the embedded
+  /// bitcode in the host module.
+  std::unique_ptr<ToolOutputFile> generatePTX(Module &devM);
+
+  /// Generate a cubin, i.e. a cuda binary consisting of NVIDA device code from
+  /// the given PTX file. On ELF-based systems, this will be a fully linked
+  /// binary.
+  std::unique_ptr<ToolOutputFile> compilePTX(ToolOutputFile &ptxFile);
+
+  /// Generate a multi-architecture "fat" binary from the given .cubin.
+  std::unique_ptr<ToolOutputFile> createFatBinary(ToolOutputFile &objFile);
 
 public:
-  CGFBCuda(const TTOptions &tto, const detail::CGFBOptions &cgfbOpts);
+  CGFBCuda(const TTOptions &tto, const detail::CGFBOptions &cgfbOpts)
+      : tto(tto), cgfbOpts(cgfbOpts) {}
 
   bool run(GlobalVariable &gfb, const GlobalVariable &gbc);
 };
 
 } // namespace
 
-CGFBCuda::CGFBCuda(const TTOptions &tto, const detail::CGFBOptions &cgfbOpts)
-    : tto(tto), cgfbOpts(cgfbOpts) {}
-
-std::unique_ptr<ToolOutputFile> CGFBCuda::generatePTX(Module &km) {
+std::unique_ptr<ToolOutputFile> CGFBCuda::generatePTX(Module &devM) {
   LLVM_DEBUG(dbgs() << "\t- generating ptx...\n");
 
   // Translate the device module from LLVM-IR to PTX. This creates an
   // intermediate PTX file.
   SmallString<1024> ptxFilename;
   std::string model =
-      join_items("-", "kitcu", "%%%%%%%%", sys::path::filename(km.getName()));
+      join_items("-", "kitcu", "%%%%%%%%", sys::path::filename(devM.getName()));
   sys::fs::createUniquePath(model.c_str(), ptxFilename, true);
   sys::path::replace_extension(ptxFilename, ".ptx");
   LLVM_DEBUG(dbgs() << "\t- ptx file: '" << ptxFilename << "'.\n");
@@ -91,28 +97,27 @@ std::unique_ptr<ToolOutputFile> CGFBCuda::generatePTX(Module &km) {
                               /*DwoOut=*/nullptr, CodeGenFileType::AssemblyFile,
                               /*DisableVerify=*/false))
     report_fatal_error(Twine("PTX generation failed: ") + ec.message());
-  passMgr.run(km);
+  passMgr.run(devM);
 
   LLVM_DEBUG(dbgs() << "PTX generation complete.\n\n");
   return ptxFile;
 }
 
-std::unique_ptr<ToolOutputFile> CGFBCuda::assemblePTX(ToolOutputFile &ptxFile) {
+std::unique_ptr<ToolOutputFile> CGFBCuda::compilePTX(ToolOutputFile &ptxFile) {
   LLVM_DEBUG(dbgs() << "\t- generating asm...\n");
 
-  std::string ptxFilename = ptxFile.getFilename().str();
-  SmallString<255> asmFilename(ptxFilename);
-  sys::path::replace_extension(asmFilename, ".s");
-  LLVM_DEBUG(dbgs() << "\t- asm file: '" << ptxFilename << "'.\n");
+  SmallString<255> cubinFilename(ptxFile.getFilename());
+  sys::path::replace_extension(cubinFilename, ".cubin");
+  LLVM_DEBUG(dbgs() << "\t- cubin file: '" << cubinFilename << "'.\n");
 
   std::error_code ec;
-  auto asmFile = std::make_unique<ToolOutputFile>(asmFilename, ec,
-                                                  sys::fs::OpenFlags::OF_None);
+  auto cubinFile = std::make_unique<ToolOutputFile>(
+      cubinFilename, ec, sys::fs::OpenFlags::OF_None);
   if (ec)
-    report_fatal_error(Twine("Could not create asm file: ") + ec.message());
+    report_fatal_error(Twine("Could not create cubin file: ") + ec.message());
 
   // Build the command line for ptxas.
-  std::vector<StringRef> args;
+  SmallVector<StringRef, 8> args;
 
   StringRef ptxas = kitCudaPtxas();
   args.push_back(ptxas);
@@ -136,11 +141,10 @@ std::unique_ptr<ToolOutputFile> CGFBCuda::assemblePTX(ToolOutputFile &ptxFile) {
   args.push_back("--opt-level");
   args.push_back(optLevel);
 
-  std::string scodeFilename = asmFile->getFilename().str();
   args.push_back("--output-file");
-  args.push_back(scodeFilename);
+  args.push_back(cubinFilename.str());
 
-  args.push_back(ptxFilename);
+  args.push_back(ptxFile.getFilename());
 
   LLVM_DEBUG({
     dbgs() << "\t- ptxas command line:\n";
@@ -162,15 +166,15 @@ std::unique_ptr<ToolOutputFile> CGFBCuda::assemblePTX(ToolOutputFile &ptxFile) {
                           &errMsg))
     report_fatal_error(Twine("'ptxas' failed: ") + errMsg);
 
-  LLVM_DEBUG(dbgs() << "asm file generation complete.\n\n");
-  return asmFile;
+  LLVM_DEBUG(dbgs() << "cubin file generation complete.\n\n");
+  return cubinFile;
 }
 
 std::unique_ptr<ToolOutputFile>
-CGFBCuda::createFatBinary(ToolOutputFile &asmFile) {
+CGFBCuda::createFatBinary(ToolOutputFile &cubinFile) {
   LLVM_DEBUG(dbgs() << "\t- generating fatbin...\n");
 
-  SmallString<255> fatbinFilename(asmFile.getFilename());
+  SmallString<255> fatbinFilename(cubinFile.getFilename());
   sys::path::replace_extension(fatbinFilename, ".cufatbin");
   LLVM_DEBUG(dbgs() << "\t- fatbin file '" << fatbinFilename << "'.\n");
 
@@ -193,7 +197,7 @@ CGFBCuda::createFatBinary(ToolOutputFile &asmFile) {
          "Cuda architecture starts with sm_");
   std::string imgArgs =
       join_items("", "--image3=kind=elf,sm=", tto.getCudaArch().substr(3),
-                 ",file=", asmFile.getFilename());
+                 ",file=", cubinFile.getFilename());
   args.push_back(imgArgs);
 
   // FIXME: This code looks like it is broken.
@@ -240,19 +244,19 @@ CGFBCuda::createFatBinary(ToolOutputFile &asmFile) {
 }
 
 bool CGFBCuda::run(GlobalVariable &gfb, const GlobalVariable &gbc) {
-  Expected<std::unique_ptr<Module>> kmOrErr = parseEmbBCGlobal(gbc);
-  if (not kmOrErr)
-    exitOnError(kmOrErr.takeError());
+  Expected<std::unique_ptr<Module>> devMOrErr = parseEmbBCGlobal(gbc);
+  if (not devMOrErr)
+    exitOnError(devMOrErr.takeError());
 
-  std::unique_ptr<Module> km = std::move(kmOrErr.get());
-  std::unique_ptr<ToolOutputFile> ptxFile = generatePTX(*km);
-  std::unique_ptr<ToolOutputFile> asmFile = assemblePTX(*ptxFile);
-  std::unique_ptr<ToolOutputFile> fatbinFile = createFatBinary(*asmFile);
+  std::unique_ptr<Module> devM = std::move(devMOrErr.get());
+  std::unique_ptr<ToolOutputFile> ptxFile = generatePTX(*devM);
+  std::unique_ptr<ToolOutputFile> cubinFile = compilePTX(*ptxFile);
+  std::unique_ptr<ToolOutputFile> fatbinFile = createFatBinary(*cubinFile);
   detail::embedFatBinary(*fatbinFile, gfb);
 
   if (cgfbOpts.keepFiles) {
     ptxFile->keep();
-    asmFile->keep();
+    cubinFile->keep();
     fatbinFile->keep();
   }
   return true;

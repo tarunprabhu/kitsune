@@ -10,11 +10,11 @@
 ; CHECK-SAME: --gpu-name sm_86
 ; CHECK-SAME: --warn-on-spills
 ; CHECK-SAME: --opt-level 1
-; CHECK-SAME: --output-file [[ASMFILE:.+[.]s]]
+; CHECK-SAME: --output-file [[CUBINFILE:.+[.]cubin]]
 ; CHECK-SAME: {{.+}}.ptx
 ;
 ; CHECK: fatbinary
 ; CHECK-SAME: --64
 ; CHECK-SAME: --create
 ; CHECK-SAME: {{.+}}.cufatbin
-; CHECK-SAME: --image3=kind=elf,sm=86,file=[[ASMFILE]]
+; CHECK-SAME: --image3=kind=elf,sm=86,file=[[CUBINFILE]]
