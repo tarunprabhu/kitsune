@@ -60,6 +60,7 @@
 #include "common/logging.h"
 #include "common/unreachable.h"
 
+#include <cmath>
 #include <execinfo.h>
 #include <thread>
 
