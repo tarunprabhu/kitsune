@@ -225,9 +225,15 @@ void CudaContext::initialize(void) {
 
 void CudaContext::finalize(void) {
   KIT_NVTX_PUSH("kitcuda:finalize", KIT_NVTX_CLEANUP);
-  __kitcuda_destroy_thread_streams();
-  __kitrt_destroy_memory_map(__kitcuda_mem_destroy);
-  // Note that all resources associated with the context will be destroyed.
+  // FIXME: This context is destroyed when the destructor of the global
+  // singleton runs. The cuda driver may already have cleaned things up at this
+  // point. Destroying the thread streams may fail here. Until we can figure out
+  // how to deal with this in a clean way, just don't clean up after ourselves.
+
+  // __kitcuda_destroy_thread_streams();
+  // __kitrt_destroy_memory_map(__kitcuda_mem_destroy);
+
+  // // Note that all resources associated with the context will be destroyed.
   // CU_SAFE_CALL(cuDevicePrimaryCtxReset_v2_p(_kitcuda_device));
   _kitcuda_initialized = false;
   KIT_NVTX_POP();
