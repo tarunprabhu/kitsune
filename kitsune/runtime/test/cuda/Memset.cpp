@@ -7,12 +7,15 @@
 //
 // RUN: %exe
 
+#include "TestHelpers.h"
 #include "common/unreachable.h"
 #include "cuda/kitcuda.h"
 
 #include <cstdint>
 #include <cstdlib>
 #include <limits>
+
+CTOR(RT_CUDA)
 
 template <typename T> static T min() { return std::numeric_limits<T>::min(); }
 
