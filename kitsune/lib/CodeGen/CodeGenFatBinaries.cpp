@@ -13,59 +13,38 @@
 //===----------------------------------------------------------------------===//
 
 #include "kitsune/CodeGen/CodeGenFatBinaries.h"
-#include "CGFBImpl.h"
+#include "CGFB.h"
 #include "kitsune/Config/Config.h"
 #include "kitsune/Core/EmbUtils.h"
 #include "kitsune/Core/OptimizationLevelUtils.h"
 #include "kitsune/Core/TTOptions.h"
-#include "kitsune/Core/TTUtils.h"
 #include "kitsune/Support/CommandLineOptions.h"
-#include "kitsune/Support/ToString.h"
-#include "llvm/ADT/StringExtras.h"
 #include "llvm/IR/LegacyPassManager.h"
-#include "llvm/IR/Module.h"
-#include "llvm/MC/TargetRegistry.h"
 #include "llvm/Pass.h"
-#include "llvm/Support/CommandLine.h"
-#include "llvm/Support/IOSandbox.h"
-#include "llvm/Support/MemoryBuffer.h"
-#include "llvm/Support/ToolOutputFile.h"
-#include "llvm/Target/TargetMachine.h"
 
 using namespace llvm;
 
 static cl::opt<bool>
     clKeepFiles("cgfb-keep-files", cl::init(false), cl::Hidden,
                 cl::desc("Do not delete intermediate files created during "
-                         "generation of the fat binaries"),
+                         "device code generation"),
                 cl::cat(cl::catKitClDevOpts));
 
-// Override the optimization used by the target machine. If this is not
-// explicitly set, it will use the optimization level set in the
-// TTOptions.
+// Override the optimization level used by the target machine. If this is not
+// explicitly set, it will use the optimization level set in the TTOptions,
+// which is usually whatever was passed to the frontend.
 static cl::opt<CodeGenOptLevel> clCGOptLevel(
     cl::init(CodeGenOptLevel::Default), cl::Hidden,
     cl::values(clEnumValN(CodeGenOptLevel::None, "cgfb-O0", ""),
                clEnumValN(CodeGenOptLevel::Less, "cgfb-O1", ""),
                clEnumValN(CodeGenOptLevel::Default, "cgfb-O2", ""),
                clEnumValN(CodeGenOptLevel::Aggressive, "cgfb-O3", "")),
+    cl::desc("Override the optimization level used by the target machine"),
     cl::cat(cl::catKitClDevOpts));
 
-// FIXME: Check if this is something that could be enabled and do so, if
-// possible.
-//
-// The default mode of the transformation is to embed a single fat binary
-// image for the selected target architecture. With this flag set, the PTX
-// form of the code will also be embedded into the fat binary. static
-// cl::opt<bool> clEmbedPTXInFatbinaries(
-//     "cgfb-embed-ptx", cl::init(false), cl::Hidden,
-//     cl::desc("Embed PTX code in the fat binaries generated for the cuda "
-//              "tapir target (NOT YET IMPLEMENTED)"));
-
-// Override the optimization level used by ptxas when generating GPU code.
-// If this is not explicitly set, it will use the optimization level set in
-// the TTOptions, which is usually whatever was passed to the
-// frontend.
+// Override the optimization level used by ptxas when generating GPU code. If
+// this is not explicitly set, it will use the optimization level set in the
+// TTOptions, which is usually whatever was passed to the frontend.
 static cl::opt<OptimizationLevel> clPtxasOptLevel(
     cl::init(OptimizationLevel::O3), cl::Hidden,
     cl::values(
@@ -73,13 +52,8 @@ static cl::opt<OptimizationLevel> clPtxasOptLevel(
         clEnumValN(OptimizationLevel::O1, "cgfb-ptxas-O1", "Pass O1 to ptxas"),
         clEnumValN(OptimizationLevel::O2, "cgfb-ptxas-O2", "Pass O2 to ptxas"),
         clEnumValN(OptimizationLevel::O3, "cgfb-ptxas-O3", "Pass O3 to ptxas")),
-    cl::desc("Override the optimization level passed to ptxas"),
+    cl::desc("Override the optimization level used by ptxas"),
     cl::cat(cl::catKitClDevOpts));
-
-// @{
-
-// These options are mainly used by the tests, but could be useful for
-// debugging.
 
 static cl::opt<bool> clDebugCommandLines(
     "cgfb-###", cl::init(false), cl::Hidden,
@@ -102,40 +76,8 @@ static cl::opt<bool>
                          cl::Hidden, cl::desc("Print target options to stderr"),
                          cl::cat(cl::catKitClDevOpts));
 
-// @}
-
-void llvm::detail::embedFatBinary(ToolOutputFile &fatbinFile,
-                                  GlobalVariable &g) {
-  sys::sandbox::ScopedSetting disableSandbox = sys::sandbox::scopedDisable();
-  ErrorOr<std::unique_ptr<MemoryBuffer>> bufOrErr =
-      MemoryBuffer::getFile(fatbinFile.getFilename());
-  if (std::error_code ec = bufOrErr.getError()) {
-    report_fatal_error(StringRef(llvm::join_items(
-        " ", "failed to load fat binary image:", ec.message())));
-  }
-
-  std::unique_ptr<MemoryBuffer> fb = std::move(bufOrErr.get());
-  resetEmbFBGlobal(*fb, g);
-}
-
-void llvm::detail::debugTargetMachine(const TargetMachine &tm,
-                                      raw_ostream &os) {
-  const Target &tgt = tm.getTarget();
-  os << "Target Machine:\n";
-  os << "  Name: " << tgt.getName() << "\n";
-  os << "  Description: " << tgt.getShortDescription() << "\n";
-  os << "  Backend: " << tgt.getBackendName() << "\n";
-  os << "  Triple: " << tm.getTargetTriple().str() << "\n";
-  os << "  CPU: " << tm.getTargetCPU() << "\n";
-  os << "  Features: " << tm.getTargetFeatureString() << "\n";
-  os << "  Code model: " << toString(tm.getCodeModel()) << "\n";
-  os << "  Relocation model: " << toString(tm.getRelocationModel()) << "\n";
-  os << "  Optimization level: " << toString(tm.getOptLevel()) << "\n";
-}
-
 namespace {
 
-/// Implementation class to compile the embedded bitcode to fat binaries.
 class CodeGenFatBinaries {
 private:
   const TTOptions &tto;
@@ -188,14 +130,19 @@ public:
   CodeGenFatBinaries(const TTOptions &tto) : tto(tto) {}
 
   bool run(Module &m) {
-    bool changed = false;
+    // If a primary tapir target ID has not been set, then tapir lowering was
+    // not enabled and there is nothing to be done.
+    if (!tto.hasTTID())
+      return false;
 
     initializeCGFBOptions(m);
+
+    bool changed = false;
     for (TTID tt : kitKnownEmbBCTTs()) {
       GlobalVariable *bc = getEmbBCGlobal(tt, m);
-      GlobalVariable *fb = getEmbFBGlobal(tt, m);
-      if (bc and fb) {
-        changed |= cgfb(*fb, *bc, tt);
+      GlobalVariable *dc = getEmbFBGlobal(tt, m);
+      if (bc and dc) {
+        changed |= cgfb(*dc, *bc, tt);
         bc->eraseFromParent();
       }
     }
@@ -204,7 +151,7 @@ public:
   }
 };
 
-/// Legacy pass to compile the embedded bitcode to fat binaries.
+/// Legacy pass to compile the embedded bitcode to device code.
 class CodeGenFatBinariesLegacyPass : public ModulePass {
 protected:
   const TTOptions &tto;
@@ -217,14 +164,12 @@ public:
   }
 
   StringRef getPassName() const override {
-    return "Generate Kitsune fat binaries";
+    return "Compile embedded bitcode (Kitsune)";
   }
 
   void getAnalysisUsage(AnalysisUsage &au) const override {}
 
   bool runOnModule(Module &m) override {
-    if (!tto.hasTTID())
-      return false;
     return CodeGenFatBinaries(tto).run(m);
   }
 
@@ -236,9 +181,9 @@ public:
 
 char CodeGenFatBinariesLegacyPass::ID = 0;
 INITIALIZE_PASS_BEGIN(CodeGenFatBinariesLegacyPass, DEBUG_TYPE,
-                      "Compile Kitsune fat binaries", false, false)
+                      "Compile Kitsune embedded bitcode", false, false)
 INITIALIZE_PASS_END(CodeGenFatBinariesLegacyPass, DEBUG_TYPE,
-                    "Compile Kitsune fat binaries", false, false)
+                    "Compile Kitsune embedded bitcode", false, false)
 
 ModulePass *llvm::createCodeGenFatBinariesLegacyPass(const TTOptions &tto) {
   return new CodeGenFatBinariesLegacyPass(tto);
@@ -246,14 +191,9 @@ ModulePass *llvm::createCodeGenFatBinariesLegacyPass(const TTOptions &tto) {
 
 PreservedAnalyses CodeGenFatBinariesPass::run(Module &m,
                                               ModuleAnalysisManager &mam) {
-  // If a primary tapir target ID has not been set, then tapir lowering was not
-  // enabled and there is nothing to be done.
-  if (!tto.hasTTID())
-    return PreservedAnalyses::all();
-
   CodeGenFatBinaries(tto).run(m);
 
-  // This does not invalidate any analyses, even if any fat binaries were
-  // generated since only global variables will have been modified.
+  // This does not invalidate any analyses, since, at most, only the
+  // initializers of global variables will have been modified.
   return PreservedAnalyses::all();
 }

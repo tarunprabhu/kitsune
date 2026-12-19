@@ -1,4 +1,5 @@
 add_llvm_component_library(LLVMKitCodeGen
+  CGFB.cpp
   CGFBCuda.cpp
   CGFBHip.cpp
   CodeGenFatBinaries.cpp

@@ -13,9 +13,8 @@
 ; Check that the intermediate files are cleaned up by default.
 ;
 ; RUN: %kit-enc --tapir=cuda %s \
-; RUN:     | opt --tapir=cuda -disable-output \
-; RUN:            -passes='kit-cgfb'
-; RUN: not ls -l %t/kitcu-*.*
+; RUN:     | opt --tapir=cuda -passes='kit-cgfb' -disable-output
+; RUN: not ls -l %t/kit-cuda-*.*
 ;
 ; ------------------------------------------------------------------------------
 ;
@@ -26,12 +25,12 @@
 ; RUN: %kit-enc --tapir=cuda %s \
 ; RUN:     | opt --tapir=cuda -disable-output \
 ; RUN:           -passes='kit-cgfb' -cgfb-keep-files
-; RUN: ls -l %t/kitcu-*.* | FileCheck %s -check-prefix=EXT
-; RUN: ls -l %t/kitcu-*.* | FileCheck %s -check-prefix=COUNT
+; RUN: ls -l %t/kit-cuda-*.* | FileCheck %s -check-prefix=EXT
+; RUN: ls -l %t/kit-cuda-*.* | FileCheck %s -check-prefix=COUNT
 ;
-; EXT-DAG: {{[.]cufatbin$}}
 ; EXT-DAG: {{[.]ptx$}}
 ; EXT-DAG: {{[.]cubin$}}
+; EXT-DAG: {{[.]cufatbin$}}
 ; COUNT-COUNT-3: {{.+}}
 ;
 ; ------------------------------------------------------------------------------

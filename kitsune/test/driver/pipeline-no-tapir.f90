@@ -56,4 +56,4 @@
 ! CHECK-NOT:   Running pass:       GenerateCtorsPass
 ! CHECK-NOT:                       Lower Kitsune intrinsics
 ! CHECK-NOT:                       Strip Kitsune address spaces
-! CHECK-NOT:                       Generate Kitsune fat binaries
+! CHECK-NOT:                       Compile embedded bitcode (Kitsune)

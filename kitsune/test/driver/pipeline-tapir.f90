@@ -42,7 +42,7 @@
 ! O0-NOT:      Running pass:       GenerateCtorsPass
 ! O0-NOT:                          Lower Kitsune intrinsics
 ! O0-NOT:                          Strip Kitsune address spaces
-! O0-NOT:                          Generate Kitsune fat binaries
+! O0-NOT:                          Compile embedded bitcode (Kitsune)
 !
 ! -----------------------------------------------------------------------------
 ! If the --tapir argument is provided, all Tapir and Kitsune passes should run.
@@ -116,7 +116,7 @@
 ! O123:                            Lower Kitsune intrinsics
 ! O123:                            Dead Global Elimination
 ! O123:                            Strip Kitsune address spaces
-! O123:                            Generate Kitsune fat binaries
+! O123:                            Compile embedded bitcode (Kitsune)
 !
 ! ------------------------------------------------------------------------------
 ! The instrumentation pass will only run if instrumentation is explicitly

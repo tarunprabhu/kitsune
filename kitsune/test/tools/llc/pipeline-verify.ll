@@ -65,7 +65,7 @@
 ; NOVERIFY-NOT:      Module Verifier
 ; PASSES-NEXT:       FunctionPass Manager
 ; PASSES-NEXT:       Module Verifier
-; ALL-NEXT:          Generate Kitsune fat binaries
+; ALL-NEXT:          Compile embedded bitcode (Kitsune)
 ; NOVERIFY-NOT:      Module Verifier
 ; CODEGEN-NEXT:      FunctionPass Manager
 ; CODEGEN-NEXT:      Module Verifier

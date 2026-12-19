@@ -15,7 +15,7 @@
 ;
 ; DEFAULT-NOT:     Strip Kitsune address spaces
 ; DEFAULT-NOT:     Lower Kitsune intrinsics
-; DEFAULT-NOT:     Generate Kitsune fat binaries
+; DEFAULT-NOT:     Compile embedded bitcode (Kitsune)
 ;
 ; -----------------------------------------------------------------------------
 ; If the --tapir option is provided to llc, the Kitsune passes are run at all
@@ -37,6 +37,6 @@
 ; TAPIR-NEXT:      Lower Kitsune intrinsics
 ; TAPIR-NEXT:      Dead Global Elimination
 ; TAPIR-NEXT:      Strip Kitsune address spaces
-; TAPIR-NEXT:      Generate Kitsune fat binaries
+; TAPIR-NEXT:      Compile embedded bitcode (Kitsune)
 ;
 ; -----------------------------------------------------------------------------

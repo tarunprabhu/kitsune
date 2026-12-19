@@ -15,7 +15,7 @@
 ; RUN: %kit-enc --tapir=hip %s \
 ; RUN:     | opt --tapir=hip --tapir-lld=ld.lld -disable-output \
 ; RUN:            -passes='kit-cgfb'
-; RUN: not ls -l %t/kithip-*.*
+; RUN: not ls -l %t/kit-hip-*.*
 ;
 ; ------------------------------------------------------------------------------
 ;
@@ -25,11 +25,11 @@
 ; RUN: %kit-enc --tapir=hip %s \
 ; RUN:     | opt --tapir=hip --tapir-lld=ld.lld -disable-output \
 ; RUN:           -passes='kit-cgfb' -cgfb-keep-files
-; RUN: ls -l %t/kithip-*.* | FileCheck %s -check-prefix=EXT
-; RUN: ls -l %t/kithip-*.* | FileCheck %s -check-prefix=COUNT
+; RUN: ls -l %t/kit-hip-*.* | FileCheck %s -check-prefix=EXT
+; RUN: ls -l %t/kit-hip-*.* | FileCheck %s -check-prefix=COUNT
 ;
-; EXT-DAG: {{[.]amdgpu.o}}
-; EXT-DAG: {{[.]amdgpu.so}}
+; EXT-DAG: {{[.]o$}}
+; EXT-DAG: {{[.]amdgpu.so$}}
 ; COUNT-COUNT-2: {{.+}}
 ;
 ; ------------------------------------------------------------------------------
