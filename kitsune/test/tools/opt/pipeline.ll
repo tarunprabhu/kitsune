@@ -38,7 +38,7 @@
 ; DEFAULT-NOT: Running pass:       HoistAllocasPass
 ; DEFAULT-NOT: Running pass:       EmbHoistAllocasPass
 ; DEFAULT-NOT: Running pass:       TapirToTargetPass
-; DEFAULT-NOT: Running pass:       PrefetchForDevicePass
+; DEFAULT-NOT: Running pass:       HostDevicePrefetchPass
 ; DEFAULT-NOT: Running pass:       EmbSimplifyPass
 ; DEFAULT-NOT: Running pass:       EmbLowerIntrinsicsPass
 ; DEFAULT-NOT: Running pass:       EmbDeadWarpIntrinsicEliminationPass
@@ -128,7 +128,7 @@
 ; O123:        Running pass:       TapirToTargetPass
 ;
 ; ... pipeline post-tapir
-; O123:        Running pass:       PrefetchForDevicePass
+; O123:        Running pass:       HostDevicePrefetchPass
 ; O123:        Running pass:       EmbSimplifyPass
 ; O123:        Running pass:       EmbLowerIntrinsicsPass
 ; O123:        Running pass:       EmbDeadWarpIntrinsicEliminationPass

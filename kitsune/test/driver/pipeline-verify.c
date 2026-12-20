@@ -158,7 +158,7 @@
 //
 // ... pipeline post-tapir
 // BEFORE-POST-TAPIR:  Running pass:       VerifierPass
-// ALL:                Running pass:       PrefetchForDevicePass
+// ALL:                Running pass:       HostDevicePrefetchPass
 // NOVERIFY-NOT:       Running pass:       VerifierPass
 // PASSES:             Running pass:       VerifierPass
 // ALL:                Running pass:       EmbSimplifyPass

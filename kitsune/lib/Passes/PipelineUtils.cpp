@@ -549,7 +549,7 @@ llvm::populateKitPostTapirPasses(PassBuilder &pb, OptimizationLevel optLevel,
 
   pb.invokeKitsunePostTapirEarlyEPCallbacks(mpm, optLevel);
 
-  addModulePass<PrefetchForDevicePass>(mpm, tto);
+  addFunctionPass<HostDevicePrefetchPass>(mpm, tto);
   addModulePass<EmbSimplifyPass>(mpm);
   addModulePass<EmbLowerIntrinsicsPass>(mpm, tto, KitIntrKind::GPUReduce);
   addModulePass<EmbDeadWarpIntrinsicEliminationPass>(mpm);

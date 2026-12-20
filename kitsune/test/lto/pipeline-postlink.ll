@@ -69,7 +69,7 @@
 ; O123:        Running pass:       TapirToTargetPass
 ;
 ; ... pipeline post-tapir
-; O123:        Running pass:       PrefetchForDevicePass
+; O123:        Running pass:       HostDevicePrefetchPass
 ; O123:        Running pass:       EmbSimplifyPass
 ; O123:        Running pass:       EmbLowerIntrinsicsPass
 ; O123:        Running pass:       EmbDeadWarpIntrinsicEliminationPass

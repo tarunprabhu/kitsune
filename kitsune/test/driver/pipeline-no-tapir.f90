@@ -43,7 +43,7 @@
 ! CHECK-NOT:   Running pass:       HoistAllocasPass
 ! CHECK-NOT:   Running pass:       EmbHoistAllocasPass
 ! CHECK-NOT:   Running pass:       TapirToTargetPass
-! CHECK-NOT:   Running pass:       PrefetchForDevicePass
+! CHECK-NOT:   Running pass:       HostDevicePrefetchPass
 ! CHECK-NOT:   Running pass:       EmbSimplifyPass
 ! CHECK-NOT:   Running pass:       EmbLowerIntrinsicsPass
 ! CHECK-NOT:   Running pass:       EmbDeadWarpIntrinsicEliminationPass

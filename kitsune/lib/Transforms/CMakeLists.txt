@@ -16,6 +16,7 @@ add_llvm_component_library(LLVMKitTransforms
   GenerateCtors.cpp
   GuardLoop.cpp
   HoistAllocas.cpp
+  HostDevicePrefetch.cpp
   IndVarCanonicalize.cpp
   Instrument.cpp
   LocalizeReductions.cpp
@@ -29,7 +30,6 @@ add_llvm_component_library(LLVMKitTransforms
   LowerMobileIntrinsics.cpp
   LowerOtherIntrinsics.cpp
   LowerReduceIntrinsics.cpp
-  PrefetchForDevice.cpp
   PrepareTapirLoops.cpp
   PrepareTapirLoopsCPU.cpp
   PrepareTapirLoopsGPU.cpp

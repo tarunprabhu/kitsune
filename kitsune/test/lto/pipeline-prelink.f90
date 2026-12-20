@@ -60,7 +60,7 @@
 ! O123-NOT:    Running pass:       HoistAllocasPass
 ! O123-NOT:    Running pass:       EmbHoistAllocasPass
 ! O123-NOT:    Running pass:       TapirToTargetPass
-! O123-NOT:    Running pass:       PrefetchForDevicePass
+! O123-NOT:    Running pass:       HostDevicePrefetchPass
 ! O123-NOT:    Running pass:       EmbSimplifyPass
 ! O123-NOT:    Running pass:       EmbLowerIntrinsicsPass
 ! O123-NOT:    Running pass:       EmbDeadWarpIntrinsicEliminationPass
