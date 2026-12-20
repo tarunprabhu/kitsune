@@ -8,8 +8,8 @@
 ; CHECK: global with attribute 'kit.gv.device.code': invalid initializer
 ; CHECK-SAME: Must be a constant data array or zero-initialized
 
-@fb.cuda = constant [1 x i8] undef, !kit.gv !0
-@fb.hip = constant [1 x i8] undef, !kit.gv !1
+@dc.cuda = constant [1 x i8] undef, !kit.gv !0
+@dc.hip = constant [1 x i8] undef, !kit.gv !1
 
 !0 = distinct !{!0, !2}
 !1 = distinct !{!1, !3}

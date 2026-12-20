@@ -5,8 +5,8 @@
 ;
 ; CHECK-NOT: {{.+}}
 
-@fb.cuda = constant [1 x i8] zeroinitializer, !kit.gv.device.code !0
-@fb.hip = constant [1 x i8] zeroinitializer, !kit.gv.device.code !1
+@dc.cuda = constant [1 x i8] zeroinitializer, !kit.gv.device.code !0
+@dc.hip = constant [1 x i8] zeroinitializer, !kit.gv.device.code !1
 
 !0 = !{i32 2}
 !1 = !{i32 4}

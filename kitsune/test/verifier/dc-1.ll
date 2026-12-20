@@ -9,8 +9,8 @@
 ;
 ; CHECK-NOT: {{.+}}
 
-@fb2 = constant [0 x i8] zeroinitializer, !kit.gv !0
-@fb4 = constant [0 x i8] zeroinitializer, !kit.gv !1
+@dc2 = constant [0 x i8] zeroinitializer, !kit.gv !0
+@dc4 = constant [0 x i8] zeroinitializer, !kit.gv !1
 
 !0 = distinct !{!0, !2}
 !1 = distinct !{!1, !3}

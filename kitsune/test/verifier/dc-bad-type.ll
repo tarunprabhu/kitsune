@@ -5,8 +5,8 @@
 ;
 ; CHECK-COUNT-2: global with attribute 'kit.gv.device.code': incorrect type
 
-@fb.cuda = constant i256 zeroinitializer, !kit.gv !0
-@fb.hip = constant i256 zeroinitializer, !kit.gv !1
+@dc.cuda = constant i256 zeroinitializer, !kit.gv !0
+@dc.hip = constant i256 zeroinitializer, !kit.gv !1
 
 !0 = distinct !{!0, !2}
 !1 = distinct !{!1, !3}
