@@ -12,6 +12,8 @@
 //===----------------------------------------------------------------------===//
 
 #include "kitsune/Core/EmbUtils.h"
+#include "kitsune/Core/FuncAttrs.h"
+#include "kitsune/Core/KernelProperties.h"
 #include "kitsune/Core/ModuleAttrs.h"
 #include "kitsune/Core/ModuleUtils.h"
 #include "kitsune/Core/TTID.h"
@@ -105,6 +107,16 @@ int main(int argc, char *argv[]) {
     (void)createEmbBCGlobal(*embM, tt, hostM);
     (void)createEmbDCGlobal(tt, hostM);
 
+    // If the embedded module contains any kernel functions, create a global
+    // variable in the host module to contain the kernel properties. The
+    // properties are not computed, so the values are all just zero.
+    for (Function &f : *embM)
+      if (hasKernelAttr(f))
+        createKernelPropertiesGlobal(f.getName(), tt, hostM);
+
+    // Add the "used" TT's to the module.
+    // TODO: It may be good to provide a command-line option that suppresses
+    // creation of this attribute. This can be useful when generating tests.
     addToTTsAttr(hostM, tt);
   }
 
