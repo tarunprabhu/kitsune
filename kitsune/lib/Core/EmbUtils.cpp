@@ -75,7 +75,7 @@ static GlobalVariable *createEmbDCGlobal(MemoryBufferRef buf, Module &m) {
   Type *type = init->getType();
 
   GlobalVariable *g = new GlobalVariable(m, type, /*isConstant=*/true, linkage,
-                                         init, ".kit.emb.fb");
+                                         init, ".kit.emb.dc");
   return g;
 }
 

@@ -6,7 +6,7 @@
 ;
 ; ------------------------------------------------------------------------------
 ; RUN: %kit-enc --tapir=cuda %s \
-; RUN:     | sed '/kit.emb.fb/d' \
+; RUN:     | sed '/kit.emb.dc/d' \
 ; RUN:     | not llvm-as -o /dev/null 2>&1 \
 ; RUN:     | FileCheck --check-prefix=CUDA %s
 ;
@@ -14,7 +14,7 @@
 ;
 ; ------------------------------------------------------------------------------
 ; RUN: %kit-enc --tapir=hip %s \
-; RUN:     | sed '/kit.emb.fb/d' \
+; RUN:     | sed '/kit.emb.dc/d' \
 ; RUN:     | not llvm-as -o /dev/null 2>&1 \
 ; RUN:     | FileCheck --check-prefix=HIP %s
 ;
