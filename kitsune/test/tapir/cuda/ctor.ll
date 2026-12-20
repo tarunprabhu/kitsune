@@ -4,7 +4,7 @@
 ; RUN: opt --tapir=cuda -passes='loop-spawning,kit-ctors' -S %s \
 ; RUN:     | FileCheck %s -check-prefix DEFAULT
 ;
-; DEFAULT: @[[FB:.+]] = constant [0 x i8] zeroinitializer
+; DEFAULT: @[[DC:.+]] = constant [0 x i8] zeroinitializer
 ; DEFAULT-SAME: section ".nv_fatbin"
 ; DEFAULT-SAME: !kit.gv ![[MD:[0-9]+]]
 ;
@@ -13,7 +13,7 @@
 ; DEFAULT-SAME: section ".kit.rtiopt"
 ;
 ; DEFAULT: @[[BUNDLE:.+]] = internal constant
-; DEFAULT-SAME: { i32 1180844977, i32 1, ptr @[[FB]], ptr null }
+; DEFAULT-SAME: { i32 1180844977, i32 1, ptr @[[DC]], ptr null }
 ; DEFAULT-SAME: section ".nvFatBinSegment"
 ;
 ; DEFAULT: @[[HANDLE:.+]] = internal global ptr null

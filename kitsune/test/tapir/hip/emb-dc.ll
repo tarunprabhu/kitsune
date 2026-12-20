@@ -4,7 +4,7 @@
 ; RUN: opt --tapir=hip -passes='loop-spawning' -S %s \
 ; RUN:     | FileCheck %s
 ;
-; CHECK: @[[FB:.+]] = constant [{{[0-9]+}} x i8] zeroinitializer
+; CHECK: @[[DC:.+]] = constant [{{[0-9]+}} x i8] zeroinitializer
 ; CHECK-SAME: section ".hip_fatbin"
 ; CHECK-SAME: align 4096
 ; CHECK-SAME: !kit.gv ![[MD:[0-9]+]]

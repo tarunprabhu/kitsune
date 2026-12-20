@@ -4,12 +4,12 @@
 ; RUN: opt --tapir=cuda -passes='loop-spawning,kit-ctors' -S %s \
 ; RUN:     | FileCheck %s
 ;
-; CHECK-DAG: @[[FB:.+]] = constant {{.+}} !kit.gv ![[MD:[0-9]+]]
+; CHECK-DAG: @[[DC:.+]] = constant {{.+}} !kit.gv ![[MD:[0-9]+]]
 ;
 ; CHECK: define {{.+}} @f
 ; CHECK-NOT: llvm.kit.gpu.symbol.address
 ; CHECK-NOT: llvm.kit.gpu.symbol.memcpy.htod
-; CHECK: %[[TS:.+]] = {{.*}}call {{.+}} @llvm.kit.async.gpu.kernel.launch(i32 2, ptr @[[FB]],
+; CHECK: %[[TS:.+]] = {{.*}}call {{.+}} @llvm.kit.async.gpu.kernel.launch(i32 2, ptr @[[DC]],
 ; CHECK-NOT: llvm.kit.gpu.symbol.memcpy.dtoh
 ;
 ; CHECK: define {{.+}} @.kit.ctor{{[^(]*}}

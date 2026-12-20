@@ -4,7 +4,7 @@
 ; RUN: opt --tapir=hip -passes='loop-spawning,kit-ctors' -S %s \
 ; RUN:     | FileCheck %s -check-prefix DEFAULT
 ;
-; DEFAULT: @[[FB:.+]] = constant [0 x i8] zeroinitializer
+; DEFAULT: @[[DC:.+]] = constant [0 x i8] zeroinitializer
 ; DEFAULT-SAME: section ".hip_fatbin"
 ; DEFAULT-SAME: !kit.gv ![[MD:[0-9]+]]
 ;
@@ -12,7 +12,7 @@
 ; DEFAULT-SAME: c"\04\00\00\00\00\00\00\00"
 ; DEFAULT-SAME: section ".kit.rtiopt"
 ;
-; DEFAULT: @[[BUNDLE:.+]] = internal constant {{.+}} { i32 1212764230, i32 1, ptr @[[FB]], ptr null }
+; DEFAULT: @[[BUNDLE:.+]] = internal constant {{.+}} { i32 1212764230, i32 1, ptr @[[DC]], ptr null }
 ; DEFAULT-SAME: section ".hipFatBinSegment"
 ;
 ; DEFAULT: @[[HANDLE:.+]] = internal global ptr null
