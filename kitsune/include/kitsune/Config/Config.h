@@ -201,9 +201,10 @@ constexpr StringRef kitCudaFatbinary() { return KITSUNE_CUDA_FATBINARY; }
 /// The default NVIDIA GPU architecture for which to generate code.
 constexpr StringRef kitCudaDefaultArch() { return KITSUNE_CUDA_ARCH_DEFAULT; }
 
-/// The name of the symbol that will eventually contain the NVIDIA GPU device
-/// code.
-constexpr StringRef kitCudaFatbinName() { return KITSUNE_CUDA_FATBIN_NAME; }
+/// The name of the symbol that contains NVIDIA GPU device code.
+constexpr StringRef kitCudaDeviceCodeName() {
+  return KITSUNE_CUDA_DEVICE_CODE_NAME;
+}
 
 //------------------------------------------------------------------------------
 
@@ -231,8 +232,10 @@ constexpr StringRef kitHipDeviceBitcodeDir() { return KITSUNE_HIP_BITCODE_DIR; }
 /// The default AMD GPU architecture for which to generate code.
 constexpr StringRef kitHipDefaultArch() { return KITSUNE_HIP_ARCH_DEFAULT; }
 
-/// The name of the symbol that will eventually contain AMD GPU device code.
-constexpr StringRef kitHipFatbinName() { return KITSUNE_HIP_FATBIN_NAME; }
+/// The name of the symbol that contains AMD GPU device code.
+constexpr StringRef kitHipDeviceCodeName() {
+  return KITSUNE_HIP_DEVICE_CODE_NAME;
+}
 
 //------------------------------------------------------------------------------
 
