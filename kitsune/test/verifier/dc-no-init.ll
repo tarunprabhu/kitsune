@@ -1,4 +1,4 @@
-; Global variables with the kit_dc attribute must have an initializer.
+; Global variables with the `device.code` attribute must have an initializer.
 ;
 ; RUN: not llvm-as %s -o /dev/null 2>&1 | FileCheck %s
 ;

@@ -1,5 +1,5 @@
-; The initializer of global variables with the kit_kernel_props attribute must
-; be either a constant struct or a zero.
+; The initializer of global variables with the `kernel.properties` attribute
+; must be either a constant struct or a zero.
 ;
 ; RUN: not llvm-as %s -o /dev/null 2>&1 | FileCheck %s
 ;

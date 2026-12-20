@@ -1,5 +1,5 @@
-; The initializer of global variables with the kit_kernel_props attribute can be
-; zero.
+; The initializer of global variables with the `kernel.properties` attribute can
+; be zero.
 ;
 ; RUN: llvm-as %s -o /dev/null 2>&1 \
 ; RUN:     | FileCheck %s --allow-empty

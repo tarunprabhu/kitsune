@@ -8,7 +8,7 @@
 ;     device code. The embedded bitcode is generated from this file
 ;
 ;   - Add a global variable that contains properties for the kernel. Note that
-;     the value of the kit_kernel_props attribute is "g" whereas the embedded
+;     the value of the `kernel.properties` attribute is "g" whereas the embedded
 ;     bitcode contains a function named "f"
 ;
 ; ------------------------------------------------------------------------------
