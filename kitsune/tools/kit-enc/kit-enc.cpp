@@ -12,6 +12,7 @@
 //===----------------------------------------------------------------------===//
 
 #include "kitsune/Core/EmbUtils.h"
+#include "kitsune/Core/ModuleAttrs.h"
 #include "kitsune/Core/ModuleUtils.h"
 #include "kitsune/Core/TTID.h"
 #include "kitsune/Core/TTOptions.h"
@@ -95,7 +96,6 @@ int main(int argc, char *argv[]) {
 
   Module hostM("", ctx);
   for (TTID tt : tts) {
-
     if (clModuleName.getNumOccurrences())
       embM->setModuleIdentifier(clModuleName);
 
@@ -104,6 +104,8 @@ int main(int argc, char *argv[]) {
 
     (void)createEmbBCGlobal(*embM, tt, hostM);
     (void)createEmbDCGlobal(tt, hostM);
+
+    addToTTsAttr(hostM, tt);
   }
 
   outs() << hostM;

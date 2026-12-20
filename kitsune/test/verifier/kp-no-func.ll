@@ -14,6 +14,7 @@
 ; ------------------------------------------------------------------------------
 ; RUN: %kit-enc --tapir=cuda %s \
 ; RUN:     | grep -vE "[\!][0-9]+ = " \
+; RUN:     | grep -vE "^[\!]kit[.]module" \
 ; RUN:     | grep -vE "^$" \
 ; RUN:     | sed '2s/\!2$/\!1/' \
 ; RUN:     | sed '2s/$/\n@kp = constant { i64, i64, i64, i64 } zeroinitializer, !kit.gv !2/' \

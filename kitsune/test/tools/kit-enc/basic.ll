@@ -15,10 +15,15 @@
 ; CUDA-DAG: @{{.+}} = {{.+}}, !kit.gv ![[MDBC:[0-9]+]]
 ; CUDA-DAG: @{{.+}} = {{.+}}, !kit.gv ![[MDDC:[0-9]+]]
 ;
+; CUDA-DAG: !kit.module = !{![[MATTRS:[0-9]+]]}
+;
 ; CUDA-DAG: ![[MDBC]] = distinct !{![[MDBC]], ![[BC:[0-9]+]]}
 ; CUDA-DAG: ![[BC]] = !{!"kit.gv.bit.code", i32 2}
 ; CUDA-DAG: ![[MDDC]] = distinct !{![[MDDC]], ![[DC:[0-9]+]]}
 ; CUDA-DAG: ![[DC]] = !{!"kit.gv.device.code", i32 2}
+; CUDA-DAG: ![[MATTRS]] = distinct !{![[MATTRS]], ![[TTS:[0-9]+]]}
+; CUDA-DAG: ![[TTS]] = !{!"kit.module.tts", ![[TT:[0-9]+]]}
+; CUDA-DAG: ![[TT]] = !{i32 2}
 ;
 ; ------------------------------------------------------------------------------
 ; Check that the --tapir option overrides the default. The default is
@@ -30,10 +35,15 @@
 ; HIP-DAG: @{{.+}} = {{.+}}, !kit.gv ![[MDBC:[0-9]+]]
 ; HIP-DAG: @{{.+}} = {{.+}}, !kit.gv ![[MDDC:[0-9]+]]
 ;
+; HIP-DAG: !kit.module = !{![[MATTRS:[0-9]+]]}
+;
 ; HIP-DAG: ![[MDBC]] = distinct !{![[MDBC]], ![[BC:[0-9]+]]}
 ; HIP-DAG: ![[BC]] = !{!"kit.gv.bit.code", i32 4}
 ; HIP-DAG: ![[MDDC]] = distinct !{![[MDDC]], ![[DC:[0-9]+]]}
 ; HIP-DAG: ![[DC]] = !{!"kit.gv.device.code", i32 4}
+; HIP-DAG: ![[MATTRS]] = distinct !{![[MATTRS]], ![[TTS:[0-9]+]]}
+; HIP-DAG: ![[TTS]] = !{!"kit.module.tts", ![[TT:[0-9]+]]}
+; HIP-DAG: ![[TT]] = !{i32 4}
 ;
 ; ------------------------------------------------------------------------------
 ; The --tapir option can be provided more than once. In that case, one
@@ -47,6 +57,8 @@
 ; MULTIPLE-DAG: @{{.+}} = {{.+}}, !kit.gv ![[ATTRSBC4:[0-9]+]]
 ; MULTIPLE-DAG: @{{.+}} = {{.+}}, !kit.gv ![[ATTRSDC4:[0-9]+]]
 ;
+; MULTIPLE-DAG: !kit.module = !{![[MATTRS:[0-9]+]]}
+;
 ; MULTIPLE-DAG: ![[ATTRSBC2]] = distinct !{![[ATTRSBC2]], ![[BC2:[0-9]+]]}
 ; MULTIPLE-DAG: ![[BC2]] = !{!"kit.gv.bit.code", i32 2}
 ; MULTIPLE-DAG: ![[ATTRSDC2]] = distinct !{![[ATTRSDC2]], ![[DC2:[0-9]+]]}
@@ -55,6 +67,9 @@
 ; MULTIPLE-DAG: ![[BC4]] = !{!"kit.gv.bit.code", i32 4}
 ; MULTIPLE-DAG: ![[ATTRSDC4]] = distinct !{![[ATTRSDC4]], ![[DC4:[0-9]+]]}
 ; MULTIPLE-DAG: ![[DC4]] = !{!"kit.gv.device.code", i32 4}
+; MULTIPLE-DAG: ![[MATTRS]] = distinct !{![[MATTRS]], ![[TTS:[0-9]+]]}
+; MULTIPLE-DAG: ![[TTS]] = !{!"kit.module.tts", ![[TTSLIST:[0-9]+]]}
+; MULTIPLE-DAG: ![[TTSLIST]] = !{i32 2, i32 4}
 ;
 ; ------------------------------------------------------------------------------
 ; Check that the --name option overrides the input module name. In this case,
