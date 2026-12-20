@@ -1,5 +1,6 @@
-; Check that the fat binary is generated correctly. The global containing
-; embedded bitcode should be removed after the fat binary is generated.
+; Check that the module is correctly updated after compiling embedded bitcode.
+; The initializer of the global containing device code should be updated. The
+; global containing embedded bitcode should be removed.
 ;
 ; RUN: %kit-enc --tapir=hip %s \
 ; RUN:     | opt --tapir=hip --tapir-lld=ld.lld -passes='kit-cgfb' -S \

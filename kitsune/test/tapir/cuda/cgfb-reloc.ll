@@ -1,5 +1,5 @@
 ; Check that the relocation model in the target machine is set correctly when
-; generating the fat binary.
+; compiling embedded bitcode.
 ;
 ; Currently, this always uses PIC as the relocation model. If that is ever made
 ; configurable, or if the model in the target machine is derived from the

@@ -1,11 +1,11 @@
-; Check that a launch call and a fat binary are present in the host and that
-; the arguments to the launch call are as expected when lowering a tapir loop
-; nest of depth 3.
+; Check that a launch call and a global containing device code are present in
+; the host and that the arguments to the launch call are as expected when
+; lowering a tapir loop nest of depth 3.
 ;
 ; RUN: opt --tapir=hip -passes='loop-spawning' -S %s \
 ; RUN:     | FileCheck %s
 ;
-; CHECK-DAG: @[[FB:.+]] = constant {{.+}} !kit.gv ![[MDDC:[0-9]+]]
+; CHECK-DAG: @[[DC:.+]] = constant {{.+}} !kit.gv ![[MDDC:[0-9]+]]
 ; CHECK-DAG: @[[G_KNAME:.+]] = private unnamed_addr constant [{{[0-9]+}} x i8] c"[[KNAME:.+]]\00"
 ; CHECK-DAG: @[[G_KERNEL_PROPS:.+]] = private unnamed_addr constant {{.+}} zeroinitializer, !kit.gv ![[MDKP:[0-9]+]]
 ;
@@ -20,7 +20,7 @@
 ;
 ; CHECK: %{{[0-9]+}} = {{.*}}call {{.+}} @llvm.kit.async.gpu.kernel.launch(
 ; CHECK-SAME: i32 4,
-; CHECK-SAME: ptr {{.*}}@[[FB]],
+; CHECK-SAME: ptr {{.*}}@[[DC]],
 ; CHECK-SAME: ptr {{.*}}@[[G_KNAME]],
 ; CHECK-SAME: i64 %[[M]],
 ; CHECK-SAME: i64 %[[N]],

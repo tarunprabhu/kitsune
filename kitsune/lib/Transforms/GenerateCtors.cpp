@@ -10,15 +10,15 @@
 //
 // These will initialize and finalize kitsune's runtime(s). They will do the
 // same for any other runtimes (such as cuda and hip). These may involve
-// registering global variables and fat binaries with the underlying
+// registering global variables containing device code with the underlying
 // GPU-specific runtime, setting environment variables etc. Not all tapir
 // targets require Kitsune's runtime, but this pass will always be run when
-// tapir is enabled.
+// tapir-lowering is enabled.
 //
 // In addition to creating the constructors and destructors, this pass will
 // also create any any global variables needed by the global ctor. In the case
 // of the GPU tapir targets and associated runtimes, these include globals for
-// the fat binary, the bundle that wraps the fat binary etc.
+// the device code, the bundle that wraps the device code etc.
 //
 // This pass should only be run once per module and should be run as late as
 // possible to ensure that all tapir targets have been run already.
@@ -101,7 +101,7 @@ protected:
                   const GenerateCtorOptions &genCtorOpts)
       : tt(tt), tto(tto), genCtorOpts(genCtorOpts) {}
 
-  /// Create a global variable containing the fat binary "bundle". This
+  /// Create a global variable containing the device code "bundle". This
   /// consists of the device code and some metadata.
   virtual GlobalVariable *createBundleGV(Module &m, GlobalVariable *devCode) {
     const DataLayout &dl = m.getDataLayout();
@@ -138,10 +138,10 @@ protected:
     return g;
   }
 
-  /// Create a global variable that will contain the "handle" to the fat binary.
-  /// The handle is the value returned by \@llvm.kit.gpu.register.devcode. The
-  /// handle is saved into this global and read from there by the global dtor.
-  /// and passed to to \@llvm.kit.gpu.unregister.devcode.
+  /// Create a global variable that will contain the "handle" to the device
+  /// code. The handle is the value returned by \@llvm.kit.gpu.register.devcode.
+  /// The handle is saved into this global and read from there by the global
+  /// dtor. and passed to to \@llvm.kit.gpu.unregister.devcode.
   virtual GlobalVariable *createBundleHandleGV(Module &m) {
     LLVMContext &ctx = m.getContext();
     std::string name = getBundleHandleGVName(tt);
@@ -272,18 +272,18 @@ public:
     assert(mPtr && "Insert point of builder is in module");
 
     Module &m = *mPtr;
-    GlobalVariable *gFB = getEmbFBGlobal(tt, m);
-    assert(gFB && "Could not find global with embedded device code");
+    GlobalVariable *gdc = getEmbDCGlobal(tt, m);
+    assert(gdc && "Found global variable with embedded device code");
 
-    GlobalVariable *gBC = getEmbBCGlobal(tt, m);
-    assert(gBC && "Could not find global with embedded bitcode");
+    GlobalVariable *gbc = getEmbBCGlobal(tt, m);
+    assert(gbc && "Found global variable with embedded bitcode");
 
-    Expected<std::unique_ptr<Module>> devMOrErr = parseEmbBCGlobal(*gBC);
+    Expected<std::unique_ptr<Module>> devMOrErr = parseEmbBCGlobal(*gbc);
     if (not devMOrErr)
       exitOnError(devMOrErr.takeError());
 
     std::unique_ptr<Module> devM = std::move(devMOrErr.get());
-    GlobalVariable *gBundle = createBundleGV(m, gFB);
+    GlobalVariable *gBundle = createBundleGV(m, gdc);
     GlobalVariable *gBundleHandle = createBundleHandleGV(m);
 
     genCtorBeforeDevCodeRegistration(builder);
@@ -314,13 +314,13 @@ public:
 };
 
 /// Helper class to generate a ctor for kitcuda (Kitsune's runtime for the cuda
-/// tapir target). This will also create variables for the fat binary and the
-/// bundle containing the fat binary that is needed by the cuda runtime.
+/// tapir target). This will also create variables for the device code and the
+/// bundle containing the device code that is needed by the cuda runtime.
 ///
-/// Registering the fat binary image (and all the associated components) is
+/// Registering the device code image (and all the associated components) is
 /// an undocumented portion of the CUDA API. One place to peek for some details
-/// hides in the cuda header files; specifically fatbinary_section.h. This shows
-/// the following struct that we need to have in the host side code.
+/// is in the cuda header files; specifically fatbinary_section.h. This contains
+/// the following struct that we need in the host side code.
 ///
 ///    struct fatbinC_Wrapper_t {
 ///      int magic;

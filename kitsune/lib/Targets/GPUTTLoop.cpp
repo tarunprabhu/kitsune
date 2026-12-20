@@ -150,8 +150,8 @@ void GPUTTLoopBase::copyNonConstGlobals(IRBuilder<> &builder,
   Type *voidTy = Type::getVoidTy(ctx);
   PointerType *ptrTy = PointerType::getUnqual(ctx);
 
-  GlobalVariable *fb = getEmbFBGlobal(tt, hostM);
-  assert(fb && "Embedded fat binary must exist");
+  GlobalVariable *dc = getEmbDCGlobal(tt, hostM);
+  assert(dc && "Embedded device code global variable exists");
 
   Constant *ctt = toConstant(tt, ctx);
   for (GlobalValue *gv : usedGlobalValues) {
@@ -165,7 +165,7 @@ void GPUTTLoopBase::copyNonConstGlobals(IRBuilder<> &builder,
       Constant *bytes = ConstantInt::get(i64Ty, size);
 
       Value *devPtr = builder.CreateIntrinsic(
-          ptrTy, Intrinsic::kit_gpu_symbol_address, {ctt, fb, name});
+          ptrTy, Intrinsic::kit_gpu_symbol_address, {ctt, dc, name});
       if (copyFn == Intrinsic::kit_gpu_memcpy_dtoh)
         (void)builder.CreateIntrinsic(voidTy, copyFn, {ctt, g, devPtr, bytes});
       else if (copyFn == Intrinsic::kit_gpu_memcpy_htod)
@@ -737,10 +737,10 @@ void GPUTTLoopBase::processOutlinedLoopCall(TapirLoopInfo &tl,
   CallBase *call = cast<CallBase>(toi.ReplCall);
   Constant *ctt = toConstant(tt, ctx);
 
-  // The embedded bitcode global variable will have been created already. It
+  // The embedded device code global variable will have been created already. It
   // will not have been initialized, but we only need the address here.
-  GlobalVariable *embFB = getEmbFBGlobal(tt, hostM);
-  assert(embFB && "Require global variable for device code");
+  GlobalVariable *embDC = getEmbDCGlobal(tt, hostM);
+  assert(embDC && "Found global variable for embedded device code");
 
   // The name of the kernel function must be passed as a string to the runtime.
   Value *kName = createConstString(kernelName, hostM);
@@ -793,7 +793,7 @@ void GPUTTLoopBase::processOutlinedLoopCall(TapirLoopInfo &tl,
   Value *stream = builder.CreateIntrinsic(Intrinsic::kit_gpu_stream_new, {ctt});
 
   SmallVector<Value *, 16> args = {
-      ctt, embFB, kName, tcZ, tcY, tcX, tpb, kProps, stream,
+      ctt, embDC, kName, tcZ, tcY, tcX, tpb, kProps, stream,
   };
   for (Value *inp : call->args())
     args.push_back(inp);

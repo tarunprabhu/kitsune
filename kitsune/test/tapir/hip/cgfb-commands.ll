@@ -1,5 +1,5 @@
-; Check that the command lines to external commands issued during fat binary
-; generation are as expected.
+; Check that the external programs invoked when compiling embedded bitcode are
+; passed the correct command-line arguments.
 ;
 ; RUN: %kit-enc --tapir=hip %s \
 ; RUN:     | opt --tapir=hip --tapir-hip-arch=gfx906 --tapir-lld=ld.lld \

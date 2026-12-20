@@ -118,6 +118,6 @@ void detail::CGFBBase::embedDeviceCode(ToolOutputFile &deviceCode,
   if (std::error_code ec = bufOrErr.getError())
     report_fatal_error(Twine("failed to load device code:") + ec.message());
 
-  std::unique_ptr<MemoryBuffer> fb = std::move(bufOrErr.get());
-  resetEmbFBGlobal(*fb, g);
+  std::unique_ptr<MemoryBuffer> dc = std::move(bufOrErr.get());
+  resetEmbDCGlobal(*dc, g);
 }

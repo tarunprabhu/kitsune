@@ -1,5 +1,5 @@
-; Check that the command lines to external commands issued during fat binary
-; generation are as expected.
+; Check that the external programs invoked when compiling embedded bitcode are
+; passed the correct command-line arguments.
 ;
 ; RUN: %kit-enc --tapir=cuda %s \
 ; RUN:     | opt --tapir=cuda --tapir-cuda-arch=sm_86 \

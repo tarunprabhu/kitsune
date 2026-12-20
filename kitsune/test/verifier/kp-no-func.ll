@@ -5,7 +5,7 @@
 ; The command below does the following:
 ;
 ;   - Generate a file containing global variables for the embedded bitcode and
-;     fat binary. The embedded bitcode is generated from this file
+;     device code. The embedded bitcode is generated from this file
 ;
 ;   - Add a global variable that contains properties for the kernel. Note that
 ;     the value of the kit_kernel_props attribute is "g" whereas the embedded

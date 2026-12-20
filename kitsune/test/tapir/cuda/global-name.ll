@@ -1,5 +1,5 @@
 ; Check that the names of global variables are fixed before generating the
-; fat binary. ptxas does not allow names containing "."'s which can be present
+; device code. ptxas does not allow names containing "."'s which can be present
 ; in code that is outlined into the kernel module, especially in templated C++
 ; code.
 ;

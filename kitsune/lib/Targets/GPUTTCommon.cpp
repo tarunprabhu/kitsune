@@ -159,11 +159,11 @@ void GPUTTBase::lowerSync(SyncInst &si) {
 }
 
 void GPUTTBase::preProcessModule() {
-  // Create the global variable that will eventually contain the fat binary of
-  // GPU code. This is currently uninitialized, but will be passed to several
-  // of the kitsune runtime intrinsic calls when launching kernels, copying
-  // global variables from host to device etc.
-  (void)createEmbFBGlobal(tt, hostM);
+  // Create the global variable that will eventually contain the GPU code to be
+  // used by Kitsune's runtime. This is currently uninitialized, but will be
+  // passed to several of the kitsune runtime intrinsic calls when launching
+  // kernels, copying global variables from host to device etc.
+  (void)createEmbDCGlobal(tt, hostM);
 }
 
 void GPUTTBase::postProcessModule() {

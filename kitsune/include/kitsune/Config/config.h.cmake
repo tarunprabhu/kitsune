@@ -146,7 +146,7 @@
 #define KITSUNE_CUDA_FATBINARY "@KITSUNE_CUDA_FATBINARY@"
 #define KITSUNE_CUDA_ARCH_DEFAULT "@KITSUNE_CUDA_ARCH_DEFAULT@"
 
-// The name of the symbol containing the cuda device code (the fat binary).
+// The name of the symbol containing the cuda device code.
 #define KITSUNE_CUDA_FATBIN_NAME "__kitsune_fatbin_cuda"
 
 //------------------------------------------------------------------------------
@@ -167,7 +167,7 @@
 #define KITSUNE_HIP_BITCODE_DIR "@KITSUNE_HIP_BITCODE_DIR@"
 #define KITSUNE_HIP_ARCH_DEFAULT "@KITSUNE_HIP_ARCH_DEFAULT@"
 
-// The name of the symbol containing the hip device code (the fat binary).
+// The name of the symbol containing the hip device code.
 #define KITSUNE_HIP_FATBIN_NAME "__kitsune_fatbin_hip"
 
 //------------------------------------------------------------------------------

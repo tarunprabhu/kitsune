@@ -43,12 +43,11 @@ struct CGFBOptions {
   OptimizationLevel ptxasOptLevel;
 
   /// Don't delete any intermediate files that were generated in the course of
-  /// fat binary generation.
+  /// device code generation.
   unsigned keepFiles : 1;
 
-  /// Print the command lines for any external tools that are called during
-  /// fat binary generation. This is only really useful for debugging. These are
-  /// printed to stderr.
+  /// Prints, to stderr,  the command lines for any external tools that are
+  /// called during device code generation.
   unsigned debugCommandLines : 1;
 
   /// Print the MCTargetOptions to stderr.
@@ -101,12 +100,12 @@ public:
 bool cgfbCuda(GlobalVariable &gfb, const GlobalVariable &gbc,
               const TTOptions &tto, const CGFBOptions &cgfbOpts);
 
-/// Generate device code for AMD GPU's. \p gfb is the global variable into
-/// which the device code will be saved. \p gbc is the global variable
-/// containing bitcode from which the fat binary will be generated. If
+/// Generate device code for AMD GPU's. \p gdc is the global variable whose
+/// initializer will contain the generated device code. \p gbc is the global
+/// variable containing the bitcode to be compiled to device code. If
 /// \p keepFiles is true, the intermediate files generated during the
 /// compilation process will not be deleted after use.
-bool cgfbHip(GlobalVariable &gfb, const GlobalVariable &gbc,
+bool cgfbHip(GlobalVariable &gdc, const GlobalVariable &gbc,
              const TTOptions &tto, const CGFBOptions &cgfbOpts);
 
 } // namespace detail

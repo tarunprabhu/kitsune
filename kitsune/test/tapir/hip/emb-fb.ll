@@ -1,5 +1,5 @@
-; Check that a global variable containing the fat binary is added by the
-; hip tapir target.
+; Check that a global variable that will eventually contain device code is added
+; by the hip tapir target.
 ;
 ; RUN: opt --tapir=hip -passes='loop-spawning' -S %s \
 ; RUN:     | FileCheck %s

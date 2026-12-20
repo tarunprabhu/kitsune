@@ -178,13 +178,13 @@ TEST(KitEmbUtils, getEmbModules) {
   }
 }
 
-TEST(KitEmbUtils, createEmbFBCuda) {
+TEST(KitEmbUtils, createEmbDCCuda) {
   LLVMContext ctx;
   std::unique_ptr<Module> m = parseIR(ctx, R"()");
 
-  EXPECT_FALSE(getEmbFBGlobal(TTID::Cuda, *m));
+  EXPECT_FALSE(getEmbDCGlobal(TTID::Cuda, *m));
 
-  GlobalVariable *g = createEmbFBGlobal(TTID::Cuda, *m);
+  GlobalVariable *g = createEmbDCGlobal(TTID::Cuda, *m);
 
   EXPECT_TRUE(g->hasInitializer());
   EXPECT_TRUE(g->isConstant());
@@ -195,16 +195,16 @@ TEST(KitEmbUtils, createEmbFBCuda) {
   EXPECT_TRUE(hasDeviceCodeAttr(*g));
   EXPECT_EQ(getDeviceCodeAttr(*g), TTID::Cuda);
   EXPECT_EQ(g->getParent(), m.get());
-  EXPECT_EQ(getEmbFBGlobal(TTID::Cuda, *m), g);
+  EXPECT_EQ(getEmbDCGlobal(TTID::Cuda, *m), g);
 }
 
-TEST(KitEmbUtils, createEmbFBHip) {
+TEST(KitEmbUtils, createEmbDCHip) {
   LLVMContext ctx;
   std::unique_ptr<Module> m = parseIR(ctx, R"()");
 
-  EXPECT_FALSE(getEmbFBGlobal(TTID::Hip, *m));
+  EXPECT_FALSE(getEmbDCGlobal(TTID::Hip, *m));
 
-  GlobalVariable *g = createEmbFBGlobal(TTID::Hip, *m);
+  GlobalVariable *g = createEmbDCGlobal(TTID::Hip, *m);
 
   EXPECT_TRUE(g->hasInitializer());
   EXPECT_TRUE(g->isConstant());
@@ -217,18 +217,18 @@ TEST(KitEmbUtils, createEmbFBHip) {
   EXPECT_TRUE(hasDeviceCodeAttr(*g));
   EXPECT_EQ(getDeviceCodeAttr(*g), TTID::Hip);
   EXPECT_EQ(g->getParent(), m.get());
-  EXPECT_EQ(getEmbFBGlobal(TTID::Hip, *m), g);
+  EXPECT_EQ(getEmbDCGlobal(TTID::Hip, *m), g);
 }
 
-TEST(KitEmbUtils, resetEmbFB) {
+TEST(KitEmbUtils, resetEmbDC) {
   LLVMContext ctx;
   std::unique_ptr<Module> m = parseIR(ctx, R"()");
   std::unique_ptr<MemoryBuffer> buf = MemoryBuffer::getMemBuffer("repl");
 
-  GlobalVariable *g0 = createEmbFBGlobal(TTID::Cuda, *m);
+  GlobalVariable *g0 = createEmbDCGlobal(TTID::Cuda, *m);
   g0->setName("g0");
 
-  GlobalVariable *g1 = resetEmbFBGlobal(*buf, *g0);
+  GlobalVariable *g1 = resetEmbDCGlobal(*buf, *g0);
 
   EXPECT_TRUE(m->getGlobalVariable("g0"));
   EXPECT_EQ(g1->getName(), "g0");

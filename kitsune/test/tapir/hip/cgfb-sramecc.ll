@@ -1,4 +1,4 @@
-; Check that sramecc is handled correctly when generating the fat binary
+; Check that sramecc is handled correctly when compiling embedded bitcode.
 ;
 ; RUN: %kit-enc --tapir=hip %s \
 ; RUN:     | opt --tapir=hip --tapir-lld=ld.lld --tapir-hip-sramecc=any \

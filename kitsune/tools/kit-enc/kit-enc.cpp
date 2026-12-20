@@ -103,7 +103,7 @@ int main(int argc, char *argv[]) {
       (void)addDeviceModuleFlagsAttr(*embM, tt);
 
     (void)createEmbBCGlobal(*embM, tt, hostM);
-    (void)createEmbFBGlobal(tt, hostM);
+    (void)createEmbDCGlobal(tt, hostM);
   }
 
   outs() << hostM;

@@ -151,8 +151,8 @@ unsigned HipLoop::getNonConstAddrSpace() const {
 void HipLoop::preProcessTapirLoop(TapirLoopInfo &tl, ValueToValueMapTy &vmap) {
   GPUTTLoopBase::preProcessTapirLoop(tl, vmap);
 
-  // HIP appears to require protected visibility. Without this, attempting to
-  // link the fat binary results in a relocation error.
+  // HIP appears to require protected visibility. Without this, linking the
+  // device code results in a relocation error.
   for (GlobalValue *v : usedGlobalValues)
     if (auto *g = dyn_cast<GlobalVariable>(v))
       if (!g->isConstant())
