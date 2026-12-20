@@ -1,4 +1,4 @@
-//===- kitcuda-launch.cpp - Kitsune runtime CUDA launch support -----------===//
+//===- launching.cpp - Kitsune runtime CUDA kernel launch support ---------===//
 //
 // Copyright (c) 2021, 2023, 2025 Los Alamos National Security, LLC.
 // All rights reserved.
@@ -58,21 +58,19 @@
 #include <cmath>
 #include <mutex>
 #include <string>
-
-// We maintain a map of modules (think fat binary) to avoid having to
-// reprocess them over and over again.  This mapping actually goes
-// directly from the compiler generated fat binary to the cuda runtime
-// module structure required to look up kernel calls.  The hope here
-// is that the map acccess is actually faster than repeatedly loading
-// a module, searching it, and returning a kernel.
 #include <unordered_map>
+
+// We maintain a map of modules cuda modules to avoid having to process the
+// device code repeatedly. This mapping actually goes directly from the
+// compiler generated device code to the cuda runtime module structure required
+// to look up kernel calls. The hope here is that the map acccess is faster than
+// repeatedly loading a module, searching it, and returning a kernel.
 typedef std::unordered_map<const void *, CUmodule> KitCudaModuleMap;
 static KitCudaModuleMap _kitcuda_module_map;
 static std::mutex _kitcuda_module_map_mutex;
 
-// Like the module map above, the runtime maintains a map from kernel
-// names to kernel functions (again avoiding a cuda-driven lookup
-// process).
+// Like the module map above, the runtime maintains a map from kernel names to
+// kernel functions (again avoiding a cuda-driven lookup process).
 typedef std::unordered_map<const char *, CUfunction> KitCudaKernelMap;
 static KitCudaKernelMap _kitcuda_kernel_map;
 
@@ -425,17 +423,17 @@ static CUstream launchKernel3(CUfunction f, void **args, size_t tcZ, size_t tcY,
   return stream;
 }
 
-void *__kitcuda_launch_kernel(const void *fatbin, const char *name,
+void *__kitcuda_launch_kernel(const void *deviceCode, const char *name,
                               int64_t tc_z, int64_t tc_y, int64_t tc_x, int tpb,
                               const kitrt::KernelInstMix *inst_mix,
                               void *stream_in, void **args) {
-  assert(fatbin && "kitrt[cuda]: launch with null fat binary");
-  assert(name && "kitrt[cuda]: launch with null name");
-  assert(args && "kitrt[cuda]: launch with null args");
-  assert(tpb >= 0 && "kitrt[cuda]: launch with negative threads per block");
-  assert(tc_x >= 0 && "kitrt[cuda]: launch with negative trip count (x)");
-  assert(tc_y >= 0 && "kitrt[cuda]: launch with negative trip count (y)");
-  assert(tc_z >= 0 && "kitrt[cuda]: launch with negative trip count (z)");
+  assert(deviceCode && "kitrt[cuda]: deviceCode is not NULL");
+  assert(name && "kitrt[cuda]: name is not NULL");
+  assert(args && "kitrt[cuda]: args is not NULL");
+  assert(tpb >= 0 && "kitrt[cuda]: Threads per block is non-negative");
+  assert(tc_x >= 0 && "kitrt[cuda]: Trip count (x) is be non-negative");
+  assert(tc_y >= 0 && "kitrt[cuda]: Trip count (y) is be non-negative");
+  assert(tc_z >= 0 && "kitrt[cuda]: Trip count (z) is be non-negative");
 
   KIT_NVTX_PUSH("kitcuda:launch_kernel", KIT_NVTX_LAUNCH);
 
@@ -452,15 +450,14 @@ void *__kitcuda_launch_kernel(const void *fatbin, const char *name,
   _kitcuda_module_map_mutex.lock();
   KitCudaKernelMap::iterator kernit = _kitcuda_kernel_map.find(name);
   if (kernit == _kitcuda_kernel_map.end()) {
-    // We have not yet encountered this kernel function...  Check to see
-    // if we already have a supporting module for the fat binary.
+    // We have not yet encountered this kernel function. Check if we already
+    // have a supporting module for the device code.
     CUmodule module;
-    KitCudaModuleMap::iterator modit = _kitcuda_module_map.find(fatbin);
+    KitCudaModuleMap::iterator modit = _kitcuda_module_map.find(deviceCode);
     if (modit == _kitcuda_module_map.end()) {
-      // Create a supporting CUDA module and "register" the fat binary
-      // image in the map...
-      CU_SAFE_CALL(cuModuleLoadData_p(&module, fatbin));
-      _kitcuda_module_map[fatbin] = module;
+      // Create a supporting CUDA module and "register" the device code image.
+      CU_SAFE_CALL(cuModuleLoadData_p(&module, deviceCode));
+      _kitcuda_module_map[deviceCode] = module;
     } else
       module = modit->second;
 
@@ -522,9 +519,9 @@ void *__kitcuda_launch_kernel(const void *fatbin, const char *name,
   return stream;
 }
 
-uint64_t __kitcuda_get_global_symbol(void *fat_bin, const char *sym_name) {
-  assert(fat_bin && "null fat binary!");
-  assert(sym_name && "null symbol name!");
+uint64_t __kitcuda_get_global_symbol(void *deviceCode, const char *sym_name) {
+  assert(deviceCode && "device code is not NULL");
+  assert(sym_name && "symbol name is not NULL");
 
   KIT_NVTX_PUSH("kitcuda:get_global_symbol", KIT_NVTX_LAUNCH);
 
@@ -543,12 +540,11 @@ uint64_t __kitcuda_get_global_symbol(void *fat_bin, const char *sym_name) {
 
   // LOCK
   _kitcuda_module_map_mutex.lock();
-  KitCudaModuleMap::iterator modit = _kitcuda_module_map.find(fat_bin);
+  KitCudaModuleMap::iterator modit = _kitcuda_module_map.find(deviceCode);
   if (modit == _kitcuda_module_map.end()) {
-    // Create a supporting CUDA module and "register" the fat binary
-    // image in the map...
-    CU_SAFE_CALL(cuModuleLoadData_p(&cu_module, fat_bin));
-    _kitcuda_module_map[fat_bin] = cu_module;
+    // Create a supporting CUDA module and "register" the device code image
+    CU_SAFE_CALL(cuModuleLoadData_p(&cu_module, deviceCode));
+    _kitcuda_module_map[deviceCode] = cu_module;
   } else {
     cu_module = modit->second;
   }
@@ -563,9 +559,9 @@ uint64_t __kitcuda_get_global_symbol(void *fat_bin, const char *sym_name) {
 
   // To provide some assistance in debugging our code generation we
   // avoid wrapping the following in a CUDA_SAFE_CALL...
-  CUresult result;
-  if ((result = cuModuleGetGlobal_v2_p(&sym_ptr, &bytes, cu_module,
-                                       sym_name)) != CUDA_SUCCESS) {
+  CUresult result =
+      cuModuleGetGlobal_v2_p(&sym_ptr, &bytes, cu_module, sym_name);
+  if (result != CUDA_SUCCESS) {
     const char *msg;
     fprintf(stderr, "kitcuda: error finding global symbol '%s'.\n", sym_name);
     cuGetErrorName_p(result, &msg);

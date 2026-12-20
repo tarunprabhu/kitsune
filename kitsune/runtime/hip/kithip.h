@@ -367,9 +367,10 @@ void __kithip_free(void *ptr);
 uint64_t __kithip_num_cus(void);
 
 /**
- * Find symbol named \p sym_name in the module represented \p fat_bin.
+ * Find the named symbol in the hip module contained in the device code pointed
+ * to by \p deviceCode.
  */
-void *__kithip_get_global_symbol(void *fat_bin, const char *sym_name);
+void *__kithip_get_global_symbol(void *deviceCode, const char *sym_name);
 
 /**
  * Copy the given symbol from host memory to device memory. This is most often
@@ -384,12 +385,8 @@ void *__kithip_get_global_symbol(void *fat_bin, const char *sym_name);
 void __kithip_memcpy_sym_to_device(void *dev_sym, void *host_sym, size_t bytes);
 
 /**
- * Given a pointer to a fat binary, launch the named kernel with the given
- * arguments. The kernel will generally have been generated from a loop nest in
- * source code. The provided trip counts are for the loops from which the kernel
- * was derived. For the current Kitsune use cases the compiler will embed the
- * fat binary into the final executable and the arguments will be determined
- * during outlining.
+ * Given a pointer to device code, launch the named kernel with the given
+ * arguments.
  *
  * The runtime will determine an underlying target stream based on the calling
  * thread. It is currently assumed that the calling thread will issue any
@@ -397,7 +394,7 @@ void __kithip_memcpy_sym_to_device(void *dev_sym, void *host_sym, size_t bytes);
  * implementation path deprecates previous APIs that exposed streams as part of
  * the API.
  *
- * @param fatbin The fat binary image containing the compiled kernel.
+ * @param deviceCode The device code image containing the compiled kernel.
  * @param name The name of the kernel to launch.
  * @param tc_z The trip count of the loop at depth 3, or 0 if the kernel being
  *             launched was derived from a loop nest with depth less than 3.
@@ -411,8 +408,8 @@ void __kithip_memcpy_sym_to_device(void *dev_sym, void *host_sym, size_t bytes);
  * @param stream_in externally created stream for execution.
  * @param args The argument buffer for the kernel.
  */
-void *__kithip_launch_kernel(const void *fatbin, const char *name, int64_t tc_z,
-                             int64_t tc_y, int64_t tc_x, int tpb,
+void *__kithip_launch_kernel(const void *deviceCode, const char *name,
+                             int64_t tc_z, int64_t tc_y, int64_t tc_x, int tpb,
                              const kitrt::KernelInstMix *inst_mix,
                              void *stream_in, void **args);
 

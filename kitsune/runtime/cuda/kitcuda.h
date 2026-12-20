@@ -372,10 +372,10 @@ void __kitcuda_free(void *ptr);
 uint64_t __kitcuda_num_sms(void);
 
 /**
- * Find the named symbol in the given CUDA module represented by
- * the provided fat binary.
+ * Find the named symbol in the cuda module contained in the device code pointed
+ * to by \p deviceCode.
  */
-uint64_t __kitcuda_get_global_symbol(void *fat_bin, const char *sym_name);
+uint64_t __kitcuda_get_global_symbol(void *dc, const char *sym_name);
 
 /**
  * Copy the given symbol from host memory to device memory.  This is
@@ -392,12 +392,8 @@ extern void __kitcuda_memcpy_sym_to_device(uint64_t dev_sym, void *host_sym,
                                            size_t nbytes);
 
 /**
- * Given a pointer to a fat binary, launch the named kernel with the given
- * arguments. The kernel will generally have been generated from a loop nest in
- * source code. The provided trip counts are for the loops from which the kernel
- * was derived. For the current Kitsune use cases the compiler will embed the
- * fat binary into the final executable and the arguments will be determined
- * during outlining.
+ * Given a pointer to the device code, launch the named kernel with the given
+ * arguments.
  *
  * The runtime will determine an underlying target stream based on the calling
  * thread. It is currently assumed that the calling thread will issue any
@@ -405,7 +401,7 @@ extern void __kitcuda_memcpy_sym_to_device(uint64_t dev_sym, void *host_sym,
  * implementation path deprecates previous APIs that exposed streams as part of
  * the API.
  *
- * @param fatbin The fat binary image containing the compiled kernel.
+ * @param deviceCode The device code image containing the compiled kernel.
  * @param name The name of the kernel to launch.
  * @param tc_z The trip count of the loop at depth 3, or 0 if the kernel being
  *             launched was derived from a loop nest with depth less than 3.
@@ -419,7 +415,7 @@ extern void __kitcuda_memcpy_sym_to_device(uint64_t dev_sym, void *host_sym,
  * @param stream_in externally created stream for execution.
  * @param args The argument buffer for the kernel.
  */
-extern void *__kitcuda_launch_kernel(const void *fatbin, const char *name,
+extern void *__kitcuda_launch_kernel(const void *deviceCode, const char *name,
                                      int64_t tc_z, int64_t tc_y, int64_t tc_x,
                                      int tpb,
                                      const kitrt::KernelInstMix *inst_mix,

@@ -1,4 +1,4 @@
-//===- launching.cpp - HIP kernel launching support -----------------------===//
+//===- launching.cpp - Kitsune runtime HIP kernel launch support ----------===//
 //
 // Copyright (c) 2021, 2023 Los Alamos National Security, LLC.
 // All rights reserved.
@@ -60,21 +60,19 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string>
-
-// We maintain a map of modules (think fat binary) to avoid having to
-// reprocess them over and over again.  This mapping actually goes
-// directly from the compiler generated fat binary to the hip runtime
-// module structure required to look up kernel calls.  The hope here
-// is that the map acccess is actually faster than repeatedly loading
-// a module, searching it, and returning a kernel.
 #include <unordered_map>
+
+// We maintain a map of modules hip modules to avoid having to process the
+// device code repeatedly. This mapping actually goes directly from the
+// compiler generated device code to the hip runtime module structure required
+// to look up kernel calls. The hope here is that the map acccess is faster than
+// repeatedly loading a module, searching it, and returning a kernel.
 typedef std::unordered_map<const void *, hipModule_t> KitHipModuleMap;
 static KitHipModuleMap _kithip_module_map;
 static std::mutex _kithip_module_map_mutex;
 
-// Like the module map above, the runtime maintains a map from kernel
-// names to kernel functions (again avoiding a hip-driven lookup
-// process).
+// Like the module map above, the runtime maintains a map from kernel names to
+// kernel functions (again avoiding a hip-driven lookup process).
 typedef std::unordered_map<const char *, hipFunction_t> KitHipKernelMap;
 static KitHipKernelMap _kithip_kernel_map;
 
@@ -394,17 +392,17 @@ static hipStream_t launchKernel3(hipFunction_t f, void **args, size_t tcZ,
 // compiler-provided value for the threads-per-block value will be
 // used.
 //
-void *__kithip_launch_kernel(const void *fatbin, const char *name, int64_t tc_z,
-                             int64_t tc_y, int64_t tc_x, int tpb,
+void *__kithip_launch_kernel(const void *deviceCode, const char *name,
+                             int64_t tc_z, int64_t tc_y, int64_t tc_x, int tpb,
                              const kitrt::KernelInstMix *inst_mix,
                              void *stream_in, void **args) {
-  assert(fatbin && "kitrt[hip]: launch with null fat binary");
-  assert(name && "kitrt[hip]: launch with null name");
-  assert(args && "kitrt[hip]: launch with null args");
-  assert(tpb >= 0 && "kitrt[hip]: launch with negative threads per block");
-  assert(tc_x >= 0 && "kitrt[hip]: launch with negative trip count (x)");
-  assert(tc_y >= 0 && "kitrt[hip]: launch with negative trip count (y)");
-  assert(tc_z >= 0 && "kitrt[hip]: launch with negative trip count (z)");
+  assert(deviceCode && "kitrt[hip]: deviceCode is not NULL");
+  assert(name && "kitrt[hip]: name is not NULL");
+  assert(args && "kitrt[hip]: args is not NULL");
+  assert(tpb >= 0 && "kitrt[hip]: Threads per block is non-negative");
+  assert(tc_x >= 0 && "kitrt[hip]: Trip count (x) is be non-negative");
+  assert(tc_y >= 0 && "kitrt[hip]: Trip count (y) is be non-negative");
+  assert(tc_z >= 0 && "kitrt[hip]: Trip count (z) is be non-negative");
 
   using namespace kithip_rt;
 
@@ -421,15 +419,14 @@ void *__kithip_launch_kernel(const void *fatbin, const char *name, int64_t tc_z,
   _kithip_module_map_mutex.lock();
   KitHipKernelMap::iterator kernit = _kithip_kernel_map.find(name);
   if (kernit == _kithip_kernel_map.end()) {
-    // We have not encountered this kernel before. The next step is to
-    // check to see if we have already created a module that corresponds
-    // to the fat binary...
+    // We have not yet encountered this kernel function. Check if we already
+    // have a supporting module for the device code.
     hipModule_t module;
-    KitHipModuleMap::iterator modit = _kithip_module_map.find(fatbin);
+    KitHipModuleMap::iterator modit = _kithip_module_map.find(deviceCode);
     if (modit == _kithip_module_map.end()) {
       // Nope, we need to create the module.
-      HIP_SAFE_CALL(hipModuleLoadData(&module, fatbin));
-      _kithip_module_map[fatbin] = module;
+      HIP_SAFE_CALL(hipModuleLoadData(&module, deviceCode));
+      _kithip_module_map[deviceCode] = module;
     } else {
       module = modit->second;
     }
@@ -493,18 +490,18 @@ void *__kithip_launch_kernel(const void *fatbin, const char *name, int64_t tc_z,
   return stream;
 }
 
-void *__kithip_get_global_symbol(void *fat_bin, const char *sym_name) {
-  assert(fat_bin && "kitrt[hip]: null fat binary!");
-  assert(sym_name && "kitrt[hip]: null symbol name!");
+void *__kithip_get_global_symbol(void *deviceCode, const char *sym_name) {
+  assert(deviceCode && "device code is not NULL");
+  assert(sym_name && "symbol name is not NULL");
 
   hipModule_t hip_module;
 
   // LOCK
   _kithip_module_map_mutex.lock();
-  KitHipModuleMap::iterator modit = _kithip_module_map.find(fat_bin);
+  KitHipModuleMap::iterator modit = _kithip_module_map.find(deviceCode);
   if (modit == _kithip_module_map.end()) {
-    HIP_SAFE_CALL(hipModuleLoadData(&hip_module, fat_bin));
-    _kithip_module_map[fat_bin] = hip_module;
+    HIP_SAFE_CALL(hipModuleLoadData(&hip_module, deviceCode));
+    _kithip_module_map[deviceCode] = hip_module;
   } else {
     hip_module = modit->second;
   }
