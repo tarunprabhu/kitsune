@@ -167,7 +167,7 @@ def kitcuda_free :
     KitFunc<"__kitcuda_free", Void, [Ptr]>;
 
 // void*
-// __kitcuda_launch_kernel(void* fatbin, const char* name, int64_t tc_x,
+// __kitcuda_launch_kernel(void* deviceCode, const char* name, int64_t tc_x,
 //                         int64_t tc_y, int64_t tc_z, int32_t thrds_per_block,
 //                         InstrMixInfo* instr_mix, void* stream, void* args[])
 def kitcuda_kernel_launch :
@@ -305,7 +305,7 @@ def kithip_free :
     KitFunc<"__kithip_free", Void, [Ptr]>;
 
 // void*
-// __kithip_launch_kernel(void* fatbin, const char* name, int64_t tc_x,
+// __kithip_launch_kernel(void* deviceCode, const char* name, int64_t tc_x,
 //                        int64_t tc_y, int64_t tc_z, int32_t thrds_per_block,
 //                        InstrMixInfo* instr_mix, void* stream, void* args[])
 def kithip_kernel_launch :
