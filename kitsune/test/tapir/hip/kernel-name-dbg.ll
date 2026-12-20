@@ -17,7 +17,7 @@
 
 define void @_Z5scalePffm(ptr %buf, float %factor, i64 %n) !dbg !261 {
 entry:
-  %syncreg = tail call token @llvm.syncregion.start(), !dbg !274
+  %syncreg = call token @llvm.syncregion.start(), !dbg !274
     #dbg_value(ptr %buf, !267, !DIExpression(), !274)
     #dbg_value(float %factor, !268, !DIExpression(), !274)
     #dbg_value(i64 %n, !269, !DIExpression(), !274)
@@ -52,7 +52,7 @@ exit:
 
 define void @_Z5xlatePffm(ptr %buf, float %dist, i64 %n) !dbg !293 {
 entry:
-  %syncreg = tail call token @llvm.syncregion.start(), !dbg !306
+  %syncreg = call token @llvm.syncregion.start(), !dbg !306
     #dbg_value(ptr %buf, !295, !DIExpression(), !306)
     #dbg_value(float %dist, !296, !DIExpression(), !306)
     #dbg_value(i64 %n, !297, !DIExpression(), !306)
@@ -83,7 +83,7 @@ sync:
 
 preheader2:
     #dbg_value(i64 0, !302, !DIExpression(), !317)
-  %syncreg2 = tail call token @llvm.syncregion.start(), !dbg !318
+  %syncreg2 = call token @llvm.syncregion.start(), !dbg !318
   br label %header2, !dbg !318
 
 header2:

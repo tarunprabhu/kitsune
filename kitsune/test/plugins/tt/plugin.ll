@@ -14,7 +14,7 @@
 
 define void @mset(ptr %a, i64 %n, i64 %v) {
 entry:
-  %syncreg = tail call token @llvm.syncregion.start()
+  %syncreg = call token @llvm.syncregion.start()
   %cmp4 = icmp sgt i64 %n, 0
   br i1 %cmp4, label %header, label %sync
 

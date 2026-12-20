@@ -10,7 +10,7 @@
 ;
 define void @f1() {
 entry:
-  %syncreg = tail call token @llvm.syncregion.start()
+  %syncreg = call token @llvm.syncregion.start()
   %syncreg.cst = bitcast token %syncreg to token
   br label %sync
 

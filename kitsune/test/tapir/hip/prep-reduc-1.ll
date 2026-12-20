@@ -20,7 +20,7 @@
 ; ALL-SAME: ptr %[[RESULT:[^,]+]]
 ; ALL-SAME: i64 %[[N1:[^)]+]]
 ; ALL-NEXT: [[ENTRY:.+]]:
-; ALL-NEXT: %[[SR1:.+]] = tail call token @llvm.syncregion.start()
+; ALL-NEXT: %[[SR1:.+]] = call token @llvm.syncregion.start()
 ; ALL-NEXT: %[[CMPN1:.+]] = icmp
 ; ALL-NEXT: br i1 %[[CMPN1]], label %[[PH1:.+]], label %[[SYNC1:.+]]
 ; ALL-EMPTY:
@@ -80,7 +80,7 @@
 
 define void @f1(ptr %result, i64 %n1) {
 entry:
-  %sr1 = tail call token @llvm.syncregion.start()
+  %sr1 = call token @llvm.syncregion.start()
   %cmpn1 = icmp ult i64 0, %n1
   br i1 %cmpn1, label %ph1, label %sync1
 

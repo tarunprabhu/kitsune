@@ -18,7 +18,7 @@
 ;     for (k ...)
 define void @pps(i64 %m, i64 %n, i64 %p) {
 entry:
-  %syncreg.i = tail call token @llvm.syncregion.start()
+  %syncreg.i = call token @llvm.syncregion.start()
   br label %header.i
 
 header.i:
@@ -26,7 +26,7 @@ header.i:
   detach within %syncreg.i, label %body.i, label %latch.i
 
 body.i:
-  %syncreg.j = tail call token @llvm.syncregion.start()
+  %syncreg.j = call token @llvm.syncregion.start()
   br label %header.j
 
 header.j:

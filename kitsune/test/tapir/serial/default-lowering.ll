@@ -18,7 +18,7 @@
 ;
 ; CHECK-LABEL: @p
 ; CHECK-NEXT: [[ENTRY:.+]]:
-; CHECK-NEXT: %[[SYNCREG:.+]] = tail call token @llvm.syncregion.start()
+; CHECK-NEXT: %[[SYNCREG:.+]] = call token @llvm.syncregion.start()
 ; CHECK-NEXT: br label %[[HEADER:.+]]
 ; CHECK-EMPTY:
 ; CHECK-NEXT: [[HEADER]]:
@@ -47,7 +47,7 @@
 
 define void @p(i64 %n) {
 entry:
-  %syncreg = tail call token @llvm.syncregion.start()
+  %syncreg = call token @llvm.syncregion.start()
   br label %for.i.header
 
 for.i.header:

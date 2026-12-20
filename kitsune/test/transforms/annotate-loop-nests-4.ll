@@ -16,7 +16,7 @@
 ;       forall (l ...)
 define void @pppp(i64 %m, i64 %n, i64 %p, i64 %q) {
 entry:
-  %syncreg.i = tail call token @llvm.syncregion.start()
+  %syncreg.i = call token @llvm.syncregion.start()
   br label %for.i.header
 
 for.i.header:
@@ -24,7 +24,7 @@ for.i.header:
   detach within %syncreg.i, label %for.i.body, label %for.i.latch
 
 for.i.body:
-  %syncreg.j = tail call token @llvm.syncregion.start()
+  %syncreg.j = call token @llvm.syncregion.start()
   br label %for.j.header
 
 for.j.header:
@@ -32,7 +32,7 @@ for.j.header:
   detach within %syncreg.j, label %for.j.body, label %for.j.latch
 
 for.j.body:
-  %syncreg.k = tail call token @llvm.syncregion.start()
+  %syncreg.k = call token @llvm.syncregion.start()
   br label %for.k.header
 
 for.k.header:
@@ -40,7 +40,7 @@ for.k.header:
   detach within %syncreg.k, label %for.k.body, label %for.k.latch
 
 for.k.body:
-  %syncreg.l = tail call token @llvm.syncregion.start()
+  %syncreg.l = call token @llvm.syncregion.start()
   br label %for.l.header
 
 for.l.header:

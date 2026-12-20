@@ -40,7 +40,7 @@
 
 define void @xlate(ptr %a, ptr %b, i64 %n) !dbg !10 {
 entry:
-  %syncreg2 = tail call token @llvm.syncregion.start(), !dbg !28
+  %syncreg2 = call token @llvm.syncregion.start(), !dbg !28
     #dbg_value(ptr %a, !17, !DIExpression(), !28)
     #dbg_value(ptr %b, !18, !DIExpression(), !28)
     #dbg_value(i64 %n, !19, !DIExpression(), !28)

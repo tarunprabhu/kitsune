@@ -8,7 +8,7 @@
 
 define void @f(i64 %n) {
 entry:
-  %sr = tail call token @llvm.syncregion.start()
+  %sr = call token @llvm.syncregion.start()
   %cmpn = icmp ugt i64 %n, 0
   br i1 %cmpn, label %ph, label %sync
 

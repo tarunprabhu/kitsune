@@ -10,7 +10,7 @@
 ; CHECK-LABEL: @f
 ; CHECK-NEXT: [[PH:.+]]:
 ; CHECK-NEXT: %[[SRC:.+]] = alloca ptr
-; CHECK-NEXT: %[[SYNCREG:.+]] = tail call token @llvm.syncregion.start()
+; CHECK-NEXT: %[[SYNCREG:.+]] = call token @llvm.syncregion.start()
 ; CHECK-NEXT: %[[INIT:.+]] = load ptr, ptr %[[SRC]]
 ; CHECK-NEXT: br label %[[HEADER:.+]]
 ; CHECK-EMPTY:
@@ -33,7 +33,7 @@
 define void @f() {
 entry:
   %src = alloca ptr
-  %syncreg = tail call token @llvm.syncregion.start()
+  %syncreg = call token @llvm.syncregion.start()
   %init.j = load ptr, ptr %src
   br label %header
 

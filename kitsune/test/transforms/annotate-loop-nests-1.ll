@@ -10,7 +10,7 @@
 ; forall (i ...)
 define void @p(i64 %n) {
 entry:
-  %syncreg = tail call token @llvm.syncregion.start()
+  %syncreg = call token @llvm.syncregion.start()
   br label %for.i.header
 
 for.i.header:
@@ -40,7 +40,7 @@ for.i.exit:
 ;   for (j ...)
 define void @ps(i64 %n) {
 entry:
-  %syncreg = tail call token @llvm.syncregion.start()
+  %syncreg = call token @llvm.syncregion.start()
   br label %for.i.header
 
 for.i.header:
@@ -79,7 +79,7 @@ for.i.exit:
 ;   forall (j ...)
 define void @sp(i64 %n) {
 entry:
-  %syncreg = tail call token @llvm.syncregion.start()
+  %syncreg = call token @llvm.syncregion.start()
   br label %for.i.header
 
 for.i.header:

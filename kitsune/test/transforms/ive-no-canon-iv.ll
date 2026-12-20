@@ -7,7 +7,7 @@
 
 define void @f0(i64 %n) #0 {
 entry:
-  %syncreg = tail call token @llvm.syncregion.start()
+  %syncreg = call token @llvm.syncregion.start()
   br label %header
 
 header:

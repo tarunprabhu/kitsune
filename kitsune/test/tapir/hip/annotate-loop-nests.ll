@@ -14,7 +14,7 @@
 ; }
 define void @pep(i64 %m, i64 %n) {
 entry:
-  %syncreg.i = tail call token @llvm.syncregion.start()
+  %syncreg.i = call token @llvm.syncregion.start()
   br label %for.i.header
 
 for.i.header:
@@ -22,7 +22,7 @@ for.i.header:
   detach within %syncreg.i, label %for.i.body, label %for.i.latch
 
 for.i.body:
-  %syncreg.j = tail call token @llvm.syncregion.start()
+  %syncreg.j = call token @llvm.syncregion.start()
   %0 = add i64 %m, %n
   br label %for.j.header
 
@@ -71,7 +71,7 @@ for.i.end:
 ;
 define void @pepp(i64 %m, i64 %n, i64 %p) {
 entry:
-  %syncreg.i = tail call token @llvm.syncregion.start()
+  %syncreg.i = call token @llvm.syncregion.start()
   br label %for.i.header
 
 for.i.header:
@@ -79,7 +79,7 @@ for.i.header:
   detach within %syncreg.i, label %for.i.body, label %for.i.latch
 
 for.i.body:
-  %syncreg.j = tail call token @llvm.syncregion.start()
+  %syncreg.j = call token @llvm.syncregion.start()
   %0 = add i64 %m, %n
   br label %for.j.header
 
@@ -88,7 +88,7 @@ for.j.header:
   detach within %syncreg.j, label %for.j.body, label %for.j.latch
 
 for.j.body:
-  %syncreg.k = tail call token @llvm.syncregion.start()
+  %syncreg.k = call token @llvm.syncregion.start()
   br label %for.k.header
 
 for.k.header:
@@ -148,7 +148,7 @@ for.i.end:
 ;
 define void @ppep(i64 %m, i64 %n, i64 %p) {
 entry:
-  %syncreg.i = tail call token @llvm.syncregion.start()
+  %syncreg.i = call token @llvm.syncregion.start()
   br label %for.i.header
 
 for.i.header:
@@ -156,7 +156,7 @@ for.i.header:
   detach within %syncreg.i, label %for.i.body, label %for.i.latch
 
 for.i.body:
-  %syncreg.j = tail call token @llvm.syncregion.start()
+  %syncreg.j = call token @llvm.syncregion.start()
   br label %for.j.header
 
 for.j.header:
@@ -164,7 +164,7 @@ for.j.header:
   detach within %syncreg.j, label %for.j.body, label %for.j.latch
 
 for.j.body:
-  %syncreg.k = tail call token @llvm.syncregion.start()
+  %syncreg.k = call token @llvm.syncregion.start()
   br label %for.k.header
 
 for.k.header:

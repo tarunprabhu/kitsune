@@ -26,7 +26,7 @@
 ; CHECK-NEXT: ret void
 define void @ppp(i64 %n1, i64 %n2, i64 %n3) {
 entry:
-  %sr1 = tail call token @llvm.syncregion.start()
+  %sr1 = call token @llvm.syncregion.start()
   br label %header1
 
 header1:
@@ -34,7 +34,7 @@ header1:
   detach within %sr1, label %body1, label %latch1
 
 body1:
-  %sr2 = tail call token @llvm.syncregion.start()
+  %sr2 = call token @llvm.syncregion.start()
   br label %header2
 
 header2:
@@ -42,7 +42,7 @@ header2:
   detach within %sr2, label %body2, label %latch2
 
 body2:
-  %sr3 = tail call token @llvm.syncregion.start()
+  %sr3 = call token @llvm.syncregion.start()
   br label %header3
 
 header3:

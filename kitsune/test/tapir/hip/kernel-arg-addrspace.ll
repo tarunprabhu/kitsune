@@ -20,7 +20,7 @@ define ptr @id(ptr %p) {
 
 define void @f(ptr %c, ptr %a, ptr %b, i64 %n) {
 entry:
-  %syncreg = tail call token @llvm.syncregion.start()
+  %syncreg = call token @llvm.syncregion.start()
   br label %header
 
 header:

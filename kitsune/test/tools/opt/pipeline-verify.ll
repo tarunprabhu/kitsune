@@ -188,7 +188,7 @@
 
 define i32 @f(i32 %argc, ptr %argv) {
 entry:
-  %syncreg = tail call token @llvm.syncregion.start()
+  %syncreg = call token @llvm.syncregion.start()
   %n = sext i32 %argc to i64
   br label %header
 

@@ -9,7 +9,7 @@
 
 define void @f1(i64 %n) {
 entry:
-  %syncreg = tail call token @llvm.syncregion.start()
+  %syncreg = call token @llvm.syncregion.start()
   br label %for.i.header
 
 for.i.header:

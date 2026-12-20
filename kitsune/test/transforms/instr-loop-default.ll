@@ -34,7 +34,7 @@
 
 define void @f1(i64 %n) {
 entry:
-  %sr = tail call token @llvm.syncregion.start()
+  %sr = call token @llvm.syncregion.start()
   %guard = icmp eq i64 %n, 0
   br i1 %guard, label %end, label %ph
 
@@ -65,7 +65,7 @@ ret:
 
 define void @f2(i64 %n) {
 ph1:
-  %sr = tail call token @llvm.syncregion.start()
+  %sr = call token @llvm.syncregion.start()
   br label %header1
 
 header1:

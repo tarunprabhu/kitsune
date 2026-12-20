@@ -39,7 +39,7 @@ exit:
 ; CHECK-LABEL: @no_secondary_ivs
 ; CHECK-SAME: i64 %[[N:[^)]+]]
 ; CHECK-NEXT: [[ENTRY:.+]]:
-; CHECK-NEXT: %[[SYNCREG:.+]] = tail call token @llvm.syncregion.start()
+; CHECK-NEXT: %[[SYNCREG:.+]] = call token @llvm.syncregion.start()
 ; CHECK-NEXT: br label %[[HEADER:.+]]
 ; CHECK-EMPTY:
 ; CHECK-NEXT: [[HEADER]]:
@@ -63,7 +63,7 @@ exit:
 ; CHECK-NEXT: ret void
 define void @no_secondary_ivs(i64 %n) {
 entry:
-  %syncreg = tail call token @llvm.syncregion.start()
+  %syncreg = call token @llvm.syncregion.start()
   br label %header
 
 header:

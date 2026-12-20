@@ -9,7 +9,7 @@
 ; for (i ... m)
 define void @f1(i64 %n) {
 entry:
-  %sr = tail call token @llvm.syncregion.start()
+  %sr = call token @llvm.syncregion.start()
   br label %header
 
 header:
@@ -42,7 +42,7 @@ exit:
 ;     for (k ... p)
 define void @f3(i64 %m, i64 %n, i64 %p) {
 entry:
-  %sr1 = tail call token @llvm.syncregion.start()
+  %sr1 = call token @llvm.syncregion.start()
   br label %header1
 
 header1:
@@ -50,7 +50,7 @@ header1:
   detach within %sr1, label %body1, label %latch1
 
 body1:
-  %sr2 = tail call token @llvm.syncregion.start()
+  %sr2 = call token @llvm.syncregion.start()
   br label %header2
 
 header2:

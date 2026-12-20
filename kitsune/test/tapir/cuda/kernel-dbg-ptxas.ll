@@ -24,7 +24,7 @@
 
 define void @_Z4add1Pfl(ptr %a, i64 %n) !dbg !261 {
 entry:
-  %syncreg = tail call token @llvm.syncregion.start(), !dbg !273
+  %syncreg = call token @llvm.syncregion.start(), !dbg !273
     #dbg_value(ptr %a, !267, !DIExpression(), !273)
     #dbg_value(i64 %n, !268, !DIExpression(), !273)
     #dbg_value(i64 0, !269, !DIExpression(), !274)

@@ -11,7 +11,7 @@
 ; exit block is not dominated by the loop header.
 define void @f0(i64 %n) {
 entry:
-  %syncreg = tail call token @llvm.syncregion.start()
+  %syncreg = call token @llvm.syncregion.start()
   %cmp.n = icmp eq i64 %n, 0
   br i1 %cmp.n, label %exit, label %header
 

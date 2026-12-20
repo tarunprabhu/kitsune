@@ -11,7 +11,7 @@ declare %complex @next(%complex)
 
 define void @f(i64 %n) {
 entry:
-  %syncreg = tail call token @llvm.syncregion.start()
+  %syncreg = call token @llvm.syncregion.start()
   %init.j = call %complex @init()
   br label %header
 

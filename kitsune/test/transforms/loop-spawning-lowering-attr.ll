@@ -8,7 +8,7 @@
 ; CHECK: call ptr (i32, ptr, i64, i64, ...) @llvm.kit.async.cpu.threads.launch
 define void @f(ptr %c, i64 %n) {
 entry:
-  %syncreg = tail call token @llvm.syncregion.start()
+  %syncreg = call token @llvm.syncregion.start()
   br label %header
 
 header:
@@ -40,7 +40,7 @@ exit:
 ; CHECK: ret i64 %n
 define i64 @g(ptr %c, i64 %n) {
 entry:
-  %syncreg2 = tail call token @llvm.syncregion.start()
+  %syncreg2 = call token @llvm.syncregion.start()
   br label %header
 
 header:

@@ -7,7 +7,7 @@
 
 define void @acc(double %n) {
 entry:
-  %sr = tail call token @llvm.syncregion.start()
+  %sr = call token @llvm.syncregion.start()
   %cmpn1 = fcmp ogt double 0.0, %n
   br i1 %cmpn1, label %ph, label %sync
 

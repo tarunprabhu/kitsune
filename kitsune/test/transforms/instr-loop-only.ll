@@ -33,7 +33,7 @@
 
 define void @generic(i64 %n) {
 ph1:
-  %sr = tail call token @llvm.syncregion.start()
+  %sr = call token @llvm.syncregion.start()
   br label %header1
 
 header1:
@@ -112,7 +112,7 @@ ret:
 ; PAPI-NEXT: ret void
 define void @papi(i64 %n) {
 entry:
-  %sr = tail call token @llvm.syncregion.start()
+  %sr = call token @llvm.syncregion.start()
   br label %header
 
 header:
@@ -155,7 +155,7 @@ end:
 ; TIMER-NEXT: ret void
 define void @timer(i64 %n) {
 entry:
-  %sr = tail call token @llvm.syncregion.start()
+  %sr = call token @llvm.syncregion.start()
   br label %header
 
 header:

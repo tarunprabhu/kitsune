@@ -13,7 +13,7 @@
 
 define void @f(i64 %n) !dbg !4 {
 entry:
-  %syncreg = tail call token @llvm.syncregion.start(), !dbg !11
+  %syncreg = call token @llvm.syncregion.start(), !dbg !11
   br label %header, !dbg !12
 
 header:

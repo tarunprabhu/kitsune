@@ -16,7 +16,7 @@
 
 define void @cuda_serial(i64 %m, i64 %n, i64 %p) {
 entry:
-  %sr.i = tail call token @llvm.syncregion.start()
+  %sr.i = call token @llvm.syncregion.start()
   br label %header.i
 
 header.i:
@@ -24,7 +24,7 @@ header.i:
   detach within %sr.i, label %body.i, label %latch.i
 
 body.i:
-  %sr.j = tail call token @llvm.syncregion.start()
+  %sr.j = call token @llvm.syncregion.start()
   br label %header.j
 
 header.j:

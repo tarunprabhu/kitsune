@@ -22,7 +22,7 @@
 ; CHECK-NEXT: ret void
 define void @pp(i64 %n1, i64 %n2) {
 entry:
-  %sr1 = tail call token @llvm.syncregion.start()
+  %sr1 = call token @llvm.syncregion.start()
   br label %header1
 
 header1:
@@ -30,7 +30,7 @@ header1:
   detach within %sr1, label %body1, label %latch1
 
 body1:
-  %sr2 = tail call token @llvm.syncregion.start()
+  %sr2 = call token @llvm.syncregion.start()
   br label %header2
 
 header2:

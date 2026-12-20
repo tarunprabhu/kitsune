@@ -12,7 +12,7 @@
 
 define void @_Z5scalePffm(ptr %buf, float %factor, i64 %n) {
 entry:
-  %syncreg = tail call token @llvm.syncregion.start()
+  %syncreg = call token @llvm.syncregion.start()
   br label %header
 
 header:
@@ -40,7 +40,7 @@ exit:
 
 define void @xlate(ptr %buf, float %dist, i64 %n) {
 entry:
-  %syncreg = tail call token @llvm.syncregion.start()
+  %syncreg = call token @llvm.syncregion.start()
   br label %header
 
 header:
@@ -63,7 +63,7 @@ sync:
   sync within %syncreg, label %preheader2
 
 preheader2:
-  %syncreg2 = tail call token @llvm.syncregion.start()
+  %syncreg2 = call token @llvm.syncregion.start()
   br label %header2
 
 header2:

@@ -9,7 +9,7 @@
 ; CHECK-SAME: ptr %[[UMAX:[^,]+]]
 ; CHECK-SAME: i64 %[[N1:[^)]+]]
 ; CHECK-NEXT: [[ENTRY:.+]]:
-; CHECK-NEXT: %[[SR1:.+]] = tail call token @llvm.syncregion.start()
+; CHECK-NEXT: %[[SR1:.+]] = call token @llvm.syncregion.start()
 ; CHECK-NEXT: %[[CMPN1:.+]] = icmp ult i64 0, %[[N1]]
 ; CHECK-NEXT: br i1 %[[CMPN1]], label %[[PH1:.+]], label %[[SYNC1:.+]]
 ; CHECK-EMPTY:
@@ -86,7 +86,7 @@
 
 define void @f(ptr %sum, ptr %umax, i64 %n1) {
 entry:
-  %sr1 = tail call token @llvm.syncregion.start()
+  %sr1 = call token @llvm.syncregion.start()
   %cmpn1 = icmp ult i64 0, %n1
   br i1 %cmpn1, label %ph1, label %sync1
 

@@ -25,7 +25,7 @@ target triple = "x86_64-pc-linux-gnu"
 
 define void @f(ptr %c, i64 %n) {
 entry:
-  %syncreg = tail call token @llvm.syncregion.start()
+  %syncreg = call token @llvm.syncregion.start()
   %0 = load i32, ptr @v137, align 4
   br label %header
 

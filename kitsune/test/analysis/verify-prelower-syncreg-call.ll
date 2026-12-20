@@ -8,7 +8,7 @@
 ;
 define void @f1(i64 %n) {
 entry:
-  %sr = tail call token @llvm.syncregion.start()
+  %sr = call token @llvm.syncregion.start()
   %sr.cst = bitcast token %sr to token
   br label %header
 

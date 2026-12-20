@@ -8,7 +8,7 @@
 
 define void @f() {
 entry:
-  %syncreg = tail call token @llvm.syncregion.start()
+  %syncreg = call token @llvm.syncregion.start()
   detach within %syncreg, label %body, label %exit
 
 body:

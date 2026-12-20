@@ -13,7 +13,7 @@
 ;
 define void @pp(i64 %m, i64 %n) !kit.func !3 {
 entry:
-  %syncreg.i = tail call token @llvm.syncregion.start()
+  %syncreg.i = call token @llvm.syncregion.start()
   br label %for.i.header
 
 for.i.header:
@@ -21,7 +21,7 @@ for.i.header:
   detach within %syncreg.i, label %for.i.body, label %for.i.latch
 
 for.i.body:
-  %syncreg.j = tail call token @llvm.syncregion.start()
+  %syncreg.j = call token @llvm.syncregion.start()
   br label %for.j.header
 
 for.j.header:

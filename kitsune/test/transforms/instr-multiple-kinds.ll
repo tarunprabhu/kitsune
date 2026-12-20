@@ -29,7 +29,7 @@
 ; CHECK-NEXT: ret void
 define void @f(i64 %n) {
 entry:
-  %sr = tail call token @llvm.syncregion.start()
+  %sr = call token @llvm.syncregion.start()
   br label %header
 
 header:

@@ -6,7 +6,7 @@
 
 define void @f2(ptr %res, i64 %n) {
 entry:
-  %sr1 = tail call token @llvm.syncregion.start()
+  %sr1 = call token @llvm.syncregion.start()
   %cmpn = icmp ult i64 0, %n
   br i1 %cmpn, label %ph1, label %sync1
 

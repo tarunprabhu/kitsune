@@ -18,7 +18,7 @@
 
 define void @f(i64 %nelr, ptr %variables, ptr %ff_variable) {
 entry:
-  %syncreg = tail call token @llvm.syncregion.start()
+  %syncreg = call token @llvm.syncregion.start()
   %invariant.gep = getelementptr float, ptr %variables, i64 %nelr
   br label %header
 

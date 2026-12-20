@@ -42,7 +42,7 @@
 
 define void @vecadd(ptr %c, ptr %a, ptr %b, i64 %n) !dbg !259 {
 entry:
-  %syncreg = tail call token @llvm.syncregion.start(), !dbg !273
+  %syncreg = call token @llvm.syncregion.start(), !dbg !273
     #dbg_value(ptr %c, !265, !DIExpression(), !273)
     #dbg_value(ptr %a, !266, !DIExpression(), !273)
     #dbg_value(ptr %b, !267, !DIExpression(), !273)

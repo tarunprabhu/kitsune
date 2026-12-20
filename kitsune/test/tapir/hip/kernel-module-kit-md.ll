@@ -22,7 +22,7 @@
 
 define void @f1(ptr %c, i64 %n) {
 entry:
-  %syncreg = tail call token @llvm.syncregion.start()
+  %syncreg = call token @llvm.syncregion.start()
   br label %header
 
 header:
@@ -48,7 +48,7 @@ exit:
 
 define void @f2(ptr %c, i64 %n) {
 entry:
-  %syncreg = tail call token @llvm.syncregion.start()
+  %syncreg = call token @llvm.syncregion.start()
   br label %header
 
 header:

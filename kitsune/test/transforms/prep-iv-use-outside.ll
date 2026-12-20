@@ -6,7 +6,7 @@
 
 define void @acc(i64 %n) {
 entry:
-  %sr = tail call token @llvm.syncregion.start()
+  %sr = call token @llvm.syncregion.start()
   %cmpn1 = icmp ugt i64 0, %n
   br i1 %cmpn1, label %ph, label %sync
 
