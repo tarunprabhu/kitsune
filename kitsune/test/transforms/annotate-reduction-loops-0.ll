@@ -8,49 +8,49 @@
 
 define void @noacc(i64 %n) {
 entry:
-  br label %for.i.header
+  br label %header1
 
-for.i.header:
-  %i = phi i64 [ 0, %entry ], [ %inc.i, %for.i.latch ]
+header1:
+  %i1 = phi i64 [ 0, %entry ], [ %inc1, %latch1 ]
   br label %for.j
 
 for.j:
-  %j = phi i64 [ 0, %for.i.header ], [ %inc.j, %for.j ]
-  %inc.j = add i64 %j, 1
-  %cmp.j = icmp eq i64 %inc.j, %n
-  br i1 %cmp.j, label %for.i.latch, label %for.j, !llvm.loop !2
+  %i2 = phi i64 [ 0, %header1 ], [ %inc2, %for.j ]
+  %inc2 = add i64 %i2, 1
+  %cmp2 = icmp eq i64 %inc2, %n
+  br i1 %cmp2, label %latch1, label %for.j, !llvm.loop !2
 
-for.i.latch:
-  %inc.i = add i64 %i, 1
-  %cmp.i = icmp eq i64 %inc.i, %n
-  br i1 %cmp.i, label %for.i.exit, label %for.i.header, !llvm.loop !1
+latch1:
+  %inc1 = add i64 %i1, 1
+  %cmp1 = icmp eq i64 %inc1, %n
+  br i1 %cmp1, label %exit1, label %header1, !llvm.loop !1
 
-for.i.exit:
+exit1:
   ret void
 }
 
 define void @acc(i64 %n) {
 entry:
   %result = alloca i64
-  br label %for.i.header
+  br label %header1
 
-for.i.header:
-  %i = phi i64 [ 0, %entry ], [ %inc.i, %for.i.latch ]
+header1:
+  %i1 = phi i64 [ 0, %entry ], [ %inc1, %latch1 ]
   br label %for.j
 
 for.j:
-  %j = phi i64 [ 0, %for.i.header ], [ %inc.j, %for.j ]
-  call void (i32, i32, ptr, i64, i32, i32, i64, ...) @llvm.kit.reduce(i32 1, i32 1, ptr %result, i64 %j, i32 0, i32 8, i64 0)
-  %inc.j = add i64 %j, 1
-  %cmp.j = icmp eq i64 %inc.j, %n
-  br i1 %cmp.j, label %for.i.latch, label %for.j, !llvm.loop !4
+  %i2 = phi i64 [ 0, %header1 ], [ %inc2, %for.j ]
+  call void (i32, i32, ptr, i64, i32, i32, i64, ...) @llvm.kit.reduce(i32 1, i32 1, ptr %result, i64 %i2, i32 0, i32 8, i64 0)
+  %inc2 = add i64 %i2, 1
+  %cmp2 = icmp eq i64 %inc2, %n
+  br i1 %cmp2, label %latch1, label %for.j, !llvm.loop !4
 
-for.i.latch:
-  %inc.i = add i64 %i, 1
-  %cmp.i = icmp eq i64 %inc.i, %n
-  br i1 %cmp.i, label %for.i.exit, label %for.i.header, !llvm.loop !3
+latch1:
+  %inc1 = add i64 %i1, 1
+  %cmp1 = icmp eq i64 %inc1, %n
+  br i1 %cmp1, label %exit1, label %header1, !llvm.loop !3
 
-for.i.exit:
+exit1:
   ret void
 }
 

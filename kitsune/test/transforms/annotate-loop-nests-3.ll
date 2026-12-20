@@ -15,7 +15,6 @@
 ;
 define void @ppp(i64 %n) {
 entry:
-  %result = alloca i64
   %sr1 = call token @llvm.syncregion.start()
   br label %header1
 
@@ -89,7 +88,6 @@ exit:
 ;
 define void @ppps(i64 %n) {
 entry:
-  %result = alloca i64
   %sr1 = call token @llvm.syncregion.start()
   br label %header1
 
@@ -172,7 +170,6 @@ exit:
 ;
 define void @sppp(i64 %n) {
 entry:
-  %result = alloca i64
   br label %header0
 
 header0:

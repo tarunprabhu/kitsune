@@ -8,31 +8,31 @@
 
 define void @sss(i64 %m, i64 %n, i64 %p) {
 entry:
-  br label %for.i.header
+  br label %header1
 
-for.i.header:
-  %i = phi i64 [ 0, %entry ], [ %inc.i, %for.i.latch ]
-  br label %for.j.header
+header1:
+  %i1 = phi i64 [ 0, %entry ], [ %inc1, %latch1 ]
+  br label %header2
 
-for.j.header:
-  %j = phi i64 [ 0, %for.i.header ], [ %inc.j, %for.j.latch ]
-  br label %for.k.header
+header2:
+  %i2 = phi i64 [ 0, %header1 ], [ %inc2, %latch2 ]
+  br label %header3
 
-for.k.header:
-  %k = phi i64 [ 0, %for.j.header ], [ %inc.k, %for.k.header ]
-  %inc.k = add i64 %k, 1
-  %cmp.k = icmp eq i64 %inc.k, %p
-  br i1 %cmp.k, label %for.j.latch, label %for.k.header, !llvm.loop !0
+header3:
+  %i3 = phi i64 [ 0, %header2 ], [ %inc3, %header3 ]
+  %inc3 = add i64 %i3, 1
+  %cmp3 = icmp eq i64 %inc3, %p
+  br i1 %cmp3, label %latch2, label %header3, !llvm.loop !0
 
-for.j.latch:
-  %inc.j = add i64 %j, 1
-  %cmp.j = icmp eq i64 %inc.j, %n
-  br i1 %cmp.j, label %for.i.latch, label %for.j.header, !llvm.loop !1
+latch2:
+  %inc2 = add i64 %i2, 1
+  %cmp2 = icmp eq i64 %inc2, %n
+  br i1 %cmp2, label %latch1, label %header2, !llvm.loop !1
 
-for.i.latch:
-  %inc.i = add i64 %i, 1
-  %cmp.i = icmp eq i64 %inc.i, %m
-  br i1 %cmp.i, label %exit, label %for.i.header, !llvm.loop !2
+latch1:
+  %inc1 = add i64 %i1, 1
+  %cmp1 = icmp eq i64 %inc1, %m
+  br i1 %cmp1, label %exit, label %header1, !llvm.loop !2
 
 exit:
   ret void

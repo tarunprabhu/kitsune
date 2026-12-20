@@ -5,74 +5,74 @@
 
 ; CHECK-LABEL: @ppp
 ; CHECK: entry:
-; CHECK: for.i.header:
-; CHECK: for.i.body:
-; CHECK: for.j.header:
-; CHECK: for.j.body:
-; CHECK: for.k.header:
-; CHECK: for.k.body:
-; CHECK: for.k.latch:
-; CHECK: for.k.exit:
-; CHECK: for.k.end:
-; CHECK: for.j.latch:
-; CHECK: for.j.exit:
-; CHECK: for.j.end:
-; CHECK: for.i.latch:
-; CHECK: for.i.exit:
+; CHECK: header1:
+; CHECK: body1:
+; CHECK: header2:
+; CHECK: body2:
+; CHECK: header3:
+; CHECK: body3:
+; CHECK: latch3:
+; CHECK: exit3:
+; CHECK: end3:
+; CHECK: latch2:
+; CHECK: exit2:
+; CHECK: end2:
+; CHECK: latch1:
+; CHECK: exit1:
 define void @ppp(i64 %tc.z, i64 %tc.y, i64 %tc.x, i1 %cond) {
 entry:
-  br i1 %cond, label %for.i.header, label %for.i.exit
+  br i1 %cond, label %header1, label %exit1
 
-for.i.body:
-  br label %for.j.header
+body1:
+  br label %header2
 
-for.i.header:
-  %i = phi i64 [ 0, %entry ], [ %inc.i, %for.i.latch ]
-  br label %for.i.body
+header1:
+  %i1 = phi i64 [ 0, %entry ], [ %inc1, %latch1 ]
+  br label %body1
 
-for.j.header:
-  %j = phi i64 [ 0, %for.i.body ], [ %inc.j, %for.j.latch ]
-  br label %for.j.body
+header2:
+  %i2 = phi i64 [ 0, %body1 ], [ %inc2, %latch2 ]
+  br label %body2
 
-for.j.latch:
-  %inc.j = add i64 %j, 1
-  %cmp.j = icmp eq i64 %inc.j, %tc.y
-  br i1 %cmp.j, label %for.j.exit, label %for.j.header, !llvm.loop !1
+latch2:
+  %inc2 = add i64 %i2, 1
+  %cmp2 = icmp eq i64 %inc2, %tc.y
+  br i1 %cmp2, label %exit2, label %header2, !llvm.loop !1
 
-for.j.exit:
-  br label %for.j.end
+exit2:
+  br label %end2
 
-for.i.exit:
+exit1:
   ret void
 
-for.j.end:
-  br label %for.i.latch
+end2:
+  br label %latch1
 
-for.k.body:
-  br label %for.k.latch
+body3:
+  br label %latch3
 
-for.j.body:
-  br label %for.k.header
+body2:
+  br label %header3
 
-for.k.header:
-  %k = phi i64 [ 0, %for.j.body ], [ %inc.k, %for.k.latch ]
-  br label %for.k.body
+header3:
+  %i3 = phi i64 [ 0, %body2 ], [ %inc3, %latch3 ]
+  br label %body3
 
-for.k.latch:
-  %inc.k = add i64 %k, 1
-  %cmp.k = icmp eq i64 %inc.k, %tc.x
-  br i1 %cmp.k, label %for.k.exit, label %for.k.header, !llvm.loop !2
+latch3:
+  %inc3 = add i64 %i3, 1
+  %cmp3 = icmp eq i64 %inc3, %tc.x
+  br i1 %cmp3, label %exit3, label %header3, !llvm.loop !2
 
-for.k.end:
-  br label %for.j.latch
+end3:
+  br label %latch2
 
-for.i.latch:
-  %inc.i = add i64 %i, 1
-  %cmp.i = icmp eq i64 %inc.i, %tc.z
-  br i1 %cmp.i, label %for.i.exit, label %for.i.header, !llvm.loop !0
+latch1:
+  %inc1 = add i64 %i1, 1
+  %cmp1 = icmp eq i64 %inc1, %tc.z
+  br i1 %cmp1, label %exit1, label %header1, !llvm.loop !0
 
-for.k.exit:
-  br label %for.k.end
+exit3:
+  br label %end3
 }
 
 ; CHECK-LABEL: @f

@@ -31,49 +31,46 @@
 ; CHECK-DAG: ![[MD]] = distinct !{![[MD]], ![[KERNEL:[0-9+]]]}
 ; CHECK-DAG: ![[KERNEL]] = !{!"kit.func.kernel", i32 2}
 
-define void @pp(i64 %m, i64 %n, ptr %c) {
+define void @pp(i64 %m, i64 %n) {
 entry:
-  %syncreg.i = call token @llvm.syncregion.start()
-  br label %for.i.header
+  %sr1 = call token @llvm.syncregion.start()
+  br label %header1
 
-for.i.header:
-  %i = phi i64 [ 0, %entry ], [ %inc.i, %for.i.latch ]
-  detach within %syncreg.i, label %for.i.body, label %for.i.latch
+header1:
+  %i1 = phi i64 [ 0, %entry ], [ %inc1, %latch1 ]
+  detach within %sr1, label %body1, label %latch1
 
-for.i.body:
-  %syncreg.j = call token @llvm.syncregion.start()
-  br label %for.j.header
+body1:
+  %sr2 = call token @llvm.syncregion.start()
+  br label %header2
 
-for.j.header:
-  %j = phi i64 [ 0, %for.i.body ], [ %inc.j, %for.j.latch ]
-  detach within %syncreg.j, label %for.j.body, label %for.j.latch
+header2:
+  %i2 = phi i64 [ 0, %body1 ], [ %inc2, %latch2 ]
+  detach within %sr2, label %body2, label %latch2
 
-for.j.body:
-  %arrayidx = getelementptr i64, ptr %c, i64 %j
-  %product = mul i64 %m, %n
-  store i64 %product, ptr %arrayidx
-  reattach within %syncreg.j, label %for.j.latch
+body2:
+  reattach within %sr2, label %latch2
 
-for.j.latch:
-  %inc.j = add i64 %j, 1
-  %cmp.j = icmp eq i64 %inc.j, %n
-  br i1 %cmp.j, label %for.j.exit, label %for.j.header, !llvm.loop !1
+latch2:
+  %inc2 = add i64 %i2, 1
+  %cmp2 = icmp eq i64 %inc2, %n
+  br i1 %cmp2, label %exit2, label %header2, !llvm.loop !1
 
-for.j.exit:
-  sync within %syncreg.j, label %for.j.end
+exit2:
+  sync within %sr2, label %end2
 
-for.j.end:
-  reattach within %syncreg.i, label %for.i.latch
+end2:
+  reattach within %sr1, label %latch1
 
-for.i.latch:
-  %inc.i = add i64 %i, 1
-  %cmp.i = icmp eq i64 %inc.i, %m
-  br i1 %cmp.i, label %for.i.exit, label %for.i.header, !llvm.loop !0
+latch1:
+  %inc1 = add i64 %i1, 1
+  %cmp1 = icmp eq i64 %inc1, %m
+  br i1 %cmp1, label %exit1, label %header1, !llvm.loop !0
 
-for.i.exit:
-  sync within %syncreg.i, label %for.i.end
+exit1:
+  sync within %sr1, label %end1
 
-for.i.end:
+end1:
   ret void
 }
 
