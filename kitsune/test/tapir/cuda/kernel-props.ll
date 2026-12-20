@@ -1,58 +1,60 @@
 ; Check that the kernel properties pass updates the initializer of the kernel
 ; properties global variable.
 ;
-; At the time of writing this test, the only properties that are computed are
-; the instruction mix i.e. the counts of various instruction kinds used in the
-; kernel. The first two elements of the properties struct are the number of
-; memory operations and the number of floating point operations. We only check
-; for these since this particular kernel has been crafted such that those values
-; can be computed easily. The third element is the number of integer operations,
-; but that ends up including operations to compute the thread index as well as
-; the operations in the loop latch. Those are not strictly relevant to the
-; kernel, and may change depending on the underlying implementation of the
-; compiler, so we don't check for those here.
+; The kernel has been crafted to capture as many interesting properties as
+; possible. If the number of captures properties changes, this test should be
+; updated accordingly.
 ;
-; RUN: opt --tapir=cuda -passes='loop-spawning,kit-kernel-properties' -S %s \
+; RUN: %kit-enc --tapir=cuda %s \
+; RUN:     | opt --tapir=cuda -passes='kit-kernel-properties' -S \
 ; RUN:     | FileCheck %s
 ;
-; CHECK: @{{.+}} = private unnamed_addr constant {
-; CHECK-SAME: { i64 2, i64 1, i64 {{[0-9]+}}, i64 {{[0-9]+}} }
-; CHECK-SAME: !kit.gv ![[MD:[0-9]+]]
+; CHECK: @[[GV:.+]] = private unnamed_addr constant { i64, i64, i64, i64 }
+; CHECK-SAME: { i64 3, i64 1, i64 2, i64 0 }
+; CHECK-SAME: !kit.gv ![[GVATTRS:[0-9]+]]
 ;
-; CHECK-DAG: ![[MD]] = distinct !{![[MD]], ![[KP:[0-9]+]]}
-; CHECK-DAG: ![[KP]] = !{!"kit.gv.kernel.properties", i32 2, !"__kitcuda_loop_{{.+}}"}
+; CHECK-DAG: ![[GVATTRS]] = distinct !{![[GVATTRS]], ![[KP:[0-9]+]]}
+; CHECK-DAG: ![[KP]] = !{!"kit.gv.kernel.properties", i32 2, !"kernel"}
 
-define void @f(ptr %c, i64 %n) {
+declare void @ext(i64)
+
+define void @device(i64 %n) !kit.func !2 {
+  %inc = add i64 %n, 1
+  call void @ext(i64 %inc)
+  ret void
+}
+
+define void @kernel(ptr %buf.c, ptr %buf.a, ptr %buf.b, i64 %n) !kit.func !0 {
 entry:
-  %syncreg = tail call token @llvm.syncregion.start()
-  br label %header
+  br label %loop
 
-header:
-  %i = phi i64 [ 0, %entry ], [ %i.next, %latch ]
-  detach within %syncreg, label %body, label %latch
+loop:
+  %i = phi i64 [ 0, %entry ], [ %inc, %latch ]
+  br label %body
 
 body:
-  %arrayidx = getelementptr float, ptr %c, i64 %i
-  %v = load float, ptr %arrayidx, align 4
-  %v2 = fmul float %v, %v
-  store float %v2, ptr %arrayidx, align 4
-  reattach within %syncreg, label %latch
+  %addr.a = getelementptr double, ptr %buf.a, i64 %i
+  %addr.b = getelementptr double, ptr %buf.b, i64 %i
+  %a = load double, ptr %buf.a
+  %b = load double, ptr %buf.b
+  %sum = fadd double %a, %b
+  %addr.c = getelementptr double, ptr %buf.c, i64 %i
+  store double %sum, ptr %addr.c
+  %mul = mul i64 %i, 2
+  call void @device(i64 %mul, double %sum)
+  br label %latch
 
 latch:
-  %i.next = add i64 %i, 1
-  %cmp.i = icmp eq i64 %i.next, %n
-  br i1 %cmp.i, label %sync, label %header, !llvm.loop !0
-
-sync:
-  sync within %syncreg, label %exit
+  %inc = add i64 %i, 1
+  %cmp = icmp eq i64 %inc, %n
+  br i1 %cmp, label %exit, label %loop, !llvm.loop !4
 
 exit:
   ret void
 }
 
-!0 = distinct !{!0, !1, !2, !3, !4, !5}
-!1 = !{!"tapir.loop.spawn.strategy", i32 3}
-!2 = !{!"tapir.loop.target", i32 2}
-!3 = !{!"tapir.loop.lowering.enabled"}
-!4 = !{!"tapir.loop.perfect.depth", i32 1}
-!5 = !{!"tapir.loop.perfect.level", i32 1}
+!0 = distinct !{!0, !1}
+!1 = !{!"kit.func.kernel", i32 1}
+!2 = distinct !{!2, !3}
+!3 = !{!"kit.func.device"}
+!4 = distinct !{!4}

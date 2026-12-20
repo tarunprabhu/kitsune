@@ -1,87 +1,55 @@
 ; Check that the global ctor calls the appropriate functions in Kitsune's
 ; runtime depending on the command line arguments passed.
 ;
-; RUN: opt --tapir=cuda -passes='loop-spawning,kit-ctors' -S %s \
-; RUN:     | FileCheck %s -check-prefix DEFAULT
+; RUN: %kit-enc --tapir=cuda %s \
+; RUN:     | opt --tapir=cuda -passes='kit-ctors' -S \
+; RUN:     | FileCheck %s
 ;
-; DEFAULT: @[[DC:.+]] = constant [0 x i8] zeroinitializer
-; DEFAULT-SAME: section ".nv_fatbin"
-; DEFAULT-SAME: !kit.gv ![[MD:[0-9]+]]
+; CHECK: @[[DC:.+]] = constant [0 x i8] zeroinitializer
+; CHECK-SAME: section ".nv_fatbin"
+; CHECK-SAME: !kit.gv ![[MD:[0-9]+]]
 ;
-; DEFAULT: @[[INITOPTS:.+]] = internal constant [8 x i8]
-; DEFAULT-SAME: c"\02\00\00\00\00\00\00\00"
-; DEFAULT-SAME: section ".kit.rtiopt"
+; CHECK: @[[INITOPTS:.+]] = internal constant [8 x i8]
+; CHECK-SAME: c"\02\00\00\00\00\00\00\00"
+; CHECK-SAME: section ".kit.rtiopt"
 ;
-; DEFAULT: @[[BUNDLE:.+]] = internal constant
-; DEFAULT-SAME: { i32 1180844977, i32 1, ptr @[[DC]], ptr null }
-; DEFAULT-SAME: section ".nvFatBinSegment"
+; CHECK: @[[BUNDLE:.+]] = internal constant
+; CHECK-SAME: { i32 1180844977, i32 1, ptr @[[DC]], ptr null }
+; CHECK-SAME: section ".nvFatBinSegment"
 ;
-; DEFAULT: @[[HANDLE:.+]] = internal global ptr null
+; CHECK: @[[HANDLE:.+]] = internal global ptr null
 ;
-; DEFAULT-LABEL: @llvm.global_ctors = appending global
-; DEFAULT-SAME: { i32 65535, ptr @[[CTOR:.+]], ptr null }
+; CHECK: @llvm.global_ctors = appending global
+; CHECK-SAME: { i32 65535, ptr @[[CTOR:.+]], ptr null }
 ;
-; DEFAULT-LABEL: @llvm.global_dtors = appending global
-; DEFAULT-SAME: { i32 65535, ptr @[[DTOR:.+]], ptr null }
+; CHECK: @llvm.global_dtors = appending global
+; CHECK-SAME: { i32 65535, ptr @[[DTOR:.+]], ptr null }
 ;
-; DEFAULT: define internal void @[[CTOR]]()
-; DEFAULT-NEXT: [[ENTRY:.+]]:
-; DEFAULT-NEXT: call void @__kitrt_initialize(ptr @[[INITOPTS]])
-; DEFAULT-DAG: %[[HC:.+]] = call {{.+}}@llvm.kit.gpu.register.devcode(i32 2, ptr @[[BUNDLE]])
-; DEFAULT-NEXT: store ptr %[[HC]], ptr @[[HANDLE]]
-; DEFAULT-NEXT: %[[HC2:.+]] = load ptr, ptr @[[HANDLE]]
-; DEFAULT-NEXT: call void @llvm.kit.gpu.register.devcode.end(i32 2, ptr %[[HC2]])
-; DEFAULT-NEXT: br label %[[EXIT:.+]]
-; DEFAULT-EMPTY:
-; DEFAULT-NEXT: [[EXIT]]:
-; DEFAULT-NEXT: ret void
-; DEFAULT: }
+; CHECK: define internal void @[[CTOR]]()
+; CHECK-NEXT: [[ENTRY:.+]]:
+; CHECK-NEXT: call void @__kitrt_initialize(ptr @[[INITOPTS]])
+; CHECK-DAG: %[[HC:.+]] = call {{.+}}@llvm.kit.gpu.register.devcode(i32 2, ptr @[[BUNDLE]])
+; CHECK-NEXT: store ptr %[[HC]], ptr @[[HANDLE]]
+; CHECK-NEXT: %[[HC2:.+]] = load ptr, ptr @[[HANDLE]]
+; CHECK-NEXT: call void @llvm.kit.gpu.register.devcode.end(i32 2, ptr %[[HC2]])
+; CHECK-NEXT: br label %[[EXIT:.+]]
+; CHECK-EMPTY:
+; CHECK-NEXT: [[EXIT]]:
+; CHECK-NEXT: ret void
+; CHECK: }
 ;
-; DEFAULT: define internal void @[[DTOR]]()
-; DEFAULT-NEXT: [[ENTRY:.+]]:
-; DEFAULT-NEXT: %[[HD:.+]] = load ptr, ptr @[[HANDLE]]
-; DEFAULT-NEXT: call {{.+}} @llvm.kit.gpu.unregister.devcode(i32 2, ptr %[[HD]])
-; DEFAULT-NEXT: call void @__kitrt_finalize(ptr @[[INITOPTS]])
-; DEFAULT-NEXT: br label %[[EXIT:.+]]
-; DEFAULT-EMPTY:
-; DEFAULT-NEXT: [[EXIT]]:
-; DEFAULT-NEXT: ret void
-; DEFAULT-NEXT: }
+; CHECK: define internal void @[[DTOR]]()
+; CHECK-NEXT: [[ENTRY:.+]]:
+; CHECK-NEXT: %[[HD:.+]] = load ptr, ptr @[[HANDLE]]
+; CHECK-NEXT: call {{.+}} @llvm.kit.gpu.unregister.devcode(i32 2, ptr %[[HD]])
+; CHECK-NEXT: call void @__kitrt_finalize(ptr @[[INITOPTS]])
+; CHECK-NEXT: br label %[[EXIT:.+]]
+; CHECK-EMPTY:
+; CHECK-NEXT: [[EXIT]]:
+; CHECK-NEXT: ret void
+; CHECK-NEXT: }
 ;
-; DEFAULT-DAG: ![[MD]] = distinct !{![[MD]], ![[DC:[0-9]+]]}
-; DEFAULT-DAG: ![[DC]] = !{!"kit.gv.device.code", i32 2}
+; CHECK-DAG: ![[MD]] = distinct !{![[MD]], ![[DC:[0-9]+]]}
+; CHECK-DAG: ![[DC]] = !{!"kit.gv.device.code", i32 2}
 ;
 ; ----------------------------------------------------------------------------
-
-target triple = "x86_64-pc-linux-gnu"
-
-define void @f(ptr %c, i64 %n) {
-entry:
-  %syncreg = tail call token @llvm.syncregion.start()
-  br label %header
-
-header:
-  %i = phi i64 [ 0, %entry ], [ %i.next, %latch ]
-  detach within %syncreg, label %body, label %latch
-
-body:
-  reattach within %syncreg, label %latch
-
-latch:
-  %i.next = add i64 %i, 1
-  %cmp.i = icmp eq i64 %i.next, %n
-  br i1 %cmp.i, label %sync, label %header, !llvm.loop !0
-
-sync:
-  sync within %syncreg, label %exit
-
-exit:
-  ret void
-}
-
-!0 = distinct !{!0, !1, !2, !3, !4, !5}
-!1 = !{!"tapir.loop.spawn.strategy", i32 3}
-!2 = !{!"tapir.loop.target", i32 2}
-!3 = !{!"tapir.loop.lowering.enabled"}
-!4 = !{!"tapir.loop.perfect.depth", i32 1}
-!5 = !{!"tapir.loop.perfect.level", i32 1}

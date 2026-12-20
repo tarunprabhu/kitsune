@@ -3,7 +3,6 @@
 ;
 ; RUN: opt --tapir=pthreads -passes='loop-spawning' -S %s \
 ; RUN:     | FileCheck %s
-;
 
 ; CHECK-LABEL: @f
 ; CHECK: call ptr (i32, ptr, i64, i64, ...) @llvm.kit.async.cpu.threads.launch
