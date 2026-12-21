@@ -68,54 +68,54 @@
 
 define void @f(i64 %m, i64 %n, i32 %op) {
 entry:
-  %sr.i = call token @llvm.syncregion.start()
-  br label %header.i
+  %sr1 = call token @llvm.syncregion.start()
+  br label %header1
 
-header.i:
-  %i = phi i64 [ 0, %entry ], [ %inc.i, %latch.i ]
-  detach within %sr.i, label %body.i, label %latch.i
+header1:
+  %i1 = phi i64 [ 0, %entry ], [ %inc1, %latch1 ]
+  detach within %sr1, label %body1, label %latch1
 
-body.i:
-  %sr.j = call token @llvm.syncregion.start()
+body1:
+  %sr2 = call token @llvm.syncregion.start()
   %cmp.op = icmp eq i32 %op, 1
-  br label %header.j
+  br label %header2
 
-header.j:
-  %j = phi i64 [ 0, %body.i ], [ %inc.j, %latch.j ]
-  detach within %sr.j, label %body.j, label %latch.j
+header2:
+  %i2 = phi i64 [ 0, %body1 ], [ %inc2, %latch2 ]
+  detach within %sr2, label %body2, label %latch2
 
-body.j:
+body2:
   br i1 %cmp.op, label %add, label %sub
 
 add:
-  call void @add(i64 %i, i64 %j)
-  br label %reattach.j
+  call void @add(i64 %i1, i64 %i2)
+  br label %reattach2
 
 sub:
-  call void @sub(i64 %i, i64 %j)
-  br label %reattach.j
+  call void @sub(i64 %i1, i64 %i2)
+  br label %reattach2
 
-reattach.j:
-  reattach within %sr.j, label %latch.j
+reattach2:
+  reattach within %sr2, label %latch2
 
-latch.j:
-  %inc.j = add i64 %j, 1
-  %cmp.j = icmp eq i64 %inc.j, %n
-  br i1 %cmp.j, label %sync.j, label %header.j, !llvm.loop !1
+latch2:
+  %inc2 = add i64 %i2, 1
+  %cmp2 = icmp eq i64 %inc2, %n
+  br i1 %cmp2, label %sync2, label %header2, !llvm.loop !1
 
-sync.j:
-  sync within %sr.j, label %reattach.i
+sync2:
+  sync within %sr2, label %reattach1
 
-reattach.i:
-  reattach within %sr.i, label %latch.i
+reattach1:
+  reattach within %sr1, label %latch1
 
-latch.i:
-  %inc.i = add i64 %i, 1
-  %cmp.i = icmp eq i64 %inc.i, %m
-  br i1 %cmp.i, label %sync.i, label %header.i, !llvm.loop !0
+latch1:
+  %inc1 = add i64 %i1, 1
+  %cmp1 = icmp eq i64 %inc1, %m
+  br i1 %cmp1, label %sync1, label %header1, !llvm.loop !0
 
-sync.i:
-  sync within %sr.i, label %exit
+sync1:
+  sync within %sr1, label %exit
 
 exit:
   ret void

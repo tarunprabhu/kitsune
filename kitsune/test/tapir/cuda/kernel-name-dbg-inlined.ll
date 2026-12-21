@@ -42,7 +42,7 @@
 
 define void @vecadd(ptr %c, ptr %a, ptr %b, i64 %n) !dbg !259 {
 entry:
-  %syncreg = call token @llvm.syncregion.start(), !dbg !273
+  %sr = call token @llvm.syncregion.start(), !dbg !273
     #dbg_value(ptr %c, !265, !DIExpression(), !273)
     #dbg_value(ptr %a, !266, !DIExpression(), !273)
     #dbg_value(ptr %b, !267, !DIExpression(), !273)
@@ -51,9 +51,9 @@ entry:
   br label %header, !dbg !276
 
 header:
-  %i = phi i64 [ 0, %entry ], [ %i.next, %latch ]
+  %i = phi i64 [ 0, %entry ], [ %inc, %latch ]
     #dbg_value(i64 %i, !269, !DIExpression(), !274)
-  detach within %syncreg, label %body, label %latch, !dbg !276
+  detach within %sr, label %body, label %latch, !dbg !276
 
 body:
     #dbg_value(i64 %i, !271, !DIExpression(), !277)
@@ -64,16 +64,16 @@ body:
   %add = add i32 %1, %0, !dbg !285
   %arrayidx3 = getelementptr i32, ptr %c, i64 %i, !dbg !286
   store i32 %add, ptr %arrayidx3, align 4, !dbg !287, !tbaa !280
-  reattach within %syncreg, label %latch, !dbg !288
+  reattach within %sr, label %latch, !dbg !288
 
 latch:
-  %i.next = add i64 %i, 1, !dbg !289
-    #dbg_value(i64 %i.next, !269, !DIExpression(), !274)
-  %cmp.i = icmp eq i64 %i.next, %n, !dbg !275
-  br i1 %cmp.i, label %sync, label %header, !dbg !276, !llvm.loop !290
+  %inc = add i64 %i, 1, !dbg !289
+    #dbg_value(i64 %inc, !269, !DIExpression(), !274)
+  %cmp = icmp eq i64 %inc, %n, !dbg !275
+  br i1 %cmp, label %sync, label %header, !dbg !276, !llvm.loop !290
 
 sync:
-  sync within %syncreg, label %exit, !dbg !293
+  sync within %sr, label %exit, !dbg !293
 
 exit:
   ret void, !dbg !294

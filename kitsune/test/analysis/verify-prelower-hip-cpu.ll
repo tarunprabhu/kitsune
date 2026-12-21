@@ -18,53 +18,53 @@
 
 define void @hip_pthreads(i64 %m, i64 %n, i64 %p) {
 entry:
-  %sr.i = call token @llvm.syncregion.start()
-  br label %header.i
+  %sr1 = call token @llvm.syncregion.start()
+  br label %header1
 
-header.i:
-  %i = phi i64 [ 0, %entry ], [ %inc.i, %latch.i ]
-  detach within %sr.i, label %body.i, label %latch.i
+header1:
+  %i1 = phi i64 [ 0, %entry ], [ %inc1, %latch1 ]
+  detach within %sr1, label %body1, label %latch1
 
-body.i:
-  %sr.j = call token @llvm.syncregion.start()
-  br label %header.j
+body1:
+  %sr2 = call token @llvm.syncregion.start()
+  br label %header2
 
-header.j:
-  %j = phi i64 [ 0, %body.i ], [ %inc.j, %latch.j ]
-  detach within %sr.j, label %body.j, label %latch.j
+header2:
+  %i2 = phi i64 [ 0, %body1 ], [ %inc2, %latch2 ]
+  detach within %sr2, label %body2, label %latch2
 
-body.j:
-  br label %body.k
+body2:
+  br label %body3
 
-body.k:
-  %k = phi i64 [ 0, %body.j ], [ %inc.k, %body.k ]
-  %inc.k = add i64 %k, 1
-  %cmp.k = icmp eq i64 %inc.k, %p
-  br i1 %cmp.k, label %exit.k, label %body.k, !llvm.loop !2
+body3:
+  %i3 = phi i64 [ 0, %body2 ], [ %inc3, %body3 ]
+  %inc3 = add i64 %i3, 1
+  %cmp3 = icmp eq i64 %inc3, %p
+  br i1 %cmp3, label %exit3, label %body3, !llvm.loop !2
 
-exit.k:
-  reattach within %sr.j, label %latch.j
+exit3:
+  reattach within %sr2, label %latch2
 
-latch.j:
-  %inc.j = add i64 %j, 1
-  %cmp.j = icmp eq i64 %inc.j, %n
-  br i1 %cmp.j, label %exit.j, label %header.j, !llvm.loop !1
+latch2:
+  %inc2 = add i64 %i2, 1
+  %cmp2 = icmp eq i64 %inc2, %n
+  br i1 %cmp2, label %exit2, label %header2, !llvm.loop !1
 
-exit.j:
-  sync within %sr.j, label %end.j
+exit2:
+  sync within %sr2, label %end2
 
-end.j:
-  reattach within %sr.i, label %latch.i
+end2:
+  reattach within %sr1, label %latch1
 
-latch.i:
-  %inc.i = add i64 %i, 1
-  %cmp.i = icmp eq i64 %inc.i, %m
-  br i1 %cmp.i, label %exit.i, label %header.i, !llvm.loop !0
+latch1:
+  %inc1 = add i64 %i1, 1
+  %cmp1 = icmp eq i64 %inc1, %m
+  br i1 %cmp1, label %exit1, label %header1, !llvm.loop !0
 
-exit.i:
-  sync within %sr.i, label %end.i
+exit1:
+  sync within %sr1, label %end1
 
-end.i:
+end1:
   ret void
 }
 

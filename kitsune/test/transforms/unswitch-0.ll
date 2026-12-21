@@ -100,34 +100,34 @@ exit:
 
 define void @f2(i64 %m, i64 %n, i32 %op) {
 entry:
-  br label %header.i
+  br label %header1
 
-header.i:
-  %i = phi i64 [ 0, %entry ], [ %inc.i, %latch.i ]
+header1:
+  %i1 = phi i64 [ 0, %entry ], [ %inc1, %latch1 ]
   %cmp.op = icmp eq i32 %op, 1
-  br label %header.j
+  br label %header2
 
-header.j:
-  %j = phi i64 [ 0, %header.i ], [ %inc.j, %latch.j ]
+header2:
+  %i2 = phi i64 [ 0, %header1 ], [ %inc2, %latch2 ]
   br i1 %cmp.op, label %add, label %sub
 
 add:
-  call void @add(i64 %j)
-  br label %latch.j
+  call void @add(i64 %i2)
+  br label %latch2
 
 sub:
-  call void @sub(i64 %j)
-  br label %latch.j
+  call void @sub(i64 %i2)
+  br label %latch2
 
-latch.j:
-  %inc.j = add i64 %j, 1
-  %cmp.j = icmp eq i64 %inc.j, %n
-  br i1 %cmp.j, label %latch.i, label %header.j
+latch2:
+  %inc2 = add i64 %i2, 1
+  %cmp2 = icmp eq i64 %inc2, %n
+  br i1 %cmp2, label %latch1, label %header2
 
-latch.i:
-  %inc.i = add i64 %i, 1
-  %cmp.i = icmp eq i64 %inc.i, %m
-  br i1 %cmp.i, label %exit, label %header.i
+latch1:
+  %inc1 = add i64 %i1, 1
+  %cmp1 = icmp eq i64 %inc1, %m
+  br i1 %cmp1, label %exit, label %header1
 
 exit:
   ret void

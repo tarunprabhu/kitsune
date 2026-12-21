@@ -8,25 +8,25 @@
 ; CHECK: call ptr (i32, ptr, i64, i64, ...) @llvm.kit.async.cpu.threads.launch
 define void @f(ptr %c, i64 %n) {
 entry:
-  %syncreg = call token @llvm.syncregion.start()
+  %sr = call token @llvm.syncregion.start()
   br label %header
 
 header:
-  %i = phi i64 [ 0, %entry ], [ %i.next, %latch ]
-  detach within %syncreg, label %body, label %latch
+  %i = phi i64 [ 0, %entry ], [ %inc, %latch ]
+  detach within %sr, label %body, label %latch
 
 body:
   %arrayidx = getelementptr i64, ptr %c, i64 %i
   store i64 %i, ptr %arrayidx, align 4
-  reattach within %syncreg, label %latch
+  reattach within %sr, label %latch
 
 latch:
-  %i.next = add i64 %i, 1
-  %cmp.i = icmp eq i64 %i.next, %n
-  br i1 %cmp.i, label %sync, label %header, !llvm.loop !0
+  %inc = add i64 %i, 1
+  %cmp = icmp eq i64 %inc, %n
+  br i1 %cmp, label %sync, label %header, !llvm.loop !0
 
 sync:
-  sync within %syncreg, label %exit
+  sync within %sr, label %exit
 
 exit:
   ret void
@@ -34,31 +34,31 @@ exit:
 
 ; CHECK-LABEL: @g
 ; CHECK-NOT: call ptr (i32, ptr, i64, i64, ...) @llvm.kit.async.cpu.threads.launch
-; CHECK: detach within %syncreg2
-; CHECK: reattach within %syncreg2
-; CHECK: sync within %syncreg2
+; CHECK: detach within %sr2
+; CHECK: reattach within %sr2
+; CHECK: sync within %sr2
 ; CHECK: ret i64 %n
 define i64 @g(ptr %c, i64 %n) {
 entry:
-  %syncreg2 = call token @llvm.syncregion.start()
+  %sr2 = call token @llvm.syncregion.start()
   br label %header
 
 header:
-  %i = phi i64 [ 0, %entry ], [ %i.next, %latch ]
-  detach within %syncreg2, label %body, label %latch
+  %i = phi i64 [ 0, %entry ], [ %inc, %latch ]
+  detach within %sr2, label %body, label %latch
 
 body:
   %arrayidx = getelementptr i64, ptr %c, i64 %i
   store i64 %i, ptr %arrayidx, align 4
-  reattach within %syncreg2, label %latch
+  reattach within %sr2, label %latch
 
 latch:
-  %i.next = add i64 %i, 1
-  %cmp.i = icmp eq i64 %i.next, %n
-  br i1 %cmp.i, label %sync, label %header, !llvm.loop !1
+  %inc = add i64 %i, 1
+  %cmp = icmp eq i64 %inc, %n
+  br i1 %cmp, label %sync, label %header, !llvm.loop !1
 
 sync:
-  sync within %syncreg2, label %exit
+  sync within %sr2, label %exit
 
 exit:
   ret i64 %n

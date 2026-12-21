@@ -17,7 +17,7 @@
 
 define void @_Z5scalePffm(ptr %buf, float %factor, i64 %n) !dbg !261 {
 entry:
-  %syncreg = call token @llvm.syncregion.start(), !dbg !274
+  %sr = call token @llvm.syncregion.start(), !dbg !274
     #dbg_value(ptr %buf, !267, !DIExpression(), !274)
     #dbg_value(float %factor, !268, !DIExpression(), !274)
     #dbg_value(i64 %n, !269, !DIExpression(), !274)
@@ -25,26 +25,26 @@ entry:
   br label %header, !dbg !277
 
 header:
-  %i = phi i64 [ 0, %entry ], [ %i.next, %latch ]
-    #dbg_value(i64 %i, !270, !DIExpression(), !275)
-  detach within %syncreg, label %body, label %latch, !dbg !277
+  %i1 = phi i64 [ 0, %entry ], [ %inc1, %latch ]
+    #dbg_value(i64 %i1, !270, !DIExpression(), !275)
+  detach within %sr, label %body, label %latch, !dbg !277
 
 body:
-    #dbg_value(i64 %i, !272, !DIExpression(), !278)
-  %arrayidx = getelementptr float, ptr %buf, i64 %i, !dbg !279
+    #dbg_value(i64 %i1, !272, !DIExpression(), !278)
+  %arrayidx = getelementptr float, ptr %buf, i64 %i1, !dbg !279
   %0 = load float, ptr %arrayidx, align 4, !dbg !280, !tbaa !281
   %mul = fmul float %factor, %0, !dbg !280
   store float %mul, ptr %arrayidx, align 4, !dbg !280, !tbaa !281
-  reattach within %syncreg, label %latch, !dbg !279
+  reattach within %sr, label %latch, !dbg !279
 
 latch:
-  %i.next = add i64 %i, 1, !dbg !285
-    #dbg_value(i64 %i.next, !270, !DIExpression(), !275)
-  %cmp.i = icmp eq i64 %i.next, %n, !dbg !276
-  br i1 %cmp.i, label %sync, label %header, !dbg !277, !llvm.loop !286
+  %inc1 = add i64 %i1, 1, !dbg !285
+    #dbg_value(i64 %inc1, !270, !DIExpression(), !275)
+  %cmp1 = icmp eq i64 %inc1, %n, !dbg !276
+  br i1 %cmp1, label %sync, label %header, !dbg !277, !llvm.loop !286
 
 sync:
-  sync within %syncreg, label %exit, !dbg !291
+  sync within %sr, label %exit, !dbg !291
 
 exit:
   ret void, !dbg !292
@@ -52,7 +52,7 @@ exit:
 
 define void @_Z5xlatePffm(ptr %buf, float %dist, i64 %n) !dbg !293 {
 entry:
-  %syncreg = call token @llvm.syncregion.start(), !dbg !306
+  %sr = call token @llvm.syncregion.start(), !dbg !306
     #dbg_value(ptr %buf, !295, !DIExpression(), !306)
     #dbg_value(float %dist, !296, !DIExpression(), !306)
     #dbg_value(i64 %n, !297, !DIExpression(), !306)
@@ -60,53 +60,53 @@ entry:
   br label %header, !dbg !309
 
 header:
-  %i = phi i64 [ 0, %entry ], [ %i.next, %latch ]
-    #dbg_value(i64 %i, !298, !DIExpression(), !307)
-  detach within %syncreg, label %body, label %latch, !dbg !309
+  %i1 = phi i64 [ 0, %entry ], [ %inc1, %latch ]
+    #dbg_value(i64 %i1, !298, !DIExpression(), !307)
+  detach within %sr, label %body, label %latch, !dbg !309
 
 body:
-    #dbg_value(i64 %i, !300, !DIExpression(), !310)
-  %arrayidx = getelementptr float, ptr %buf, i64 %i, !dbg !311
+    #dbg_value(i64 %i1, !300, !DIExpression(), !310)
+  %arrayidx = getelementptr float, ptr %buf, i64 %i1, !dbg !311
   %0 = load float, ptr %arrayidx, align 4, !dbg !312, !tbaa !281
   %add = fadd float %dist, %0, !dbg !312
   store float %add, ptr %arrayidx, align 4, !dbg !312, !tbaa !281
-  reattach within %syncreg, label %latch, !dbg !311
+  reattach within %sr, label %latch, !dbg !311
 
 latch:
-  %i.next = add i64 %i, 1, !dbg !313
-    #dbg_value(i64 %i.next, !298, !DIExpression(), !307)
-  %cmp.i = icmp eq i64 %i.next, %n, !dbg !308
-  br i1 %cmp.i, label %sync, label %header, !dbg !309, !llvm.loop !314
+  %inc1 = add i64 %i1, 1, !dbg !313
+    #dbg_value(i64 %inc1, !298, !DIExpression(), !307)
+  %cmp1 = icmp eq i64 %inc1, %n, !dbg !308
+  br i1 %cmp1, label %sync, label %header, !dbg !309, !llvm.loop !314
 
 sync:
-  sync within %syncreg, label %preheader2, !dbg !316
+  sync within %sr, label %preheader2, !dbg !316
 
 preheader2:
     #dbg_value(i64 0, !302, !DIExpression(), !317)
-  %syncreg2 = call token @llvm.syncregion.start(), !dbg !318
+  %sr2 = call token @llvm.syncregion.start(), !dbg !318
   br label %header2, !dbg !318
 
 header2:
-  %j = phi i64 [ 0, %preheader2 ], [ %j.next, %latch2 ]
-    #dbg_value(i64 %j, !302, !DIExpression(), !317)
-  detach within %syncreg2, label %body2, label %latch2, !dbg !318
+  %i2 = phi i64 [ 0, %preheader2 ], [ %inc2, %latch2 ]
+    #dbg_value(i64 %i2, !302, !DIExpression(), !317)
+  detach within %sr2, label %body2, label %latch2, !dbg !318
 
 body2:
-    #dbg_value(i64 %j, !304, !DIExpression(), !319)
-  %arrayidx10 = getelementptr float, ptr %buf, i64 %j, !dbg !320
+    #dbg_value(i64 %i2, !304, !DIExpression(), !319)
+  %arrayidx10 = getelementptr float, ptr %buf, i64 %i2, !dbg !320
   %1 = load float, ptr %arrayidx10, align 4, !dbg !321, !tbaa !281
   %2 = tail call float @llvm.fmuladd.f32(float %dist, float 2.000000e+00, float %1), !dbg !321
   store float %2, ptr %arrayidx10, align 4, !dbg !321, !tbaa !281
-  reattach within %syncreg2, label %latch2, !dbg !320
+  reattach within %sr2, label %latch2, !dbg !320
 
 latch2:
-  %j.next = add i64 %j, 1, !dbg !322
-    #dbg_value(i64 %j.next, !302, !DIExpression(), !317)
-  %cmp.j = icmp eq i64 %j.next, %n, !dbg !323
-  br i1 %cmp.j, label %sync2, label %header2, !dbg !318, !llvm.loop !324
+  %inc2 = add i64 %i2, 1, !dbg !322
+    #dbg_value(i64 %inc2, !302, !DIExpression(), !317)
+  %cmp2 = icmp eq i64 %inc2, %n, !dbg !323
+  br i1 %cmp2, label %sync2, label %header2, !dbg !318, !llvm.loop !324
 
 sync2:
-  sync within %syncreg2, label %exit, !dbg !326
+  sync within %sr2, label %exit, !dbg !326
 
 exit:
   ret void, !dbg !327

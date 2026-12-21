@@ -17,8 +17,8 @@
 ; CHECK: reattach
 ; CHECK: sync
 ; CHECK: reattach
-; CHECK: sync
 ; CHECK: call i64 @__kittimer_stop(ptr %[[EPOCHPP]])
+; CHECK: sync
 ; CHECK: ret void
 ;
 ; CHECK-LABEL: @sp
@@ -26,85 +26,85 @@
 ; CHECK: %[[EPOCHSP:.+]] = call ptr @__kittimer_start(ptr @[[PARALLEL]], i64 0)
 ; CHECK: detach
 ; CHECK: reattach
-; CHECK: sync
 ; CHECK: call i64 @__kittimer_stop(ptr %[[EPOCHSP]])
+; CHECK: sync
 ; CHECK: ret void
 
 ; forall (...)
 ;   forall (...)
 define void @pp(i64 %m, i64 %n, i64 %p) {
 entry:
-  %syncreg.i = call token @llvm.syncregion.start()
-  br label %header.i
+  %sr1 = call token @llvm.syncregion.start()
+  br label %header1
 
-header.i:
-  %i = phi i64 [ 0, %entry ], [ %inc.i, %latch.i ]
-  detach within %syncreg.i, label %body.i, label %latch.i
+header1:
+  %i1 = phi i64 [ 0, %entry ], [ %inc1, %latch1 ]
+  detach within %sr1, label %body1, label %latch1
 
-body.i:
-  %syncreg.j = call token @llvm.syncregion.start()
-  br label %header.j
+body1:
+  %sr2 = call token @llvm.syncregion.start()
+  br label %header2
 
-header.j:
-  %j = phi i64 [ 0, %body.i ], [ %inc.j, %latch.j ]
-  detach within %syncreg.j, label %body.j, label %latch.j
+header2:
+  %i2 = phi i64 [ 0, %body1 ], [ %inc2, %latch2 ]
+  detach within %sr2, label %body2, label %latch2
 
-body.j:
-  reattach within %syncreg.j, label %latch.j
+body2:
+  reattach within %sr2, label %latch2
 
-latch.j:
-  %inc.j = add i64 %j, 1
-  %cmp.j = icmp eq i64 %inc.j, %n
-  br i1 %cmp.j, label %exit.j, label %header.j, !llvm.loop !1
+latch2:
+  %inc2 = add i64 %i2, 1
+  %cmp2 = icmp eq i64 %inc2, %n
+  br i1 %cmp2, label %exit2, label %header2, !llvm.loop !1
 
-exit.j:
-  sync within %syncreg.j, label %end.j
+exit2:
+  sync within %sr2, label %end2
 
-end.j:
-  reattach within %syncreg.i, label %latch.i
+end2:
+  reattach within %sr1, label %latch1
 
-latch.i:
-  %inc.i = add i64 %i, 1
-  %cmp.i = icmp eq i64 %inc.i, %m
-  br i1 %cmp.i, label %exit.i, label %header.i, !llvm.loop !0
+latch1:
+  %inc1 = add i64 %i1, 1
+  %cmp1 = icmp eq i64 %inc1, %m
+  br i1 %cmp1, label %exit1, label %header1, !llvm.loop !0
 
-exit.i:
-  sync within %syncreg.i, label %end.i
+exit1:
+  sync within %sr1, label %end1
 
-end.i:
+end1:
   ret void
 }
 
 define void @sp(i64 %m, i64 %n, i64 %p) {
 entry:
-  br label %header.i
+  br label %header1
 
-header.i:
-  %i = phi i64 [ 0, %entry ], [ %inc.i, %latch.i ]
-  %syncreg.j = call token @llvm.syncregion.start()
-  br label %header.j
+header1:
+  %i1 = phi i64 [ 0, %entry ], [ %inc1, %latch1 ]
+  %sr2 = call token @llvm.syncregion.start()
+  br label %header2
 
-header.j:
-  %j = phi i64 [ 0, %header.i ], [ %inc.j, %latch.j ]
-  detach within %syncreg.j, label %body.j, label %latch.j
+header2:
+  %i2 = phi i64 [ 0, %header1 ], [ %inc2, %latch2 ]
+  detach within %sr2, label %body2, label %latch2
 
-body.j:
-  reattach within %syncreg.j, label %latch.j
+body2:
+  reattach within %sr2, label %latch2
 
-latch.j:
-  %inc.j = add i64 %j, 1
-  %cmp.j = icmp eq i64 %inc.j, %n
-  br i1 %cmp.j, label %exit.j, label %header.j, !llvm.loop !6
+latch2:
+  %inc2 = add i64 %i2, 1
+  %cmp2 = icmp eq i64 %inc2, %n
+  br i1 %cmp2, label %exit2, label %header2, !llvm.loop !6
 
-exit.j:
-  sync within %syncreg.j, label %latch.i
+exit2:
+  sync within %sr2, label %latch1
 
-latch.i:
-  %inc.i = add i64 %i, 1
-  %cmp.i = icmp eq i64 %inc.i, %m
-  br i1 %cmp.i, label %exit.i, label %header.i, !llvm.loop !5
+latch1:
+  %inc1 = add i64 %i1, 1
+  %cmp1 = icmp eq i64 %inc1, %m
+  br i1 %cmp1, label %exit1, label %header1, !llvm.loop !5
 
-exit.i:
+exit1:
   ret void
 }
 

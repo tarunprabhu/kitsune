@@ -18,13 +18,13 @@
 
 define void @f(i64 %nelr, ptr %variables, ptr %ff_variable) {
 entry:
-  %syncreg = call token @llvm.syncregion.start()
+  %sr = call token @llvm.syncregion.start()
   %invariant.gep = getelementptr float, ptr %variables, i64 %nelr
   br label %header
 
 header:
-  %i = phi i64 [ 0, %entry ], [ %i.next, %latch ]
-  detach within %syncreg, label %body, label %latch
+  %i = phi i64 [ 0, %entry ], [ %inc, %latch ]
+  detach within %sr, label %body, label %latch
 
 body:
   %a1 = alloca i64, align 8
@@ -36,15 +36,15 @@ body:
   %4 = load float, ptr %ff_variable, align 4
   %arrayidx.i = getelementptr float, ptr %variables, i64 %3
   store float %4, ptr %arrayidx.i, align 4
-  reattach within %syncreg, label %latch
+  reattach within %sr, label %latch
 
 latch:
-  %i.next = add i64 %i, 1
-  %cmp.i = icmp eq i64 %i.next, %nelr
-  br i1 %cmp.i, label %sync, label %header, !llvm.loop !0
+  %inc = add i64 %i, 1
+  %cmp = icmp eq i64 %inc, %nelr
+  br i1 %cmp, label %sync, label %header, !llvm.loop !0
 
 sync:
-  sync within %syncreg, label %exit
+  sync within %sr, label %exit
 
 exit:
   ret void

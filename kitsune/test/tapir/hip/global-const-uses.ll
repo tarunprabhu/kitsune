@@ -36,12 +36,12 @@ entry:
 
 define void @f(ptr %a, ptr %b, ptr %c, i64 %n) {
 entry:
-  %syncreg = call token @llvm.syncregion.start()
+  %sr = call token @llvm.syncregion.start()
   br label %header
 
 header:
-  %i = phi i64 [ 0, %entry ], [ %i.next, %latch ]
-  detach within %syncreg, label %body, label %latch
+  %i = phi i64 [ 0, %entry ], [ %inc, %latch ]
+  detach within %sr, label %body, label %latch
 
 body:
   %0 = tail call i64 @id(ptr @v137, i64 %i)
@@ -53,15 +53,15 @@ body:
   %6 = mul i64 %4, %5
   %7 = sub i64 %6, %3
   store i64 %7, ptr @v137
-  reattach within %syncreg, label %latch
+  reattach within %sr, label %latch
 
 latch:
-  %i.next = add i64 %i, 1
-  %cmp.i = icmp eq i64 %i.next, %n
-  br i1 %cmp.i, label %sync, label %header, !llvm.loop !0
+  %inc = add i64 %i, 1
+  %cmp = icmp eq i64 %inc, %n
+  br i1 %cmp, label %sync, label %header, !llvm.loop !0
 
 sync:
-  sync within %syncreg, label %exit
+  sync within %sr, label %exit
 
 exit:
   ret void

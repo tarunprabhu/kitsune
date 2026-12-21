@@ -7,16 +7,16 @@
 ;
 ; CHECK-LABEL: define {{.*}}amdgpu_kernel void @__kithip_loop_test_c_13_3_{{[0-9]}}
 ; CHECK-SAME: !dbg ![[SUBP2:[0-9]+]]
-; CHECK: store i64 %j
+; CHECK: store i64 %i2
 ; CHECK-SAME: !dbg ![[BODY2:[0-9]+]]
-; CHECK: br i1 %cmp.j
+; CHECK: br i1 %cmp2
 ; CHECK-SAME: !dbg ![[LOOP2:[0-9]+]], !llvm.loop
 ;
 ; CHECK-LABEL: define {{.*}}amdgpu_kernel void @__kithip_loop_test_c_11_3_{{[0-9]}}
 ; CHECK-SAME: !dbg ![[SUBP1:[0-9]+]]
 ; CHECK: store i64 %i
 ; CHECK-SAME: !dbg ![[BODY1:[0-9]+]]
-; CHECK: br i1 %cmp.i
+; CHECK: br i1 %cmp1
 ; CHECK-SAME: !dbg ![[LOOP1:[0-9]+]], !llvm.loop
 ;
 ; FIXME: There is a bug in the debug handling that results in two
@@ -40,7 +40,7 @@
 
 define void @xlate(ptr %a, ptr %b, i64 %n) !dbg !10 {
 entry:
-  %syncreg2 = call token @llvm.syncregion.start(), !dbg !28
+  %sr2 = call token @llvm.syncregion.start(), !dbg !28
     #dbg_value(ptr %a, !17, !DIExpression(), !28)
     #dbg_value(ptr %b, !18, !DIExpression(), !28)
     #dbg_value(i64 %n, !19, !DIExpression(), !28)
@@ -48,48 +48,48 @@ entry:
   br label %header, !dbg !31
 
 header:
-  %i = phi i64 [ 0, %entry ], [ %inc, %latch ]
-    #dbg_value(i64 %i, !20, !DIExpression(), !29)
-  detach within %syncreg2, label %body, label %latch, !dbg !31
+  %i1 = phi i64 [ 0, %entry ], [ %inc, %latch ]
+    #dbg_value(i64 %i1, !20, !DIExpression(), !29)
+  detach within %sr2, label %body, label %latch, !dbg !31
 
 body:
-    #dbg_value(i64 %i, !22, !DIExpression(), !32)
-  %arrayidx = getelementptr i64, ptr %a, i64 %i, !dbg !33
-  store i64 %i, ptr %arrayidx, align 8, !dbg !34, !tbaa !35
-  reattach within %syncreg2, label %latch, !dbg !33
+    #dbg_value(i64 %i1, !22, !DIExpression(), !32)
+  %arrayidx = getelementptr i64, ptr %a, i64 %i1, !dbg !33
+  store i64 %i1, ptr %arrayidx, align 8, !dbg !34, !tbaa !35
+  reattach within %sr2, label %latch, !dbg !33
 
 latch:
-  %inc = add i64 %i, 1, !dbg !39
+  %inc = add i64 %i1, 1, !dbg !39
     #dbg_value(i64 %inc, !20, !DIExpression(), !29)
-  %cmp.i = icmp eq i64 %inc, %n, !dbg !30
-  br i1 %cmp.i, label %sync, label %header, !dbg !31, !llvm.loop !40
+  %cmp1 = icmp eq i64 %inc, %n, !dbg !30
+  br i1 %cmp1, label %sync, label %header, !dbg !31, !llvm.loop !40
 
 sync:
-  sync within %syncreg2, label %preheader2, !dbg !43
+  sync within %sr2, label %preheader2, !dbg !43
 
 preheader2:
     #dbg_value(i64 0, !24, !DIExpression(), !44)
   br label %header2, !dbg !45
 
 header2:
-  %j = phi i64 [ 0, %preheader2 ], [ %j.next, %latch2 ]
-    #dbg_value(i64 %j, !24, !DIExpression(), !44)
-  detach within %syncreg2, label %body2, label %latch2, !dbg !45
+  %i2 = phi i64 [ 0, %preheader2 ], [ %inc2, %latch2 ]
+    #dbg_value(i64 %i2, !24, !DIExpression(), !44)
+  detach within %sr2, label %body2, label %latch2, !dbg !45
 
 body2:
-    #dbg_value(i64 %j, !26, !DIExpression(), !46)
-  %arrayidx10 = getelementptr i64, ptr %b, i64 %j, !dbg !47
-  store i64 %j, ptr %arrayidx10, align 8, !dbg !48, !tbaa !35
-  reattach within %syncreg2, label %latch2, !dbg !47
+    #dbg_value(i64 %i2, !26, !DIExpression(), !46)
+  %arrayidx10 = getelementptr i64, ptr %b, i64 %i2, !dbg !47
+  store i64 %i2, ptr %arrayidx10, align 8, !dbg !48, !tbaa !35
+  reattach within %sr2, label %latch2, !dbg !47
 
 latch2:
-  %j.next = add i64 %j, 1, !dbg !49
-    #dbg_value(i64 %j.next, !24, !DIExpression(), !44)
-  %cmp.j = icmp eq i64 %j.next, %n, !dbg !50
-  br i1 %cmp.j, label %sync2, label %header2, !dbg !45, !llvm.loop !51
+  %inc2 = add i64 %i2, 1, !dbg !49
+    #dbg_value(i64 %inc2, !24, !DIExpression(), !44)
+  %cmp2 = icmp eq i64 %inc2, %n, !dbg !50
+  br i1 %cmp2, label %sync2, label %header2, !dbg !45, !llvm.loop !51
 
 sync2:
-  sync within %syncreg2, label %exit, !dbg !53
+  sync within %sr2, label %exit, !dbg !53
 
 exit:
   ret void, !dbg !54

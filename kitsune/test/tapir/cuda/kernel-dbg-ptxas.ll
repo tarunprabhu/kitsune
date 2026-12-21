@@ -24,16 +24,16 @@
 
 define void @_Z4add1Pfl(ptr %a, i64 %n) !dbg !261 {
 entry:
-  %syncreg = call token @llvm.syncregion.start(), !dbg !273
+  %sr = call token @llvm.syncregion.start(), !dbg !273
     #dbg_value(ptr %a, !267, !DIExpression(), !273)
     #dbg_value(i64 %n, !268, !DIExpression(), !273)
     #dbg_value(i64 0, !269, !DIExpression(), !274)
   br label %header, !dbg !276
 
 header:
-  %i = phi i64 [ 0, %entry ], [ %i.next, %latch ]
+  %i = phi i64 [ 0, %entry ], [ %inc, %latch ]
     #dbg_value(i64 %i, !269, !DIExpression(), !274)
-  detach within %syncreg, label %body, label %latch, !dbg !276
+  detach within %sr, label %body, label %latch, !dbg !276
 
 body:
     #dbg_value(i64 %i, !271, !DIExpression(), !277)
@@ -41,16 +41,16 @@ body:
   %0 = load float, ptr %arrayidx, align 4, !dbg !279, !tbaa !280
   %add = fadd float %0, 1.000000e+00, !dbg !279
   store float %add, ptr %arrayidx, align 4, !dbg !279, !tbaa !280
-  reattach within %syncreg, label %latch, !dbg !278
+  reattach within %sr, label %latch, !dbg !278
 
 latch:
-  %i.next = add i64 %i, 1, !dbg !284
-    #dbg_value(i64 %i.next, !269, !DIExpression(), !274)
-  %cmp.i = icmp eq i64 %i.next, %n, !dbg !275
-  br i1 %cmp.i, label %sync, label %header, !dbg !276, !llvm.loop !285
+  %inc = add i64 %i, 1, !dbg !284
+    #dbg_value(i64 %inc, !269, !DIExpression(), !274)
+  %cmp = icmp eq i64 %inc, %n, !dbg !275
+  br i1 %cmp, label %sync, label %header, !dbg !276, !llvm.loop !285
 
 sync:
-  sync within %syncreg, label %exit, !dbg !289
+  sync within %sr, label %exit, !dbg !289
 
 exit:
   ret void, !dbg !290

@@ -14,26 +14,26 @@
 
 define void @mset(ptr %a, i64 %n, i64 %v) {
 entry:
-  %syncreg = call token @llvm.syncregion.start()
+  %sr = call token @llvm.syncregion.start()
   %cmp4 = icmp sgt i64 %n, 0
   br i1 %cmp4, label %header, label %sync
 
 header:
-  %i = phi i64 [ 0, %entry ], [ %i.next, %latch ]
-  detach within %syncreg, label %body, label %latch
+  %i = phi i64 [ 0, %entry ], [ %inc, %latch ]
+  detach within %sr, label %body, label %latch
 
 body:
   %arrayidx = getelementptr i64, ptr %a, i64 %i
   store i64 %v, ptr %arrayidx, align 8
-  reattach within %syncreg, label %latch
+  reattach within %sr, label %latch
 
 latch:
-  %i.next = add i64 %i, 1
-  %cmp.i = icmp eq i64 %i.next, %n
-  br i1 %cmp.i, label %sync, label %header, !llvm.loop !0
+  %inc = add i64 %i, 1
+  %cmp = icmp eq i64 %inc, %n
+  br i1 %cmp, label %sync, label %header, !llvm.loop !0
 
 sync:
-  sync within %syncreg, label %exit
+  sync within %sr, label %exit
 
 exit:
   ret void
