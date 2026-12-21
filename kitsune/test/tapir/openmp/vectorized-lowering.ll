@@ -34,14 +34,14 @@
 
 define void @f(ptr %a, ptr %b, ptr %c, i64 %n) {
 entry:
-  %syncreg = call token @llvm.syncregion.start()
-  br label %for.i.header
+  %sr = call token @llvm.syncregion.start()
+  br label %header
 
-for.i.header:
-  %i = phi i64 [ 0, %entry ], [ %inc.i, %for.i.latch ]
-  detach within %syncreg, label %for.i.body, label %for.i.latch
+header:
+  %i = phi i64 [ 0, %entry ], [ %inc, %latch ]
+  detach within %sr, label %body, label %latch
 
-for.i.body:
+body:
   %aidx = getelementptr float, ptr %a, i64 %i
   %aelem = load float, ptr %aidx
   %bidx = getelementptr float, ptr %b, i64 %i
@@ -49,15 +49,15 @@ for.i.body:
   %sum = fadd float %aelem, %belem
   %cidx = getelementptr float, ptr %c, i64 %i
   store float %sum, ptr %cidx
-  reattach within %syncreg, label %for.i.latch
+  reattach within %sr, label %for.i.latch
 
-for.i.latch:
-  %inc.i = add i64 %i, 1
-  %cmp.i = icmp eq i64 %inc.i, %n
-  br i1 %cmp.i, label %for.i.exit, label %for.i.header, !llvm.loop !0
+latch:
+  %inc = add i64 %i, 1
+  %cmp = icmp eq i64 %inc, %n
+  br i1 %cmp, label %exit, label %header, !llvm.loop !0
 
-for.i.exit:
-  sync within %syncreg, label %for.i.end
+exit:
+  sync within %sr, label %for.i.end
 
 for.i.end:
   ret void

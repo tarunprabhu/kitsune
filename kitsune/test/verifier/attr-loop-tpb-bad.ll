@@ -5,23 +5,23 @@
 ;
 ; CHECK: attribute 'tapir.loop.threads.per.block': invalid value
 ; CHECK-SAME: Must be in the range [0,1024]
-; CHECK-NEXT: from loop 'for.udf'
+; CHECK-NEXT: from loop 'udf'
 ; CHECK-NEXT: from function 'underflow'
 ;
 ; CHECK: attribute 'tapir.loop.threads.per.block': invalid value
 ; CHECK-SAME: Must be in the range [0,1024]
-; CHECK-NEXT: from loop 'for.ovf'
+; CHECK-NEXT: from loop 'ovf'
 ; CHECK-NEXT: from function 'overflow'
 
 define void @underflow(i64 %n) {
 entry:
-  br label %for.udf
+  br label %udf
 
-for.udf:
-  %i = phi i64 [ 0, %entry ], [ %inc.i, %for.udf ]
-  %inc.i = add i64 %i, 1
-  %cmp.i = icmp eq i64 %inc.i, %n
-  br i1 %cmp.i, label %exit, label %for.udf, !llvm.loop !2
+udf:
+  %i = phi i64 [ 0, %entry ], [ %inc, %udf ]
+  %inc = add i64 %i, 1
+  %cmp = icmp eq i64 %inc, %n
+  br i1 %cmp, label %exit, label %udf, !llvm.loop !2
 
 exit:
   ret void
@@ -29,13 +29,13 @@ exit:
 
 define void @overflow(i64 %n) {
 entry:
-  br label %for.ovf
+  br label %ovf
 
-for.ovf:
-  %i = phi i64 [ 0, %entry ], [ %inc.i, %for.ovf ]
-  %inc.i = add i64 %i, 1
-  %cmp.i = icmp eq i64 %inc.i, %n
-  br i1 %cmp.i, label %exit, label %for.ovf, !llvm.loop !3
+ovf:
+  %i = phi i64 [ 0, %entry ], [ %inc, %ovf ]
+  %inc = add i64 %i, 1
+  %cmp = icmp eq i64 %inc, %n
+  br i1 %cmp, label %exit, label %ovf, !llvm.loop !3
 
 exit:
   ret void

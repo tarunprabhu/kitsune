@@ -33,18 +33,18 @@
 define void @f() {
 entry:
   %src = alloca ptr
-  %syncreg = call token @llvm.syncregion.start()
+  %sr = call token @llvm.syncregion.start()
   %init.j = load ptr, ptr %src
   br label %header
 
 header:
   %i = phi i64 [ 0, %entry ], [ %inc.i, %latch ]
   %j = phi ptr [ %init.j, %entry ], [ %next.j, %latch ]
-  detach within %syncreg, label %body, label %latch
+  detach within %sr, label %body, label %latch
 
 body:
   call void @ext(ptr %j)
-  reattach within %syncreg, label %latch
+  reattach within %sr, label %latch
 
 latch:
   %inc.i = add i64 %i, 1
@@ -54,7 +54,7 @@ latch:
   br i1 %cmp.i, label %exit, label %header, !llvm.loop !1
 
 exit:
-  sync within %syncreg, label %end
+  sync within %sr, label %end
 
 end:
   ret void

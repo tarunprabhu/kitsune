@@ -9,23 +9,23 @@
 
 define void @f1(i64 %n) {
 entry:
-  %syncreg = call token @llvm.syncregion.start()
-  br label %for.i.header
+  %sr = call token @llvm.syncregion.start()
+  br label %header
 
-for.i.header:
-  %i = phi i64 [ 0, %entry ], [ %inc.i, %for.i.latch ]
-  detach within %syncreg, label %for.i.body, label %for.i.latch
+header:
+  %i = phi i64 [ 0, %entry ], [ %inc, %latch ]
+  detach within %sr, label %body, label %latch
 
-for.i.body:
-  reattach within %syncreg, label %for.i.latch
+body:
+  reattach within %sr, label %latch
 
-for.i.latch:
-  %inc.i = add i64 %i, 1
-  %cmp.i = icmp eq i64 %inc.i, %n
-  br i1 %cmp.i, label %for.i.exit, label %for.i.header, !llvm.loop !3
+latch:
+  %inc = add i64 %i, 1
+  %cmp = icmp eq i64 %inc, %n
+  br i1 %cmp, label %sync, label %header, !llvm.loop !3
 
-for.i.exit:
-  sync within %syncreg, label %exit
+sync:
+  sync within %sr, label %exit
 
 exit:
   ret void
@@ -33,26 +33,26 @@ exit:
 
 define void @f2(i64 %n) {
 entry:
-  %syncreg = call token @llvm.syncregion.start()
-  br label %for.i.header
+  %sr = call token @llvm.syncregion.start()
+  br label %header
 
-for.i.header:
-  %i = phi i64 [ 0, %entry ], [ %inc.i, %for.i.latch ]
-  detach within %syncreg, label %for.i.body, label %for.i.latch
+header:
+  %i = phi i64 [ 0, %entry ], [ %inc, %latch ]
+  detach within %sr, label %body, label %latch
 
-for.i.body:
-  reattach within %syncreg, label %for.i.latch
+body:
+  reattach within %sr, label %latch
 
-for.i.latch:
-  %inc.i = add i64 %i, 1
-  %cmp.i = icmp eq i64 %inc.i, %n
-  br i1 %cmp.i, label %for.i.exit, label %for.i.header, !llvm.loop !5
+latch:
+  %inc = add i64 %i, 1
+  %cmp = icmp eq i64 %inc, %n
+  br i1 %cmp, label %loopexit, label %header, !llvm.loop !5
 
-for.i.exit:
-  br label %for.i.sync
+loopexit:
+  br label %sync
 
-for.i.sync:
-  sync within %syncreg, label %exit
+sync:
+  sync within %sr, label %exit
 
 exit:
   ret void
@@ -62,6 +62,6 @@ exit:
 !1 = !{!"tapir.loop.perfect.level", i32 1}
 !2 = !{!"tapir.loop.perfect.depth", i32 1}
 !3 = distinct !{!3, !0, !1, !2, !4}
-!4 = !{!"loop.name", !"f1.loop.i"}
+!4 = !{!"loop.name", !"f1.loop"}
 !5 = distinct !{!5, !0, !1, !2, !6}
-!6 = !{!"loop.name", !"f2.loop.i"}
+!6 = !{!"loop.name", !"f2.loop"}

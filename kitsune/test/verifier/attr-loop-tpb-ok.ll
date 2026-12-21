@@ -7,13 +7,13 @@
 
 define void @lo(i64 %n) {
 entry:
-  br label %for.lo
+  br label %lo
 
-for.lo:
-  %i = phi i64 [ 0, %entry ], [ %inc.i, %for.lo ]
-  %inc.i = add i64 %i, 1
-  %cmp.i = icmp eq i64 %inc.i, %n
-  br i1 %cmp.i, label %exit, label %for.lo, !llvm.loop !2
+lo:
+  %i = phi i64 [ 0, %entry ], [ %inc, %lo ]
+  %inc = add i64 %i, 1
+  %cmp = icmp eq i64 %inc, %n
+  br i1 %cmp, label %exit, label %lo, !llvm.loop !2
 
 exit:
   ret void
@@ -21,13 +21,13 @@ exit:
 
 define void @hi(i64 %n) {
 entry:
-  br label %for.hi
+  br label %hi
 
-for.hi:
-  %i = phi i64 [ 0, %entry ], [ %inc.i, %for.hi ]
-  %inc.i = add i64 %i, 1
-  %cmp.i = icmp eq i64 %inc.i, %n
-  br i1 %cmp.i, label %exit, label %for.hi, !llvm.loop !3
+hi:
+  %i = phi i64 [ 0, %entry ], [ %inc, %hi ]
+  %inc = add i64 %i, 1
+  %cmp = icmp eq i64 %inc, %n
+  br i1 %cmp, label %exit, label %hi, !llvm.loop !3
 
 exit:
   ret void

@@ -8,15 +8,15 @@
 
 define void @f(i64 %n) {
 entry:
-  br label %for.i
+  br label %loop
 
-for.i:
-  %i = phi i64 [ 0, %entry ], [ %inc.i, %for.i ]
-  %inc.i = add i64 %i, 1
-  %cmp.i = icmp eq i64 %inc.i, %n
-  br i1 %cmp.i, label %for.i.exit, label %for.i, !llvm.loop !1
+loop:
+  %i = phi i64 [ 0, %entry ], [ %inc, %loop ]
+  %inc = add i64 %i, 1
+  %cmp = icmp eq i64 %inc, %n
+  br i1 %cmp, label %exit, label %loop, !llvm.loop !1
 
-for.i.exit:
+exit:
   ret void
 }
 

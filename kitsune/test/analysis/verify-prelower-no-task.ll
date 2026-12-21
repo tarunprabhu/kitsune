@@ -7,26 +7,26 @@
 
 define void @f(i64 %n) {
 entry:
-  %syncreg = call token @llvm.syncregion.start()
+  %sr = call token @llvm.syncregion.start()
   br label %header
 
 header:
-  %i = phi i64 [ 0, %entry ], [ %inc.i, %latch ]
-  detach within %syncreg, label %body, label %cont
+  %i = phi i64 [ 0, %entry ], [ %inc, %latch ]
+  detach within %sr, label %body, label %cont
 
 body:
-  reattach within %syncreg, label %cont
+  reattach within %sr, label %cont
 
 cont:
   br label %latch
 
 latch:
-  %inc.i = add i64 %i, 1
-  %cmp.i = icmp eq i64 %inc.i, %n
-  br i1 %cmp.i, label %exit, label %header, !llvm.loop !3
+  %inc = add i64 %i, 1
+  %cmp = icmp eq i64 %inc, %n
+  br i1 %cmp, label %exit, label %header, !llvm.loop !3
 
 exit:
-  sync within %syncreg, label %end
+  sync within %sr, label %end
 
 end:
   ret void

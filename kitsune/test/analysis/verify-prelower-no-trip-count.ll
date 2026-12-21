@@ -12,24 +12,24 @@
 ; %tc instruction for some reason.
 define void @p(i64 %n) {
 entry:
-  %syncreg = call token @llvm.syncregion.start()
+  %sr = call token @llvm.syncregion.start()
   br label %header
 
 header:
-  %i = phi i64 [ 0, %entry ], [ %inc.i, %latch ]
-  detach within %syncreg, label %body, label %latch
+  %i = phi i64 [ 0, %entry ], [ %inc, %latch ]
+  detach within %sr, label %body, label %latch
 
 body:
-  reattach within %syncreg, label %latch
+  reattach within %sr, label %latch
 
 latch:
-  %inc.i = add i64 %i, 1
+  %inc = add i64 %i, 1
   %tc = sub i64 %n, 2
-  %cmp.i = icmp eq i64 %inc.i, %tc
-  br i1 %cmp.i, label %sync, label %header, !llvm.loop !3
+  %cmp = icmp eq i64 %inc, %tc
+  br i1 %cmp, label %sync, label %header, !llvm.loop !3
 
 sync:
-  sync within %syncreg, label %exit
+  sync within %sr, label %exit
 
 exit:
   ret void

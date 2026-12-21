@@ -9,41 +9,41 @@
 
 define void @f1(i64 %n) {
 entry:
-  %syncreg = call token @llvm.syncregion.start()
-  br label %for.i.header
+  %sr = call token @llvm.syncregion.start()
+  br label %header1
 
-for.i.header:
-  %i = phi i64 [ 0, %entry ], [ %inc.i, %for.i.latch ]
-  detach within %syncreg, label %for.i.body, label %for.i.latch
+header1:
+  %i1 = phi i64 [ 0, %entry ], [ %inc1, %latch1 ]
+  detach within %sr, label %body1, label %latch1
 
-for.i.body:
-  reattach within %syncreg, label %for.i.latch
+body1:
+  reattach within %sr, label %latch1
 
-for.i.latch:
-  %inc.i = add i64 %i, 1
-  %cmp.i = icmp eq i64 %inc.i, %n
-  br i1 %cmp.i, label %for.i.exit, label %for.i.header, !llvm.loop !3
+latch1:
+  %inc1 = add i64 %i1, 1
+  %cmp1 = icmp eq i64 %inc1, %n
+  br i1 %cmp1, label %exit1, label %header1, !llvm.loop !3
 
-for.i.exit:
-  sync within %syncreg, label %for.i2.ph
+exit1:
+  sync within %sr, label %ph2
 
-for.i2.ph:
-  br label %for.i2.header
+ph2:
+  br label %header2
 
-for.i2.header:
-  %i2 = phi i64 [ 0, %for.i2.ph ], [ %inc.i2, %for.i2.latch ]
-  detach within %syncreg, label %for.i2.body, label %for.i2.latch
+header2:
+  %i2 = phi i64 [ 0, %ph2 ], [ %inc2, %latch2 ]
+  detach within %sr, label %body2, label %latch2
 
-for.i2.body:
-  reattach within %syncreg, label %for.i2.latch
+body2:
+  reattach within %sr, label %latch2
 
-for.i2.latch:
-  %inc.i2 = add i64 %i2, 1
-  %cmp.i2 = icmp eq i64 %inc.i2, %n
-  br i1 %cmp.i2, label %for.i2.exit, label %for.i2.header, !llvm.loop !5
+latch2:
+  %inc2 = add i64 %i2, 1
+  %cmp2 = icmp eq i64 %inc2, %n
+  br i1 %cmp2, label %exit2, label %header2, !llvm.loop !5
 
-for.i2.exit:
-  sync within %syncreg, label %exit
+exit2:
+  sync within %sr, label %exit
 
 exit:
   ret void
@@ -53,6 +53,6 @@ exit:
 !1 = !{!"tapir.loop.perfect.level", i32 1}
 !2 = !{!"tapir.loop.perfect.depth", i32 1}
 !3 = distinct !{!3, !0, !1, !2, !4}
-!4 = !{!"loop.name", !"f1.loop.i"}
+!4 = !{!"loop.name", !"f1.loop"}
 !5 = distinct !{!5, !0, !1, !2, !6}
-!6 = !{!"loop.name", !"f1.loop.i2"}
+!6 = !{!"loop.name", !"f1.loop2"}

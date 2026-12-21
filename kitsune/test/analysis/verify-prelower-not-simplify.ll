@@ -11,17 +11,17 @@
 ; exit block is not dominated by the loop header.
 define void @f0(i64 %n) {
 entry:
-  %syncreg = call token @llvm.syncregion.start()
+  %sr = call token @llvm.syncregion.start()
   %cmp.n = icmp eq i64 %n, 0
   br i1 %cmp.n, label %exit, label %header
 
 header:
   %i = phi i64 [ 0, %entry ], [ %inc.i, %latch ]
   %j = phi i64 [ 1, %entry ], [ %inc.j, %latch ]
-  detach within %syncreg, label %body, label %latch
+  detach within %sr, label %body, label %latch
 
 body:
-  reattach within %syncreg, label %latch
+  reattach within %sr, label %latch
 
 latch:
   %inc.i = add i64 %i, 1
@@ -30,7 +30,7 @@ latch:
   br i1 %cmp.i, label %exit, label %header, !llvm.loop !3
 
 exit:
-  sync within %syncreg, label %end
+  sync within %sr, label %end
 
 end:
   ret void
