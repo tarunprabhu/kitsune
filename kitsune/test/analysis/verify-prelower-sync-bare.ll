@@ -7,8 +7,8 @@
 
 define void @f() {
 entry:
-  %syncreg = call token @llvm.syncregion.start()
-  sync within %syncreg, label %exit
+  %sr = call token @llvm.syncregion.start()
+  sync within %sr, label %exit
 
 exit:
   ret void

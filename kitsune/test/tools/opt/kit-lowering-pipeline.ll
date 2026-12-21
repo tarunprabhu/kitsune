@@ -94,27 +94,27 @@
 
 define i32 @main(i32 %argc, ptr %argv) {
 entry:
-  %syncreg = call token @llvm.syncregion.start()
+  %sr = call token @llvm.syncregion.start()
   %n = sext i32 %argc to i64
   br label %header
 
 header:
-  %i = phi i64 [ 0, %entry ], [ %inc.i, %latch ]
-  detach within %syncreg, label %body, label %latch
+  %i = phi i64 [ 0, %entry ], [ %inc, %latch ]
+  detach within %sr, label %body, label %latch
 
 body:
   call void @ext(i64 %i)
-  reattach within %syncreg, label %latch
+  reattach within %sr, label %latch
 
 latch:
-  %inc.i = add i64 %i, 1
-  %cmp = icmp eq i64 %inc.i, %n
-  br i1 %cmp, label %exit, label %header, !llvm.loop !0
+  %inc = add i64 %i, 1
+  %cmp = icmp eq i64 %inc, %n
+  br i1 %cmp, label %sync, label %header, !llvm.loop !0
+
+sync:
+  sync within %sr, label %exit
 
 exit:
-  sync within %syncreg, label %end
-
-end:
   ret i32 0
 }
 

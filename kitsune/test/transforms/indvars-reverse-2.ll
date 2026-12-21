@@ -84,7 +84,7 @@ entry:
   br label %header1
 
 header1:
-  %i1 = phi i32 [ %n3, %entry ], [ %next.i1, %latch1 ]
+  %i1 = phi i32 [ %n3, %entry ], [ %next1, %latch1 ]
   detach within %sr1, label %body1, label %latch1
 
 body1:
@@ -92,7 +92,7 @@ body1:
   br label %header2
 
 header2:
-  %i2 = phi i32 [ %i1, %body1 ], [ %next.i2, %latch2 ]
+  %i2 = phi i32 [ %i1, %body1 ], [ %next2, %latch2 ]
   detach within %sr2, label %body2, label %latch2
 
 body2:
@@ -100,9 +100,9 @@ body2:
   reattach within %sr2, label %latch2
 
 latch2:
-  %next.i2 = add i32 %i2, 1
-  %cmp.i2 = icmp eq i32 %next.i2, %n4
-  br i1 %cmp.i2, label %sync2, label %header2, !llvm.loop !5
+  %next2 = add i32 %i2, 1
+  %cmp2 = icmp eq i32 %next2, %n4
+  br i1 %cmp2, label %sync2, label %header2, !llvm.loop !5
 
 sync2:
   sync within %sr2, label %reattach1
@@ -111,9 +111,9 @@ reattach1:
   reattach within %sr1, label %latch1
 
 latch1:
-  %next.i1 = sub i32 %i1, 1
-  %cmp.i1 = icmp eq i32 %next.i1, %n
-  br i1 %cmp.i1, label %sync1, label %header1, !llvm.loop !4
+  %next1 = sub i32 %i1, 1
+  %cmp1 = icmp eq i32 %next1, %n
+  br i1 %cmp1, label %sync1, label %header1, !llvm.loop !4
 
 sync1:
   sync within %sr1, label %exit

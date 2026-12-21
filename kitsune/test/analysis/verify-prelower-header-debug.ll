@@ -12,24 +12,24 @@
 
 define void @f(i64 %n) !dbg !4 {
 entry:
-  %syncreg = call token @llvm.syncregion.start(), !dbg !11
+  %sr = call token @llvm.syncregion.start(), !dbg !11
   br label %header, !dbg !12
 
 header:
-  %i = phi i64 [ 0, %entry ], [ %next.i, %latch ]
+  %i = phi i64 [ 0, %entry ], [ %inc, %latch ]
   call void @llvm.dbg.declare(metadata i64 %i, metadata !9, metadata !DIExpression()), !dbg !11
-  detach within %syncreg, label %body, label %latch, !dbg !12
+  detach within %sr, label %body, label %latch, !dbg !12
 
 body:
-  reattach within %syncreg, label %latch, !dbg !12
+  reattach within %sr, label %latch, !dbg !12
 
 latch:
-  %next.i = add nuw i64 %i, 1, !dbg !13
-  %cmp.i = icmp eq i64 %next.i, %n, !dbg !14
-  br i1 %cmp.i, label %exit, label %header, !dbg !17, !llvm.loop !15
+  %inc = add nuw i64 %i, 1, !dbg !13
+  %cmp = icmp eq i64 %inc, %n, !dbg !14
+  br i1 %cmp, label %exit, label %header, !dbg !17, !llvm.loop !15
 
 exit:
-  sync within %syncreg, label %end, !dbg !12
+  sync within %sr, label %end, !dbg !12
 
 end:
   ret void, !dbg !17

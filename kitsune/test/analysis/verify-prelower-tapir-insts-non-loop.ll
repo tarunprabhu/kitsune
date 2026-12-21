@@ -8,11 +8,11 @@
 
 define void @f() {
 entry:
-  %syncreg = call token @llvm.syncregion.start()
-  detach within %syncreg, label %body, label %exit
+  %sr = call token @llvm.syncregion.start()
+  detach within %sr, label %body, label %exit
 
 body:
-  reattach within %syncreg, label %exit
+  reattach within %sr, label %exit
 
 exit:
   ret void

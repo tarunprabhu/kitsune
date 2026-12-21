@@ -52,7 +52,7 @@ entry:
   br label %header
 
 header:
-  %i = phi i32 [ %n3, %entry ], [ %next.i, %latch ]
+  %i = phi i32 [ %n3, %entry ], [ %next, %latch ]
   detach within %sr, label %body, label %latch
 
 body:
@@ -60,9 +60,9 @@ body:
   reattach within %sr, label %latch
 
 latch:
-  %next.i = sub i32 %i, 1
-  %cmp.i = icmp eq i32 %next.i, %n
-  br i1 %cmp.i, label %sync, label %header, !llvm.loop !3
+  %next = sub i32 %i, 1
+  %cmp = icmp eq i32 %next, %n
+  br i1 %cmp, label %sync, label %header, !llvm.loop !3
 
 sync:
   sync within %sr, label %exit

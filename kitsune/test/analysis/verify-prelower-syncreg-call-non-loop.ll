@@ -10,12 +10,12 @@
 ;
 define void @f1() {
 entry:
-  %syncreg = call token @llvm.syncregion.start()
-  %syncreg.cst = bitcast token %syncreg to token
+  %sr = call token @llvm.syncregion.start()
+  %sr.cst = bitcast token %sr to token
   br label %sync
 
 sync:
-  sync within %syncreg.cst, label %exit
+  sync within %sr.cst, label %exit
 
 exit:
   ret void

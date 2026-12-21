@@ -8,29 +8,29 @@
 
 define void @acc(i64 %n) {
 entry:
-  %syncreg = call token @llvm.syncregion.start()
+  %sr = call token @llvm.syncregion.start()
   %cmp.n = icmp eq i64 %n, 0
-  br i1 %cmp.n, label %exit2, label %ph2
+  br i1 %cmp.n, label %sync2, label %ph2
 
 ph2:
   br label %header2
 
 header2:
   %i2 = phi i64 [ 0, %ph2 ], [ %inc2, %latch2 ]
-  detach within %syncreg, label %body2, label %latch2
+  detach within %sr, label %body2, label %latch2
 
 body2:
-  reattach within %syncreg, label %latch2
+  reattach within %sr, label %latch2
 
 latch2:
   %inc2 = add i64 %i2, 1
   %cmp2 = icmp eq i64 %inc2, %n
-  br i1 %cmp2, label %exit2, label %header2, !llvm.loop !1
+  br i1 %cmp2, label %sync2, label %header2, !llvm.loop !1
 
-exit2:
-  sync within %syncreg, label %end2
+sync2:
+  sync within %sr, label %exit
 
-end2:
+exit:
   ret void
 }
 

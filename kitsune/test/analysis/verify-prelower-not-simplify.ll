@@ -1,6 +1,6 @@
 ; Since the kit-verify-prelower pass is run just before loop spawning, all tapir
 ; loops must be in loop-simplify form. This is generally required by nearly all
-; passes that operate on tapir loops, so we test for it several times. The
+; passes that operate on tapir loops, so we test for it several times.
 ;
 ; RUN: not opt -passes='kit-verify-prelower' %s -disable-output 2>&1 \
 ; RUN:     | FileCheck %s
@@ -13,26 +13,24 @@ define void @f0(i64 %n) {
 entry:
   %sr = call token @llvm.syncregion.start()
   %cmp.n = icmp eq i64 %n, 0
-  br i1 %cmp.n, label %exit, label %header
+  br i1 %cmp.n, label %sync, label %header
 
 header:
-  %i = phi i64 [ 0, %entry ], [ %inc.i, %latch ]
-  %j = phi i64 [ 1, %entry ], [ %inc.j, %latch ]
+  %i = phi i64 [ 0, %entry ], [ %inc, %latch ]
   detach within %sr, label %body, label %latch
 
 body:
   reattach within %sr, label %latch
 
 latch:
-  %inc.i = add i64 %i, 1
-  %inc.j = add i64 %j, 1
-  %cmp.i = icmp eq i64 %inc.i, %n
-  br i1 %cmp.i, label %exit, label %header, !llvm.loop !3
+  %inc = add i64 %i, 1
+  %cmp = icmp eq i64 %inc, %n
+  br i1 %cmp, label %sync, label %header, !llvm.loop !3
+
+sync:
+  sync within %sr, label %exit
 
 exit:
-  sync within %sr, label %end
-
-end:
   ret void
 }
 
