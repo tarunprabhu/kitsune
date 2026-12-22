@@ -16,6 +16,8 @@
 ; CUDA-DAG: @{{.+}} = {{.+}}, !kit.gv ![[MDDC:[0-9]+]]
 ;
 ; CUDA-DAG: !kit.module = !{![[MATTRS:[0-9]+]]}
+; CUDA-NOT: llvm.dbg.cu
+; CUDA-NOT: llvm.module.flags
 ;
 ; CUDA-DAG: ![[MDBC]] = distinct !{![[MDBC]], ![[BC:[0-9]+]]}
 ; CUDA-DAG: ![[BC]] = !{!"kit.gv.bit.code", i32 2}
@@ -36,6 +38,8 @@
 ; HIP-DAG: @{{.+}} = {{.+}}, !kit.gv ![[MDDC:[0-9]+]]
 ;
 ; HIP-DAG: !kit.module = !{![[MATTRS:[0-9]+]]}
+; HIP-NOT: llvm.dbg.cu
+; HIP-NOT: llvm.module.flags
 ;
 ; HIP-DAG: ![[MDBC]] = distinct !{![[MDBC]], ![[BC:[0-9]+]]}
 ; HIP-DAG: ![[BC]] = !{!"kit.gv.bit.code", i32 4}
@@ -58,6 +62,8 @@
 ; MULTIPLE-DAG: @{{.+}} = {{.+}}, !kit.gv ![[ATTRSDC4:[0-9]+]]
 ;
 ; MULTIPLE-DAG: !kit.module = !{![[MATTRS:[0-9]+]]}
+; MULTIPLE-NOT: llvm.dbg.cu
+; MULTIPLE-NOT: llvm.module.flags
 ;
 ; MULTIPLE-DAG: ![[ATTRSBC2]] = distinct !{![[ATTRSBC2]], ![[BC2:[0-9]+]]}
 ; MULTIPLE-DAG: ![[BC2]] = !{!"kit.gv.bit.code", i32 2}

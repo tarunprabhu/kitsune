@@ -14,6 +14,7 @@
 #include "kitsune/Core/EmbUtils.h"
 #include "kitsune/Core/FuncAttrs.h"
 #include "kitsune/Core/KernelProperties.h"
+#include "kitsune/Core/MetadataUtils.h"
 #include "kitsune/Core/ModuleAttrs.h"
 #include "kitsune/Core/ModuleUtils.h"
 #include "kitsune/Core/TTID.h"
@@ -21,6 +22,7 @@
 #include "kitsune/Core/TTUtils.h"
 #include "kitsune/Support/CommandLineUtils.h"
 #include "llvm/CodeGen/CommandFlags.h"
+#include "llvm/IR/DIBuilder.h"
 #include "llvm/IR/Module.h"
 #include "llvm/IRReader/IRReader.h"
 #include "llvm/Support/CommandLine.h"
@@ -33,6 +35,10 @@
 using namespace llvm;
 
 static cl::OptionCategory catKitEnc("kit-enc Options");
+
+static cl::opt<bool>
+    clDebug("g", cl::init(false),
+            cl::desc("Add minimal debug information to the host module"));
 
 static cl::opt<std::string>
     clModuleName("name", cl::init(""), cl::value_desc("name"),
@@ -62,6 +68,21 @@ static void setupCommandLineOptions() {
   clSetOptionVisible(optTapir);
   clSetOptionDescription(optTapir,
                          "The tapir target to attach to the embedded bitcode");
+}
+
+static void addMinimalDebug(Module &hostM) {
+  LLVMContext &ctx = hostM.getContext();
+
+  DIBuilder b(hostM);
+  DIFile *diFile = b.createFile("-", "");
+  (void)b.createCompileUnit(dwarf::DW_LANG_C11, diFile, "",
+                            /*isOptimized=*/false, "", 0);
+
+  Metadata *two = toMetadata(2U, ctx);
+  Metadata *three = toMetadata(3U, ctx);
+  Metadata *debugVersion = toMetadata("Debug Info Version", ctx);
+  NamedMDNode *mdFlags = hostM.getOrInsertNamedMetadata("llvm.module.flags");
+  mdFlags->addOperand(MDNode::get(ctx, {two, debugVersion, three}));
 }
 
 int main(int argc, char *argv[]) {
@@ -118,6 +139,9 @@ int main(int argc, char *argv[]) {
     // TODO: It may be good to provide a command-line option that suppresses
     // creation of this attribute. This can be useful when generating tests.
     addToTTsAttr(hostM, tt);
+
+    if (clDebug)
+      addMinimalDebug(hostM);
   }
 
   outs() << hostM;
