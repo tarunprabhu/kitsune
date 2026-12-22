@@ -13,7 +13,7 @@
 
 define void @f(i64 %n) !dbg !4 {
 entry:
-  %sr = call token @llvm.syncregion.start(), !dbg !11
+  %sr = call token @llvm.syncregion.start()
   br label %header, !dbg !12
 
 header:
@@ -24,33 +24,30 @@ body:
   reattach within %sr, label %latch, !dbg !12
 
 latch:
-  %inc = add nuw i64 %i, 1, !dbg !13
+  %inc = add i64 %i, 1, !dbg !13
   call void @llvm.dbg.value(metadata i64 %inc, metadata !9, metadata !DIExpression()), !dbg !13
   %cmp = icmp eq i64 %inc, %n, !dbg !14
-  br i1 %cmp, label %exit, label %header, !dbg !17, !llvm.loop !15
+  br i1 %cmp, label %sync, label %header, !dbg !17, !llvm.loop !15
+
+sync:
+  sync within %sr, label %exit, !dbg !12
 
 exit:
-  sync within %sr, label %end, !dbg !12
-
-end:
   ret void, !dbg !17
 }
 
 !llvm.dbg.cu = !{!0}
-!llvm.module.flags = !{!2, !3}
+!llvm.module.flags = !{!3}
 
-!0 = distinct !DICompileUnit(language: DW_LANG_C11, file: !1, producer: "clang version 21.1.3", isOptimized: true, runtimeVersion: 0, emissionKind: LineTablesOnly, splitDebugInlining: false, nameTableKind: None)
-!1 = !DIFile(filename: "/tmp/test.c", directory: "/tmp")
-!2 = !{i32 7, !"Dwarf Version", i32 5}
+!0 = distinct !DICompileUnit(language: DW_LANG_C11, file: !1, emissionKind: LineTablesOnly)
+!1 = !DIFile(filename: "-", directory: "")
 !3 = !{i32 2, !"Debug Info Version", i32 3}
-!4 = distinct !DISubprogram(name: "f", scope: !5, file: !5, line: 20, type: !6, scopeLine: 20, flags: DIFlagPrototyped | DIFlagAllCallsDescribed, spFlags: DISPFlagDefinition | DISPFlagOptimized, unit: !0, retainedNodes: !8)
-!5 = !DIFile(filename: "test.c", directory: "/tmp")
+!4 = distinct !DISubprogram(name: "f", scope: !1, type: !6, unit: !0, retainedNodes: !8)
 !6 = !DISubroutineType(types: !7)
 !7 = !{}
 !8 = !{!9}
 !9 = !DILocalVariable(name: "n", arg: 1, scope: !4, file: !1, line: 20, type: !10)
 !10 = !DIBasicType(name: "unsigned long", size: 64, encoding: DW_ATE_unsigned)
-!11 = !DILocation(line: 0, scope: !4)
 !12 = !DILocation(line: 22, column: 3, scope: !4)
 !13 = !DILocation(line: 22, column: 32, scope: !4)
 !14 = !DILocation(line: 22, column: 27, scope: !4)
