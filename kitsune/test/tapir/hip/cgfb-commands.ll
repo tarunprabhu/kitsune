@@ -6,6 +6,48 @@
 ; RUN:           -passes='kit-cgfb' -cgfb-### -disable-output 2>&1 \
 ; RUN:     | FileCheck %s
 ;
+; RUN: %kit-enc --tapir=hip %s \
+; RUN:     | opt --tapir=hip --tapir-hip-arch=gfx906 --tapir-lld=ld.lld \
+; RUN:           -passes='kit-cgfb' -cgfb-### -cgfb-format=default \
+; RUN:           -disable-output 2>&1 \
+; RUN:     | FileCheck %s
+;
+; RUN: %kit-enc --tapir=hip %s \
+; RUN:     | opt --tapir=hip --tapir-hip-arch=gfx906 --tapir-lld=ld.lld \
+; RUN:           -passes='kit-cgfb' -cgfb-### -cgfb-format=bin \
+; RUN:           -disable-output 2>&1 \
+; RUN:     | FileCheck %s
+;
+; RUN: %kit-enc --tapir=hip %s \
+; RUN:     | not opt --tapir=hip --tapir-hip-arch=gfx906 --tapir-lld=ld.lld \
+; RUN:           -passes='kit-cgfb' -cgfb-### -cgfb-format=fb \
+; RUN:           -disable-output 2>&1 \
+; RUN:     | FileCheck %s --check-prefix=ERROR
+;
+; RUN: %kit-enc --tapir=hip %s \
+; RUN:     | not opt --tapir=hip --tapir-hip-arch=gfx906 --tapir-lld=ld.lld \
+; RUN:           -passes='kit-cgfb' -cgfb-### -cgfb-format=fbc \
+; RUN:           -disable-output 2>&1 \
+; RUN:     | FileCheck %s --check-prefix=ERROR
+;
+; RUN: %kit-enc --tapir=hip %s \
+; RUN:     | not opt --tapir=hip --tapir-hip-arch=gfx906 --tapir-lld=ld.lld \
+; RUN:           -passes='kit-cgfb' -cgfb-### -cgfb-format=ptx \
+; RUN:           -disable-output 2>&1 \
+; RUN:     | FileCheck %s --check-prefix=ERROR
+;
+; RUN: %kit-enc --tapir=hip %s \
+; RUN:     | not opt --tapir=hip --tapir-hip-arch=gfx906 --tapir-lld=ld.lld \
+; RUN:           -passes='kit-cgfb' -cgfb-### -cgfb-format=fbptx \
+; RUN:           -disable-output 2>&1 \
+; RUN:     | FileCheck %s --check-prefix=ERROR
+;
+; RUN: %kit-enc --tapir=hip %s \
+; RUN:     | not opt --tapir=hip --tapir-hip-arch=gfx906 --tapir-lld=ld.lld \
+; RUN:           -passes='kit-cgfb' -cgfb-### -cgfb-format=fbptxc \
+; RUN:           -disable-output 2>&1 \
+; RUN:     | FileCheck %s --check-prefix=ERROR
+;
 ; CHECK: lld{{[^ ]*}}
 ; CHECK-SAME: -flavor gnu
 ; CHECK-SAME: -m elf64_amdgpu
@@ -16,3 +58,5 @@
 ; CHECK-SAME: --plugin-opt=-mcpu=gfx906
 ; CHECK-SAME: -o {{.+}}.so
 ; CHECK-SAME: {{.+}}.o
+;
+; ERROR: device code format '{{.+}}' not valid for tapir target 'hip'

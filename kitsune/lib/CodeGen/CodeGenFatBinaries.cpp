@@ -24,6 +24,25 @@
 
 using namespace llvm;
 
+static cl::opt<detail::CGOptions::Format> clFormat(
+    "cgfb-format", cl::init(detail::CGOptions::Default), cl::Hidden,
+    cl::desc("Embedded device code format"), cl::value_desc("format"),
+    cl::values(clEnumValN(detail::CGOptions::Default, "default",
+                          "The default format for the device"),
+               clEnumValN(detail::CGOptions::Bin, "bin",
+                          "Single-architecture device code"),
+               clEnumValN(detail::CGOptions::PTX, "ptx",
+                          "Architecture-independent NVIDIA PTX"),
+               clEnumValN(detail::CGOptions::Fatbin, "fb",
+                          "Single architecture \"fat\" binary"),
+               clEnumValN(detail::CGOptions::FatbinCompressed, "fbc",
+                          "Compressed single architecture \"fat\" binary"),
+               clEnumValN(detail::CGOptions::FatbinPTX, "fbptx",
+                          "\"Fat\" binary containing PTX and SASS"),
+               clEnumValN(detail::CGOptions::FatbinPTXCompressed, "fbptxc",
+                          "Compressed \"fat\" binary containing PTX and SASS")),
+    cl::cat(cl::catKitClOpts));
+
 static cl::opt<bool>
     clKeepFiles("cgfb-keep-files", cl::init(false), cl::Hidden,
                 cl::desc("Do not delete intermediate files created during "
@@ -81,13 +100,13 @@ namespace {
 class CodeGenFatBinaries {
 private:
   const TTOptions &tto;
-  detail::CGFBOptions cgfbOpts;
+  detail::CGOptions cgo;
 
 private:
-  void initializeCGFBOptions(const Module &m) {
-    cgfbOpts.cgOptLevel = createCodeGenOptLevelFrom(tto.getOptLevel());
+  void initializeCGOptions(const Module &m) {
+    cgo.cgOptLevel = createCodeGenOptLevelFrom(tto.getOptLevel());
     if (clCGOptLevel.getNumOccurrences())
-      cgfbOpts.cgOptLevel = clCGOptLevel;
+      cgo.cgOptLevel = clCGOptLevel;
 
     // ptxas does not support "optimized debugging". This is where one provides
     // both -O<N> and -g to ptxas, where <N> is greater than 0. If the module
@@ -105,23 +124,24 @@ private:
     // in the frontend. Currently, any use of --tapir=cuda requires
     // optimizations. There are several ways around this issue, but until we
     // decide on an approach, we will just override the optimization level here.
-    cgfbOpts.ptxasOptLevel = tto.getOptLevel();
+    cgo.ptxasOptLevel = tto.getOptLevel();
     if (clPtxasOptLevel.getNumOccurrences())
-      cgfbOpts.ptxasOptLevel = clPtxasOptLevel;
+      cgo.ptxasOptLevel = clPtxasOptLevel;
     else if (m.getNamedMetadata("llvm.dbg.cu"))
-      cgfbOpts.ptxasOptLevel = OptimizationLevel::O0;
+      cgo.ptxasOptLevel = OptimizationLevel::O0;
 
-    cgfbOpts.keepFiles = clKeepFiles;
-    cgfbOpts.debugCommandLines = clDebugCommandLines;
-    cgfbOpts.debugMCTargetOptions = clDebugMCTargetOptions;
-    cgfbOpts.debugTargetMachine = clDebugTargetMachine;
-    cgfbOpts.debugTargetOptions = clDebugTargetOptions;
+    cgo.cgFmt = clFormat;
+    cgo.keepFiles = clKeepFiles;
+    cgo.debugCommandLines = clDebugCommandLines;
+    cgo.debugMCTargetOptions = clDebugMCTargetOptions;
+    cgo.debugTargetMachine = clDebugTargetMachine;
+    cgo.debugTargetOptions = clDebugTargetOptions;
   }
 
-  bool cgfb(GlobalVariable &fb, const GlobalVariable &bc, TTID tt) {
+  bool cgfb(GlobalVariable &gdc, const GlobalVariable &gbc, TTID tt) {
     switch (tt) {
-    case TTID::Cuda: return detail::cgfbCuda(fb, bc, tto, cgfbOpts);
-    case TTID::Hip: return detail::cgfbHip(fb, bc, tto, cgfbOpts);
+    case TTID::Cuda: return detail::cgNV(gdc, gbc, tto, cgo);
+    case TTID::Hip: return detail::cgAMD(gdc, gbc, tto, cgo);
     default: llvm_unreachable("CodeGenFatBinaries::run: TTID not handled");
     }
   }
@@ -135,7 +155,7 @@ public:
     if (!tto.hasTTID())
       return false;
 
-    initializeCGFBOptions(m);
+    initializeCGOptions(m);
 
     bool changed = false;
     for (TTID tt : kitKnownEmbBCTTs()) {

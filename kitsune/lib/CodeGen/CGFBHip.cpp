@@ -1,4 +1,4 @@
-//===- CGFBHip.cpp - Compile embedded bitcode for AMD GPUs ----------------===//
+//===- CGAMD.cpp - Generate embedded device code for AMD GPUs -------------===//
 //
 // Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
 // See https://llvm.org/LICENSE.txt for license information.
@@ -11,20 +11,17 @@
 //===----------------------------------------------------------------------===//
 
 #include "CGFB.h"
-#include "kitsune/Core/EmbUtils.h"
+#include "kitsune/Core/Diagnostics.h"
 #include "kitsune/Core/TTOptions.h"
 #include "kitsune/Support/ErrorHandling.h"
 #include "llvm/ADT/StringExtras.h"
-#include "llvm/IR/Module.h"
-#include "llvm/Support/MemoryBuffer.h"
-#include "llvm/Support/Path.h"
-#include "llvm/Support/Program.h"
 
 using namespace llvm;
+using namespace llvm::detail;
 
 namespace {
 
-class CGFBHip : public detail::CGFBBase {
+class CGAMD : public CGBase {
 private:
   /// Generate AMD GPU machine code from the device module \p devM. \p devM is
   /// obtained from the embedded bitcode in the host module. This will generate
@@ -35,11 +32,14 @@ private:
   /// machine code.
   std::unique_ptr<ToolOutputFile> generateDSO(ToolOutputFile &objFile);
 
-public:
-  CGFBHip(const TTOptions &tto, const detail::CGFBOptions &cgfbOpts)
-      : CGFBBase(TTID::Hip, tto, cgfbOpts) {}
+protected:
+  virtual CGOptions::Format getDefaultFormat() const override;
+  virtual bool runOn(Module &devM, GlobalVariable &gdc) override;
 
-  bool run(GlobalVariable &gdc, const GlobalVariable &gbc);
+public:
+  CGAMD(const TTOptions &tto, const CGOptions &cgo)
+      : CGBase(TTID::Hip, tto, cgo) {}
+  virtual ~CGAMD() = default;
 };
 
 } // namespace
@@ -60,20 +60,10 @@ static StringRef getXnackFeature(const TTOptions &tto) {
   }
 }
 
-std::unique_ptr<ToolOutputFile> CGFBHip::generateDSO(ToolOutputFile &mcFile) {
-  LLVM_DEBUG(dbgs() << "\t- generating amdgpu shared object...\n");
+std::unique_ptr<ToolOutputFile> CGAMD::generateDSO(ToolOutputFile &mcFile) {
+  LLVM_DEBUG(dbgs() << "Generating AMDGPU DSO\n");
 
-  SmallString<255> soFilename(mcFile.getFilename());
-  sys::path::replace_extension(soFilename, ".amdgpu.so");
-  LLVM_DEBUG(dbgs() << "\t- amdgpu shared object file: '" << soFilename
-                    << "'.\n");
-
-  std::error_code ec;
-  auto soFile = std::make_unique<ToolOutputFile>(soFilename, ec,
-                                                 sys::fs::OpenFlags::OF_None);
-  if (ec)
-    report_fatal_error(Twine("Could not create amdgpu shared object file: ") +
-                       ec.message());
+  std::unique_ptr<ToolOutputFile> soFile = createTempFile(".amdgpu.so");
 
   // FIXME: This only works on ELF-based systems.
   //
@@ -84,10 +74,9 @@ std::unique_ptr<ToolOutputFile> CGFBHip::generateDSO(ToolOutputFile &mcFile) {
   // object file format.
   //
   // Once we do that, would we even need "-m elf64_amdgpu"? What does that do?
-  std::vector<StringRef> args;
 
   StringRef lld = tto.getLLD();
-  args.push_back(lld);
+  SmallVector<StringRef, 16> args = {lld};
 
   args.push_back("-flavor");
   args.push_back("gnu");
@@ -110,49 +99,34 @@ std::unique_ptr<ToolOutputFile> CGFBHip::generateDSO(ToolOutputFile &mcFile) {
 
   args.push_back(mcFile.getFilename());
 
-  LLVM_DEBUG({
-    dbgs() << "\t- lld command line:\n";
-    dbgs() << "\t\t" << lld << "\n";
-    unsigned i = 1;
-    for (StringRef arg : args)
-      dbgs() << "\t\t" << i++ << ": " << arg << "\n";
-    dbgs() << "\n\n";
-  });
-  if (cgfbOpts.debugCommandLines)
-    outs() << join(args, " ") << "\n";
+  runExternalCommand(args);
 
-  std::string errMsg;
-  if (sys::ExecuteAndWait(lld, args,
-                          /*Env=*/std::nullopt,
-                          /*Redirects=*/{},
-                          /*SecondsToWait=*/0, /* 0 => unlimited */
-                          /*MemoryLimit=*/0,   /* 0 => unlimited */
-                          &errMsg))
-    report_fatal_error(Twine("Error running lld: ") + errMsg);
-
-  LLVM_DEBUG(dbgs() << "AMDGPU shared object file generation complete.\n\n");
+  LLVM_DEBUG(dbgs() << "Finished generating AMDGPU DSO\n\n");
   return soFile;
 }
 
-bool CGFBHip::run(GlobalVariable &gdc, const GlobalVariable &gbc) {
-  Expected<std::unique_ptr<Module>> devMOrErr = parseEmbBCGlobal(gbc);
-  if (not devMOrErr)
-    exitOnError(devMOrErr.takeError());
+CGOptions::Format CGAMD::getDefaultFormat() const { return CGOptions::Bin; }
 
-  std::unique_ptr<Module> devM = std::move(devMOrErr.get());
-  std::unique_ptr<ToolOutputFile> mcFile = compileDeviceModule(*devM);
+bool CGAMD::runOn(Module &devM, GlobalVariable &gdc) {
+  if (getFormat() != CGOptions::Bin) {
+    StringRef fmtStr = llvm::toString(getFormat());
+    emitDiagnostic(DiagID::ErrUnsupportedDeviceCodeFormat, fmtStr, TTID::Hip);
+    exitOnError();
+  }
+
+  std::unique_ptr<ToolOutputFile> mcFile = compileDeviceModule(devM);
   std::unique_ptr<ToolOutputFile> soFile = generateDSO(*mcFile);
   embedDeviceCode(*soFile, gdc);
 
-  if (cgfbOpts.keepFiles) {
+  if (cgo.keepFiles) {
     mcFile->keep();
     soFile->keep();
   }
-  return false;
+
+  return true;
 }
 
-bool llvm::detail::cgfbHip(GlobalVariable &gdc, const GlobalVariable &gbc,
-                           const TTOptions &tto,
-                           const detail::CGFBOptions &cgfbOpts) {
-  return CGFBHip(tto, cgfbOpts).run(gdc, gbc);
+bool llvm::detail::cgAMD(GlobalVariable &gdc, const GlobalVariable &gbc,
+                         const TTOptions &tto, const CGOptions &cgo) {
+  return CGAMD(tto, cgo).run(gbc, gdc);
 }

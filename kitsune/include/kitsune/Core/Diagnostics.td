@@ -392,6 +392,9 @@ def ErrGPUDimensionsNotInRange
 def ErrInstMissingReturnAttr
   : Error<"instruction '{}' missing return attribute '{}'">;
 
+def ErrUnsupportedDeviceCodeFormat
+  : Error<"device code format '{}' not valid for tapir target '{}'">;
+
 // Generic errors that can be used to emit any error message.
 def ErrGeneric
   : Error<"{}">;

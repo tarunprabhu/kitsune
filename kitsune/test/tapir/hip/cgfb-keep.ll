@@ -24,12 +24,18 @@
 ;
 ; RUN: %kit-enc --tapir=hip %s \
 ; RUN:     | opt --tapir=hip --tapir-lld=ld.lld -disable-output \
-; RUN:           -passes='kit-cgfb' -cgfb-keep-files
-; RUN: ls -l %t/kit-hip-*.* | FileCheck %s -check-prefix=EXT
-; RUN: ls -l %t/kit-hip-*.* | FileCheck %s -check-prefix=COUNT
+; RUN:           -passes='kit-cgfb' -cgfb-format=default -cgfb-keep-files
+; RUN: ls %t/kit-hip-*.* | sort | FileCheck %s
+; RUN: rm -f %t/*
 ;
-; EXT-DAG: {{[.]o$}}
-; EXT-DAG: {{[.]amdgpu.so$}}
-; COUNT-COUNT-2: {{.+}}
+; RUN: %kit-enc --tapir=hip %s \
+; RUN:     | opt --tapir=hip --tapir-lld=ld.lld -disable-output \
+; RUN:           -passes='kit-cgfb' -cgfb-format=bin -cgfb-keep-files
+; RUN: ls %t/kit-hip-*.* | sort | FileCheck %s
+; RUN: rm -f %t/*
+;
+; CHECK: {{^.+[.]amdgpu[.]so$}}
+; CHECK-NEXT: {{^.+[.]o$}}
+; CHECK-NOT: {{^.+$}}
 ;
 ; ------------------------------------------------------------------------------

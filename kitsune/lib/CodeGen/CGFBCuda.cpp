@@ -1,4 +1,4 @@
-//===- CGFBCuda.cpp - Compile embedded bitcode for NVIDIA GPUs ------------===//
+//===- CGNV.cpp - Generate embedded device code for NVIDIA GPUs -----------===//
 //
 // Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
 // See https://llvm.org/LICENSE.txt for license information.
@@ -12,191 +12,226 @@
 
 #include "CGFB.h"
 #include "kitsune/Config/Config.h"
-#include "kitsune/Core/EmbUtils.h"
 #include "kitsune/Core/TTOptions.h"
 #include "kitsune/Support/ErrorHandling.h"
 #include "llvm/ADT/StringExtras.h"
-#include "llvm/Support/Path.h"
-#include "llvm/Support/Program.h"
 
 using namespace llvm;
+using namespace llvm::detail;
 
 namespace {
 
-class CGFBCuda : public detail::CGFBBase {
+class CGNV : public CGBase {
 private:
-  /// Generate PTX from the device module \p devM. \p devM is obtained from the
-  /// embedded bitcode in the host module.
+  // If the intermediate files must not be discarded, this will keep them.
+  // Any one of \p mcFile and \p fatbinFile may be NULL.
+  void maybeKeepFiles(ToolOutputFile &ptxFile, ToolOutputFile *mcFile,
+                      ToolOutputFile *fatbinFile);
+
+  // Generate PTX code from the device module \p devM. Embed the compressed PTX
+  // code wrapped in a "fat binary" bundle into the global variable \p gdc.
+  bool embedPTX(Module &devM, GlobalVariable &gdc);
+
+  // Generate SASS code for the GPU architecture specified in the TTOptions
+  // from the device module \p devM. Embed this code into the global variable
+  // \p gdc.
+  bool embedSASS(Module &devM, GlobalVariable &gdc);
+
+  // Embed a "fat binary" generated from the device module \p devM. The contents
+  // of the binary are determined by \p embedFmt. Embed this into the global
+  // variable \p gdb
+  bool embedFatbin(Module &devM, GlobalVariable &gdc);
+
+  // Generate PTX from the device module \p devM. \p devM is obtained from the
+  // embedded bitcode in the host module.
   std::unique_ptr<ToolOutputFile> generatePTX(Module &devM);
 
-  /// Generate NVIDIA GPU machine code from a PTX file. The result will be a
-  /// fully linked DSO (Dynamic Shared Object).
+  // Generate NVIDIA GPU machine code from a PTX file. The result will be a
+  // fully linked DSO (Dynamic Shared Object).
   std::unique_ptr<ToolOutputFile> generateMachineCode(ToolOutputFile &ptxFile);
 
-  /// Generate a "fat" binary from NVIDIA GPU machine code.
-  std::unique_ptr<ToolOutputFile> generateFatBinary(ToolOutputFile &mcFile);
+  // Generate a "fat" binary. This may contain only PTX, only SASS for a single
+  // architecture, or both. Either of \p ptxFile, and \p mcFile may be NULL, but
+  // both cannot be NULL.
+  std::unique_ptr<ToolOutputFile> generateFatBinary(ToolOutputFile *ptxFile,
+                                                    ToolOutputFile *mcFile);
+
+protected:
+  virtual CGOptions::Format getDefaultFormat() const override;
+  virtual bool runOn(Module &devM, GlobalVariable &gdc) override;
 
 public:
-  CGFBCuda(const TTOptions &tto, const detail::CGFBOptions &cgfbOpts)
-      : CGFBBase(TTID::Cuda, tto, cgfbOpts) {}
-
-  bool run(GlobalVariable &gdc, const GlobalVariable &gbc);
+  CGNV(const TTOptions &tto, const CGOptions &cgo)
+      : CGBase(TTID::Cuda, tto, cgo) {}
+  virtual ~CGNV() = default;
 };
 
 } // namespace
 
-std::unique_ptr<ToolOutputFile> CGFBCuda::generatePTX(Module &devM) {
+std::unique_ptr<ToolOutputFile> CGNV::generatePTX(Module &devM) {
   LLVM_DEBUG(dbgs() << "Generating PTX\n");
-  auto outFile = compileDeviceModule(devM);
+  auto ptxFile = compileDeviceModule(devM);
   LLVM_DEBUG(dbgs() << "Finished generating PTX\n");
-  return outFile;
+
+  return ptxFile;
 }
 
 std::unique_ptr<ToolOutputFile>
-CGFBCuda::generateMachineCode(ToolOutputFile &ptxFile) {
+CGNV::generateMachineCode(ToolOutputFile &ptxFile) {
   LLVM_DEBUG(dbgs() << "Generating cubin\n");
 
-  SmallString<255> mcFilename(ptxFile.getFilename());
-  sys::path::replace_extension(mcFilename, ".cubin");
-  LLVM_DEBUG(dbgs() << "  cubin file: " << mcFilename << "\n");
-
-  std::error_code ec;
-  auto mcFile = std::make_unique<ToolOutputFile>(mcFilename, ec,
-                                                 sys::fs::OpenFlags::OF_None);
-  if (ec)
-    report_fatal_error(Twine("Error creating cubin file: ") + ec.message());
+  std::unique_ptr<ToolOutputFile> mcFile = createTempFile(".cubin");
 
   // Build the command line for ptxas.
-  SmallVector<StringRef, 8> args;
+  //
+  // TODO: Since we don't currently support separate compilation, this call to
+  // ptxas must generate fully-linked SASS code. Once we support separate
+  // compilation of device code, the --compile-only option should be added to
+  // this.
+  //
+  // TODO: Add an option to pass "--verbose" to ptxas.
+  SmallVector<StringRef, 8> args = {kitCudaPtxas()};
 
-  StringRef ptxas = kitCudaPtxas();
-  args.push_back(ptxas);
-
-  // TODO: Do we need/want to add support for generating relocatable code? It
-  // may be useful to allow deferring symbol resolution to link time. That may
-  // be necessary if we ever support separate compilation with device functions
-  // spread across translation units. That would entail adding the --compile
-  // option here.
+  // Warn if we spill registers and provide feedback on kernel stats. We always
+  // add this because Kitsune is still being heavily developed, and this can be
+  // helpful in understanding performance of the generated code.
+  args.push_back("--warn-on-spills");
 
   // The gpu architecture (e.g., sm_86)
   args.push_back("--gpu-name");
   args.push_back(tto.getCudaArch());
 
-  // Warn if we spill registers and provide feedback on kernel stats.
-  args.push_back("--warn-on-spills");
-
-  LLVM_DEBUG(args.push_back("--verbose"));
-
-  std::string optLevel = std::to_string(unsigned(cgfbOpts.ptxasOptLevel));
+  std::string optLevel = std::to_string(unsigned(cgo.ptxasOptLevel));
   args.push_back("--opt-level");
   args.push_back(optLevel);
 
   args.push_back("--output-file");
-  args.push_back(mcFilename.str());
+  args.push_back(mcFile->getFilename());
 
   args.push_back(ptxFile.getFilename());
 
-  LLVM_DEBUG({
-    dbgs() << "\n\t- ptxas command line:\n";
-    dbgs() << "\t\t" << ptxas << "\n";
-    unsigned i = 1;
-    for (StringRef arg : args)
-      dbgs() << "\t\t" << i++ << ": " << arg << "\n";
-    dbgs() << "\n\n";
-  });
-  if (cgfbOpts.debugCommandLines)
-    errs() << join(args, " ") << "\n";
-
-  std::string errMsg;
-  if (sys::ExecuteAndWait(ptxas, args,
-                          /*Env=*/std::nullopt,
-                          /*Redirects=*/{},
-                          /*SecondsToWait=*/0, /* 0 => unlimited */
-                          /*MemoryLimit=*/0,   /* 0 => unlimited */
-                          &errMsg))
-    report_fatal_error(Twine("Error running ptxas: ") + errMsg);
+  runExternalCommand(args);
 
   LLVM_DEBUG(dbgs() << "Finished generating cubin\n");
   return mcFile;
 }
 
 std::unique_ptr<ToolOutputFile>
-CGFBCuda::generateFatBinary(ToolOutputFile &mcFile) {
+CGNV::generateFatBinary(ToolOutputFile *ptxFile, ToolOutputFile *mcFile) {
   LLVM_DEBUG(dbgs() << "Generating fatbin\n");
 
-  SmallString<255> fatbinFilename(mcFile.getFilename());
-  sys::path::replace_extension(fatbinFilename, ".cufatbin");
-  LLVM_DEBUG(dbgs() << "  fatbin file: " << fatbinFilename << "\n");
+  std::unique_ptr<ToolOutputFile> fbFile = createTempFile(".cufatbin");
 
-  std::error_code ec;
-  auto fatbinFile = std::make_unique<ToolOutputFile>(
-      fatbinFilename, ec, sys::fs::OpenFlags::OF_None);
-
-  StringRef fatbin = kitCudaFatbinary();
-  std::vector<StringRef> args;
-  args.push_back(fatbin);
+  StringRef fatbinary = kitCudaFatbinary();
+  SmallVector<StringRef> args = {fatbinary};
   args.push_back("--64");
   args.push_back("--create");
-  args.push_back(fatbinFilename);
+  args.push_back(fbFile->getFilename());
 
-  // args is a vector of StringRef's, so we need the underlying string to live
-  // at least as long as args itself. The value of the sm parameter in the
-  // command below is expected to only be the architecture number without the
-  // leading 'sm_'.
-  assert(tto.getCudaArch().starts_with("sm_") &&
-         "cuda architecture starts with sm_");
-  std::string imgArgs =
-      join_items("", "--image3=kind=elf,sm=", tto.getCudaArch().substr(3),
-                 ",file=", mcFile.getFilename());
-  args.push_back(imgArgs);
+  // The value of the sm parameter in the image specifications below is
+  // expected to only be the architecture number without the leading 'sm_'.
+  StringRef arch = tto.getCudaArch();
+  assert(arch.starts_with("sm_") && "cuda architecture starts with sm_");
+  StringRef archNum = arch.substr(3);
 
-  LLVM_DEBUG({
-    dbgs() << "\n\tfatbinary command line:\n";
-    unsigned i = 0;
-    for (StringRef arg : args)
-      dbgs() << "\t\t" << i++ << ": " << arg << "\n";
-    dbgs() << "\n";
-  });
-  if (cgfbOpts.debugCommandLines)
-    errs() << join(args, " ") << "\n";
+  std::string ptxArgs;
+  switch (getFormat()) {
+  default: break;
+  case CGOptions::PTX:
+  case CGOptions::FatbinPTX:
+  case CGOptions::FatbinPTXCompressed:
+    ptxArgs = join_items("", "--image3=kind=ptx,sm=", archNum,
+                         ",file=", ptxFile->getFilename());
+    args.push_back(ptxArgs);
+    break;
+  }
 
-  std::string errMsg;
-  if (sys::ExecuteAndWait(/*Program=*/fatbin,
-                          /*Args=*/args,
-                          /*Env=*/std::nullopt,
-                          /*Redirects=*/{},
-                          /*SecondsToWait=*/0, /* 0 => unlimited */
-                          /*MemoryLimit=*/0,   /* 0 => unlimited */
-                          /*ErrMsg=*/&errMsg))
-    // TODO: Need to check what sort of actual state 'fatbinary' returns to
-    // the environment -- currently assuming it matches standard practices
-    report_fatal_error(Twine("Error running fatbinary: ") + errMsg);
+  std::string sassArgs;
+  switch (getFormat()) {
+  default: break;
+  case CGOptions::Fatbin:
+  case CGOptions::FatbinCompressed:
+  case CGOptions::FatbinPTX:
+  case CGOptions::FatbinPTXCompressed:
+    sassArgs = join_items("", "--image3=kind=elf,sm=", archNum,
+                          ",file=", mcFile->getFilename());
+    args.push_back(sassArgs);
+    break;
+  }
+
+  switch (getFormat()) {
+  default: break;
+  case CGOptions::PTX:
+  case CGOptions::FatbinCompressed:
+  case CGOptions::FatbinPTXCompressed: //
+    args.push_back("--compress-all");
+    break;
+  }
+
+  runExternalCommand(args);
 
   LLVM_DEBUG(dbgs() << "Finished generating fatbin\n");
-  return fatbinFile;
+  return fbFile;
 }
 
-bool CGFBCuda::run(GlobalVariable &gdc, const GlobalVariable &gbc) {
-  Expected<std::unique_ptr<Module>> devMOrErr = parseEmbBCGlobal(gbc);
-  if (not devMOrErr)
-    exitOnError(devMOrErr.takeError());
-
-  std::unique_ptr<Module> devM = std::move(devMOrErr.get());
-  std::unique_ptr<ToolOutputFile> ptxFile = generatePTX(*devM);
-  std::unique_ptr<ToolOutputFile> mcFile = generateMachineCode(*ptxFile);
-  std::unique_ptr<ToolOutputFile> fatbinFile = generateFatBinary(*mcFile);
-  embedDeviceCode(*fatbinFile, gdc);
-
-  if (cgfbOpts.keepFiles) {
-    ptxFile->keep();
-    mcFile->keep();
-    fatbinFile->keep();
+void CGNV::maybeKeepFiles(ToolOutputFile &ptx, ToolOutputFile *cubin,
+                          ToolOutputFile *fb) {
+  if (cgo.keepFiles) {
+    ptx.keep();
+    if (cubin)
+      cubin->keep();
+    if (fb)
+      fb->keep();
   }
+}
+
+bool CGNV::embedPTX(Module &devM, GlobalVariable &gdc) {
+  std::unique_ptr<ToolOutputFile> ptx = generatePTX(devM);
+  std::unique_ptr<ToolOutputFile> fb = generateFatBinary(ptx.get(), nullptr);
+
+  embedDeviceCode(*fb, gdc);
+  maybeKeepFiles(*ptx, nullptr, fb.get());
+
   return true;
 }
 
-bool llvm::detail::cgfbCuda(GlobalVariable &gdc, const GlobalVariable &gbc,
-                            const TTOptions &tto,
-                            const detail::CGFBOptions &cgfbOpts) {
-  return CGFBCuda(tto, cgfbOpts).run(gdc, gbc);
+bool CGNV::embedSASS(Module &devM, GlobalVariable &gdc) {
+  std::unique_ptr<ToolOutputFile> ptx = generatePTX(devM);
+  std::unique_ptr<ToolOutputFile> mc = generateMachineCode(*ptx);
+
+  embedDeviceCode(*mc, gdc);
+  maybeKeepFiles(*ptx, mc.get(), nullptr);
+
+  return true;
+}
+
+bool CGNV::embedFatbin(Module &devM, GlobalVariable &gdc) {
+  std::unique_ptr<ToolOutputFile> ptx = generatePTX(devM);
+  std::unique_ptr<ToolOutputFile> mc = generateMachineCode(*ptx);
+  std::unique_ptr<ToolOutputFile> fb = generateFatBinary(ptx.get(), mc.get());
+
+  embedDeviceCode(*fb, gdc);
+  maybeKeepFiles(*ptx, mc.get(), fb.get());
+
+  return true;
+}
+
+CGOptions::Format CGNV::getDefaultFormat() const { return CGOptions::Fatbin; }
+
+bool CGNV::runOn(Module &devM, GlobalVariable &gdc) {
+  switch (getFormat()) {
+  case CGOptions::Default: break;
+  case CGOptions::Bin: return embedSASS(devM, gdc);
+  case CGOptions::PTX: return embedPTX(devM, gdc);
+  case CGOptions::Fatbin:
+  case CGOptions::FatbinCompressed:
+  case CGOptions::FatbinPTX:
+  case CGOptions::FatbinPTXCompressed: return embedFatbin(devM, gdc);
+  }
+  llvm_unreachable("CGNV::runOn: CGOptions::Format not handled");
+}
+
+bool llvm::detail::cgNV(GlobalVariable &gdc, const GlobalVariable &gbc,
+                        const TTOptions &tto, const CGOptions &cgo) {
+  return CGNV(tto, cgo).run(gbc, gdc);
 }

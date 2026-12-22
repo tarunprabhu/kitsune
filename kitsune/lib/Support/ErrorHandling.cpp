@@ -22,15 +22,19 @@ void llvm::exitOnError() {
   std::exit(1);
 }
 
-void llvm::exitOnError(Error e) {
+void llvm::exitOnError(StringRef err) {
   raw_ostream &os = errs();
   bool hasColors = WithColor(os).colorsEnabled();
 
   WithColor::error(os);
   if (hasColors)
     os.changeColor(raw_ostream::SAVEDCOLOR, /*bold=*/true);
-  os << toString(std::move(e));
+
+  os << err << "\n";
+
   if (hasColors)
     os.resetColor();
   exitOnError();
 }
+
+void llvm::exitOnError(Error e) { exitOnError(toString(std::move(e))); }

@@ -2,19 +2,58 @@
 ; passed the correct command-line arguments.
 ;
 ; RUN: %kit-enc --tapir=cuda %s \
-; RUN:     | opt --tapir=cuda --tapir-cuda-arch=sm_86 \
-; RUN:           -passes='kit-cgfb' -cgfb-### -disable-output 2>&1 \
-; RUN:     | FileCheck %s
+; RUN:     | opt --tapir=cuda --tapir-cuda-arch=sm_86 -disable-output \
+; RUN:           -passes='kit-cgfb' -cgfb-### 2>&1 \
+; RUN:     | FileCheck %s --check-prefixes=PTXAS,FB,FB-OUT,FB-BIN,NO-COMPRESS
 ;
-; CHECK: ptxas
-; CHECK-SAME: --gpu-name sm_86
-; CHECK-SAME: --warn-on-spills
-; CHECK-SAME: --opt-level 1
-; CHECK-SAME: --output-file [[CUBINFILE:.+[.]cubin]]
-; CHECK-SAME: {{.+}}.ptx
+; RUN: %kit-enc --tapir=cuda %s \
+; RUN:     | opt --tapir=cuda --tapir-cuda-arch=sm_86 -disable-output \
+; RUN:           -passes='kit-cgfb' -cgfb-### -cgfb-format=default 2>&1 \
+; RUN:     | FileCheck %s --check-prefixes=PTXAS,FB,FB-OUT,FB-BIN,NO-COMPRESS
 ;
-; CHECK: fatbinary
-; CHECK-SAME: --64
-; CHECK-SAME: --create
-; CHECK-SAME: {{.+}}.cufatbin
-; CHECK-SAME: --image3=kind=elf,sm=86,file=[[CUBINFILE]]
+; RUN: %kit-enc --tapir=cuda %s \
+; RUN:     | opt --tapir=cuda --tapir-cuda-arch=sm_86 -disable-output \
+; RUN:           -passes='kit-cgfb' -cgfb-### -cgfb-format=bin 2>&1 \
+; RUN:     | FileCheck %s --check-prefixes=PTXAS,NO-FB,NO-COMPRESS
+;
+; RUN: %kit-enc --tapir=cuda %s \
+; RUN:     | opt --tapir=cuda --tapir-cuda-arch=sm_86 -disable-output \
+; RUN:           -passes='kit-cgfb' -cgfb-### -cgfb-format=fb 2>&1 \
+; RUN:     | FileCheck %s --check-prefixes=PTXAS,FB,FB-OUT,FB-BIN,NO-COMPRESS
+;
+; RUN: %kit-enc --tapir=cuda %s \
+; RUN:     | opt --tapir=cuda --tapir-cuda-arch=sm_86 -disable-output \
+; RUN:           -passes='kit-cgfb' -cgfb-### -cgfb-format=ptx 2>&1 \
+; RUN:     | FileCheck %s --check-prefixes=FB,FB-OUT-NEW,FB-PTX,COMPRESS
+;
+; RUN: %kit-enc --tapir=cuda %s \
+; RUN:     | opt --tapir=cuda --tapir-cuda-arch=sm_86 -disable-output \
+; RUN:           -passes='kit-cgfb' -cgfb-### -cgfb-format=fbc 2>&1 \
+; RUN:     | FileCheck %s --check-prefixes=PTXAS,FB,FB-OUT,FB-BIN,COMPRESS
+;
+; RUN: %kit-enc --tapir=cuda %s \
+; RUN:     | opt --tapir=cuda --tapir-cuda-arch=sm_86 -disable-output \
+; RUN:           -passes='kit-cgfb' -cgfb-### -cgfb-format=fbptx 2>&1 \
+; RUN:     | FileCheck %s --check-prefixes=PTXAS,FB,FB-OUT,FB-PTX,FB-BIN,NO-COMPRESS
+;
+; RUN: %kit-enc --tapir=cuda %s \
+; RUN:     | opt --tapir=cuda --tapir-cuda-arch=sm_86 -disable-output \
+; RUN:           -passes='kit-cgfb' -cgfb-### -cgfb-format=fbptxc 2>&1 \
+; RUN:     | FileCheck %s --check-prefixes=PTXAS,FB,FB-OUT,FB-PTX,FB-BIN,COMPRESS
+;
+; PTXAS: ptxas
+; PTXAS-SAME: --warn-on-spills
+; PTXAS-SAME: --gpu-name sm_86
+; PTXAS-SAME: --opt-level 1
+; PTXAS-SAME: --output-file [[BASENAME:.+]].cubin
+; PTXAS-SAME: [[BASENAME]].ptx
+;
+; NO-FB-NOT: {{^.+$}}
+; FB: fatbinary
+; FB-SAME: --64
+; FB-OUT-NEW-SAME: --create [[BASENAME:.+]].cufatbin
+; FB-OUT-SAME: --create [[BASENAME]].cufatbin
+; FB-PTX-SAME: --image3=kind=ptx,sm=86,file=[[BASENAME]].ptx
+; FB-BIN-SAME: --image3=kind=elf,sm=86,file=[[BASENAME]].cubin
+; NO-COMPRESS-NOT: --compress-all
+; COMPRESS-SAME: --compress-all

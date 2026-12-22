@@ -2,17 +2,17 @@
 ;
 ; RUN: %kit-enc --tapir=hip %s \
 ; RUN:     | opt --tapir=hip --tapir-lld=ld.lld --tapir-hip-xnack=any \
-; RUN:           -passes='kit-cgfb' -cgfb-### -disable-output \
+; RUN:           -passes='kit-cgfb' -cgfb-### -disable-output 2>&1 \
 ; RUN:     | FileCheck %s --check-prefixes ALL,ANY
 ;
 ; RUN: %kit-enc --tapir=hip %s \
 ; RUN:     | opt --tapir=hip --tapir-lld=ld.lld --tapir-hip-xnack=on \
-; RUN:           -passes='kit-cgfb' -cgfb-### -disable-output \
+; RUN:           -passes='kit-cgfb' -cgfb-### -disable-output 2>&1 \
 ; RUN:     | FileCheck %s --check-prefixes ALL,ON
 ;
 ; RUN: %kit-enc --tapir=hip %s \
 ; RUN:     | opt --tapir=hip --tapir-lld=ld.lld --tapir-hip-xnack=off \
-; RUN:           -passes='kit-cgfb' -cgfb-### -disable-output \
+; RUN:           -passes='kit-cgfb' -cgfb-### -disable-output 2>&1 \
 ; RUN:     | FileCheck %s --check-prefixes ALL,OFF
 ;
 ; ALL: --plugin-opt=-mcpu={{[^:]+}}

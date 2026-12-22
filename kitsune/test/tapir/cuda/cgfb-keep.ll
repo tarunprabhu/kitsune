@@ -24,13 +24,42 @@
 ;
 ; RUN: %kit-enc --tapir=cuda %s \
 ; RUN:     | opt --tapir=cuda -disable-output \
-; RUN:           -passes='kit-cgfb' -cgfb-keep-files
-; RUN: ls -l %t/kit-cuda-*.* | FileCheck %s -check-prefix=EXT
-; RUN: ls -l %t/kit-cuda-*.* | FileCheck %s -check-prefix=COUNT
+; RUN:           -passes='kit-cgfb' -cgfb-format=bin -cgfb-keep-files
+; RUN: ls %t/kit-cuda-*.* | sort | FileCheck %s -check-prefixes=BIN,PTX
+; RUN: rm -rf %t/*
 ;
-; EXT-DAG: {{[.]ptx$}}
-; EXT-DAG: {{[.]cubin$}}
-; EXT-DAG: {{[.]cufatbin$}}
-; COUNT-COUNT-3: {{.+}}
+; RUN: %kit-enc --tapir=cuda %s \
+; RUN:     | opt --tapir=cuda -disable-output \
+; RUN:           -passes='kit-cgfb' -cgfb-format=ptx -cgfb-keep-files
+; RUN: ls %t/kit-cuda-*.* | sort | FileCheck %s -check-prefixes=FB,PTX
+; RUN: rm -rf %t/*
+;
+; RUN: %kit-enc --tapir=cuda %s \
+; RUN:     | opt --tapir=cuda -disable-output \
+; RUN:           -passes='kit-cgfb' -cgfb-format=fb -cgfb-keep-files
+; RUN: ls %t/kit-cuda-*.* | sort | FileCheck %s -check-prefixes=BIN,FB,PTX
+; RUN: rm -rf %t/*
+;
+; RUN: %kit-enc --tapir=cuda %s \
+; RUN:     | opt --tapir=cuda -disable-output \
+; RUN:           -passes='kit-cgfb' -cgfb-format=fbc -cgfb-keep-files
+; RUN: ls %t/kit-cuda-*.* | sort | FileCheck %s -check-prefixes=BIN,FB,PTX
+; RUN: rm -rf %t/*
+;
+; RUN: %kit-enc --tapir=cuda %s \
+; RUN:     | opt --tapir=cuda -disable-output \
+; RUN:           -passes='kit-cgfb' -cgfb-format=fbptx -cgfb-keep-files
+; RUN: ls %t/kit-cuda-*.* | sort | FileCheck %s -check-prefixes=BIN,FB,PTX
+; RUN: rm -rf %t/*
+;
+; RUN: %kit-enc --tapir=cuda %s \
+; RUN:     | opt --tapir=cuda -disable-output \
+; RUN:           -passes='kit-cgfb' -cgfb-format=fbptxc -cgfb-keep-files
+; RUN: ls %t/kit-cuda-*.* | sort | FileCheck %s -check-prefixes=BIN,FB,PTX
+; RUN: rm -rf %t/*
+;
+; BIN: {{^.+[.]cubin$}}
+; FB: {{^.+[.]cufatbin$}}
+; PTX: {{^.+[.]ptx$}}
 ;
 ; ------------------------------------------------------------------------------

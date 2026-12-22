@@ -26,6 +26,11 @@ namespace llvm {
 [[noreturn]]
 void exitOnError();
 
+/// Print the given error message to stderr, then exit with a system-dependent
+/// error code.
+[[noreturn]]
+void exitOnError(StringRef err);
+
 /// Convert the given error to a string, emit it to stderr, then exit with a
 /// system-dependent error code.
 [[noreturn]]
