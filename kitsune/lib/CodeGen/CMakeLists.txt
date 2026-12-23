@@ -1,8 +1,8 @@
 add_llvm_component_library(LLVMKitCodeGen
-  CGFB.cpp
-  CGFBCuda.cpp
-  CGFBHip.cpp
-  CodeGenFatBinaries.cpp
+  CGAMD.cpp
+  CGDC.cpp
+  CGDeviceCode.cpp
+  CGNV.cpp
   EmbModuleLegacyPass.cpp
   LowerIntrinsics.cpp
   StripKitAddrSpaces.cpp

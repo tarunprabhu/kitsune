@@ -3,7 +3,7 @@
 ; global containing embedded bitcode should be removed.
 ;
 ; RUN: %kit-enc --tapir=hip %s \
-; RUN:     | opt --tapir=hip --tapir-lld=ld.lld -passes='kit-cgfb' -S \
+; RUN:     | opt --tapir=hip --tapir-lld=ld.lld -passes='kit-cgdc' -S \
 ; RUN:     | FileCheck %s
 ;
 ; CHECK-NOT: @{{.+}}.bc{{.*}} = constant [{{[0-9]+}} x i8] c"{{.+}}"

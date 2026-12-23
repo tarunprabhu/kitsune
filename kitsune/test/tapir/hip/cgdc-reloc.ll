@@ -8,8 +8,8 @@
 ;
 ; RUN: %kit-enc --tapir=hip %s \
 ; RUN:     | opt --tapir=hip --tapir-lld=ld.lld \
-; RUN:           -passes='kit-cgfb' -disable-output \
-; RUN:           -cgfb-debug-target-machine 2>&1 \
+; RUN:           -passes='kit-cgdc' -disable-output \
+; RUN:           -cgdc-debug-target-machine 2>&1 \
 ; RUN:     | FileCheck %s
 ;
 ; CHECK: Relocation model: pic

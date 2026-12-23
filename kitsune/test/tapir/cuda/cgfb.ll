@@ -3,7 +3,7 @@
 ; global containing embedded bitcode should be removed.
 ;
 ; RUN: %kit-enc --tapir=cuda %s \
-; RUN:     | opt --tapir=cuda -passes='kit-cgfb' -S \
+; RUN:     | opt --tapir=cuda -passes='kit-cgdc' -S \
 ; RUN:     | FileCheck %s
 ;
 ; CHECK-NOT: @{{.+}}.bc{{.*}} = constant [{{[0-9]+}} x i8] c"{{.+}}"

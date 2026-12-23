@@ -1,4 +1,4 @@
-//===- CGFB.cpp - Generate device code from embedded bitcode --------------===//
+//===- CGDC.cpp - Generate device code from embedded bitcode --------------===//
 //
 // Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
 // See https://llvm.org/LICENSE.txt for license information.
@@ -10,7 +10,7 @@
 //
 //===----------------------------------------------------------------------===//
 
-#include "CGFB.h"
+#include "CGDC.h"
 #include "kitsune/Core/EmbUtils.h"
 #include "kitsune/Core/TTOptions.h"
 #include "kitsune/Core/TTUtils.h"

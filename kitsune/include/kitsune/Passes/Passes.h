@@ -21,7 +21,7 @@
 #include "kitsune/Analysis/PreLowerVerification.h"
 #include "kitsune/Analysis/TTObjectsAnalysis.h"
 #include "kitsune/Analysis/TTOptionsPrinter.h"
-#include "kitsune/CodeGen/CodeGenFatBinaries.h"
+#include "kitsune/CodeGen/CGDeviceCode.h"
 #include "kitsune/CodeGen/LowerIntrinsics.h"
 #include "kitsune/CodeGen/StripKitAddrSpaces.h"
 #include "kitsune/Transforms/AnnotateEarly.h"

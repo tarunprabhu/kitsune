@@ -3,48 +3,48 @@
 ;
 ; RUN: %kit-enc --tapir=hip %s \
 ; RUN:     | opt --tapir=hip --tapir-hip-arch=gfx906 --tapir-lld=ld.lld \
-; RUN:           -passes='kit-cgfb' -cgfb-### -disable-output 2>&1 \
+; RUN:           -passes='kit-cgdc' -cgdc-### -disable-output 2>&1 \
 ; RUN:     | FileCheck %s
 ;
 ; RUN: %kit-enc --tapir=hip %s \
 ; RUN:     | opt --tapir=hip --tapir-hip-arch=gfx906 --tapir-lld=ld.lld \
-; RUN:           -passes='kit-cgfb' -cgfb-### -cgfb-format=default \
+; RUN:           -passes='kit-cgdc' -cgdc-### -cgdc-format=default \
 ; RUN:           -disable-output 2>&1 \
 ; RUN:     | FileCheck %s
 ;
 ; RUN: %kit-enc --tapir=hip %s \
 ; RUN:     | opt --tapir=hip --tapir-hip-arch=gfx906 --tapir-lld=ld.lld \
-; RUN:           -passes='kit-cgfb' -cgfb-### -cgfb-format=bin \
+; RUN:           -passes='kit-cgdc' -cgdc-### -cgdc-format=bin \
 ; RUN:           -disable-output 2>&1 \
 ; RUN:     | FileCheck %s
 ;
 ; RUN: %kit-enc --tapir=hip %s \
 ; RUN:     | not opt --tapir=hip --tapir-hip-arch=gfx906 --tapir-lld=ld.lld \
-; RUN:           -passes='kit-cgfb' -cgfb-### -cgfb-format=fb \
+; RUN:           -passes='kit-cgdc' -cgdc-### -cgdc-format=fb \
 ; RUN:           -disable-output 2>&1 \
 ; RUN:     | FileCheck %s --check-prefix=ERROR
 ;
 ; RUN: %kit-enc --tapir=hip %s \
 ; RUN:     | not opt --tapir=hip --tapir-hip-arch=gfx906 --tapir-lld=ld.lld \
-; RUN:           -passes='kit-cgfb' -cgfb-### -cgfb-format=fbc \
+; RUN:           -passes='kit-cgdc' -cgdc-### -cgdc-format=fbc \
 ; RUN:           -disable-output 2>&1 \
 ; RUN:     | FileCheck %s --check-prefix=ERROR
 ;
 ; RUN: %kit-enc --tapir=hip %s \
 ; RUN:     | not opt --tapir=hip --tapir-hip-arch=gfx906 --tapir-lld=ld.lld \
-; RUN:           -passes='kit-cgfb' -cgfb-### -cgfb-format=ptx \
+; RUN:           -passes='kit-cgdc' -cgdc-### -cgdc-format=ptx \
 ; RUN:           -disable-output 2>&1 \
 ; RUN:     | FileCheck %s --check-prefix=ERROR
 ;
 ; RUN: %kit-enc --tapir=hip %s \
 ; RUN:     | not opt --tapir=hip --tapir-hip-arch=gfx906 --tapir-lld=ld.lld \
-; RUN:           -passes='kit-cgfb' -cgfb-### -cgfb-format=fbptx \
+; RUN:           -passes='kit-cgdc' -cgdc-### -cgdc-format=fbptx \
 ; RUN:           -disable-output 2>&1 \
 ; RUN:     | FileCheck %s --check-prefix=ERROR
 ;
 ; RUN: %kit-enc --tapir=hip %s \
 ; RUN:     | not opt --tapir=hip --tapir-hip-arch=gfx906 --tapir-lld=ld.lld \
-; RUN:           -passes='kit-cgfb' -cgfb-### -cgfb-format=fbptxc \
+; RUN:           -passes='kit-cgdc' -cgdc-### -cgdc-format=fbptxc \
 ; RUN:           -disable-output 2>&1 \
 ; RUN:     | FileCheck %s --check-prefix=ERROR
 ;

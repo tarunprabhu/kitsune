@@ -589,7 +589,7 @@ void llvm::populateKitCodeGenPasses(legacy::PassManager &pm,
   addPass(pm, createLowerIntrinsicsLegacyPass(tto));
   pm.add(createGlobalDCEPass());
   addPass(pm, createStripKitAddrSpacesLegacyPass());
-  addPass(pm, createCodeGenFatBinariesLegacyPass(tto));
+  addPass(pm, createCGDeviceCodeLegacyPass(tto));
 
   if (clVerify == Verify::AfterPipelines ||
       clVerify == Verify::AfterCodeGenPipeline)

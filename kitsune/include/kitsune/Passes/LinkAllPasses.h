@@ -13,7 +13,7 @@
 #ifndef KITSUNE_PASSES_LINK_ALL_PASSES_H
 #define KITSUNE_PASSES_LINK_ALL_PASSES_H
 
-#include "kitsune/CodeGen/CodeGenFatBinaries.h"
+#include "kitsune/CodeGen/CGDeviceCode.h"
 #include "kitsune/CodeGen/LowerIntrinsics.h"
 #include "kitsune/CodeGen/StripKitAddrSpaces.h"
 
@@ -29,7 +29,7 @@ struct ForceKitsunePassLinking {
     if (std::getenv("bar") != (char *)-1)
       return;
 
-    (void)llvm::createCodeGenFatBinariesLegacyPass();
+    (void)llvm::createCGDeviceCodeLegacyPass();
     (void)llvm::createLowerIntrinsicsLegacyPass();
     (void)llvm::createStripKitAddrSpacesLegacyPass();
   }

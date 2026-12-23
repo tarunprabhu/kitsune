@@ -6,8 +6,8 @@
 ; TTOptions, this should be changed.
 ;
 ; RUN: %kit-enc --tapir=cuda %s \
-; RUN:     | opt --tapir=cuda -passes='kit-cgfb' -disable-output \
-; RUN:           -cgfb-debug-target-machine 2>&1 \
+; RUN:     | opt --tapir=cuda -passes='kit-cgdc' -disable-output \
+; RUN:           -cgdc-debug-target-machine 2>&1 \
 ; RUN:     | FileCheck %s
 ;
 ; CHECK: Relocation model: pic

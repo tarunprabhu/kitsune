@@ -3,42 +3,42 @@
 ;
 ; RUN: %kit-enc --tapir=cuda %s \
 ; RUN:     | opt --tapir=cuda --tapir-cuda-arch=sm_86 -disable-output \
-; RUN:           -passes='kit-cgfb' -cgfb-### 2>&1 \
+; RUN:           -passes='kit-cgdc' -cgdc-### 2>&1 \
 ; RUN:     | FileCheck %s --check-prefixes=PTXAS,FB,FB-OUT,FB-BIN,NO-COMPRESS
 ;
 ; RUN: %kit-enc --tapir=cuda %s \
 ; RUN:     | opt --tapir=cuda --tapir-cuda-arch=sm_86 -disable-output \
-; RUN:           -passes='kit-cgfb' -cgfb-### -cgfb-format=default 2>&1 \
+; RUN:           -passes='kit-cgdc' -cgdc-### -cgdc-format=default 2>&1 \
 ; RUN:     | FileCheck %s --check-prefixes=PTXAS,FB,FB-OUT,FB-BIN,NO-COMPRESS
 ;
 ; RUN: %kit-enc --tapir=cuda %s \
 ; RUN:     | opt --tapir=cuda --tapir-cuda-arch=sm_86 -disable-output \
-; RUN:           -passes='kit-cgfb' -cgfb-### -cgfb-format=bin 2>&1 \
+; RUN:           -passes='kit-cgdc' -cgdc-### -cgdc-format=bin 2>&1 \
 ; RUN:     | FileCheck %s --check-prefixes=PTXAS,NO-FB,NO-COMPRESS
 ;
 ; RUN: %kit-enc --tapir=cuda %s \
 ; RUN:     | opt --tapir=cuda --tapir-cuda-arch=sm_86 -disable-output \
-; RUN:           -passes='kit-cgfb' -cgfb-### -cgfb-format=fb 2>&1 \
+; RUN:           -passes='kit-cgdc' -cgdc-### -cgdc-format=fb 2>&1 \
 ; RUN:     | FileCheck %s --check-prefixes=PTXAS,FB,FB-OUT,FB-BIN,NO-COMPRESS
 ;
 ; RUN: %kit-enc --tapir=cuda %s \
 ; RUN:     | opt --tapir=cuda --tapir-cuda-arch=sm_86 -disable-output \
-; RUN:           -passes='kit-cgfb' -cgfb-### -cgfb-format=ptx 2>&1 \
+; RUN:           -passes='kit-cgdc' -cgdc-### -cgdc-format=ptx 2>&1 \
 ; RUN:     | FileCheck %s --check-prefixes=FB,FB-OUT-NEW,FB-PTX,COMPRESS
 ;
 ; RUN: %kit-enc --tapir=cuda %s \
 ; RUN:     | opt --tapir=cuda --tapir-cuda-arch=sm_86 -disable-output \
-; RUN:           -passes='kit-cgfb' -cgfb-### -cgfb-format=fbc 2>&1 \
+; RUN:           -passes='kit-cgdc' -cgdc-### -cgdc-format=fbc 2>&1 \
 ; RUN:     | FileCheck %s --check-prefixes=PTXAS,FB,FB-OUT,FB-BIN,COMPRESS
 ;
 ; RUN: %kit-enc --tapir=cuda %s \
 ; RUN:     | opt --tapir=cuda --tapir-cuda-arch=sm_86 -disable-output \
-; RUN:           -passes='kit-cgfb' -cgfb-### -cgfb-format=fbptx 2>&1 \
+; RUN:           -passes='kit-cgdc' -cgdc-### -cgdc-format=fbptx 2>&1 \
 ; RUN:     | FileCheck %s --check-prefixes=PTXAS,FB,FB-OUT,FB-PTX,FB-BIN,NO-COMPRESS
 ;
 ; RUN: %kit-enc --tapir=cuda %s \
 ; RUN:     | opt --tapir=cuda --tapir-cuda-arch=sm_86 -disable-output \
-; RUN:           -passes='kit-cgfb' -cgfb-### -cgfb-format=fbptxc 2>&1 \
+; RUN:           -passes='kit-cgdc' -cgdc-### -cgdc-format=fbptxc 2>&1 \
 ; RUN:     | FileCheck %s --check-prefixes=PTXAS,FB,FB-OUT,FB-PTX,FB-BIN,COMPRESS
 ;
 ; PTXAS: ptxas

@@ -1,4 +1,4 @@
-//===- CGFB.h - Private header to compile embedded bitcode ------*- C++ -*-===//
+//===- CGDC.h - Private header to compile embedded bitcode ------*- C++ -*-===//
 //
 // Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
 // See https://llvm.org/LICENSE.txt for license information.
@@ -10,8 +10,8 @@
 //
 //===----------------------------------------------------------------------===//
 
-#ifndef KITSUNE_LIB_CODEGEN_CGFB_H
-#define KITSUNE_LIB_CODEGEN_CGFB_H
+#ifndef KITSUNE_LIB_CODEGEN_CGDC_H
+#define KITSUNE_LIB_CODEGEN_CGDC_H
 
 #include "kitsune/Core/TTID.h"
 #include "kitsune/Support/ToString.h"
@@ -20,7 +20,7 @@
 #include "llvm/Support/CodeGen.h"
 #include "llvm/Support/ToolOutputFile.h"
 
-#define DEBUG_TYPE "kit-cgfb"
+#define DEBUG_TYPE "kit-cgdc"
 
 namespace llvm {
 
@@ -31,7 +31,7 @@ class TTOptions;
 namespace detail {
 
 /// Options to control generation of device code. These are specific to the way
-/// the kit-cgfb pass operates. Target-specific options will be set in LLVM's
+/// the kit-cgdc pass operates. Target-specific options will be set in LLVM's
 /// TargetOptions object from the \ref TTOptions.
 struct CGOptions {
   /// The format of the device code embedded within the main "host" executable.
@@ -79,12 +79,12 @@ struct CGOptions {
   };
 
   /// The optimization level to use with the target machine. This will be set to
-  /// the value in \ref TTOptions if the -cgfb-O\<N\> option is not
+  /// the value in \ref TTOptions if the -cgdc-O\<N\> option is not
   /// provided. If it is, that values takes precedence.
   CodeGenOptLevel cgOptLevel;
 
   /// The optimization level to use for ptxas. This will be set to the value in
-  /// TTOptions if the -cgfb-ptxas-O\<N\> option is not used. If it is, that
+  /// TTOptions if the -cgdc-ptxas-O\<N\> option is not used. If it is, that
   /// value takes precedence.
   OptimizationLevel ptxasOptLevel;
 
@@ -188,4 +188,4 @@ bool cgAMD(GlobalVariable &gdc, const GlobalVariable &gbc, const TTOptions &tto,
 
 } // namespace llvm
 
-#endif // KITSUNE_LIB_CODEGEN_CGFB_H
+#endif // KITSUNE_LIB_CODEGEN_CGDC_H

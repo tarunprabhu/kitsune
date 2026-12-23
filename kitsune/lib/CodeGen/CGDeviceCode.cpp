@@ -1,4 +1,4 @@
-//===- CodeGenFatBinaries.cpp - Compile embedded bitcode to device code ---===//
+//===- CGDeviceCode.cpp - Compile embedded bitcode to device code ---------===//
 //
 // Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
 // See https://llvm.org/LICENSE.txt for license information.
@@ -12,8 +12,8 @@
 //
 //===----------------------------------------------------------------------===//
 
-#include "kitsune/CodeGen/CodeGenFatBinaries.h"
-#include "CGFB.h"
+#include "kitsune/CodeGen/CGDeviceCode.h"
+#include "CGDC.h"
 #include "kitsune/Config/Config.h"
 #include "kitsune/Core/EmbUtils.h"
 #include "kitsune/Core/OptimizationLevelUtils.h"
@@ -25,7 +25,7 @@
 using namespace llvm;
 
 static cl::opt<detail::CGOptions::Format> clFormat(
-    "cgfb-format", cl::init(detail::CGOptions::Default), cl::Hidden,
+    "cgdc-format", cl::init(detail::CGOptions::Default), cl::Hidden,
     cl::desc("Embedded device code format"), cl::value_desc("format"),
     cl::values(clEnumValN(detail::CGOptions::Default, "default",
                           "The default format for the device"),
@@ -44,7 +44,7 @@ static cl::opt<detail::CGOptions::Format> clFormat(
     cl::cat(cl::catKitClOpts));
 
 static cl::opt<bool>
-    clKeepFiles("cgfb-keep-files", cl::init(false), cl::Hidden,
+    clKeepFiles("cgdc-keep-files", cl::init(false), cl::Hidden,
                 cl::desc("Do not delete intermediate files created during "
                          "device code generation"),
                 cl::cat(cl::catKitClDevOpts));
@@ -54,10 +54,10 @@ static cl::opt<bool>
 // which is usually whatever was passed to the frontend.
 static cl::opt<CodeGenOptLevel> clCGOptLevel(
     cl::init(CodeGenOptLevel::Default), cl::Hidden,
-    cl::values(clEnumValN(CodeGenOptLevel::None, "cgfb-O0", ""),
-               clEnumValN(CodeGenOptLevel::Less, "cgfb-O1", ""),
-               clEnumValN(CodeGenOptLevel::Default, "cgfb-O2", ""),
-               clEnumValN(CodeGenOptLevel::Aggressive, "cgfb-O3", "")),
+    cl::values(clEnumValN(CodeGenOptLevel::None, "cgdc-O0", ""),
+               clEnumValN(CodeGenOptLevel::Less, "cgdc-O1", ""),
+               clEnumValN(CodeGenOptLevel::Default, "cgdc-O2", ""),
+               clEnumValN(CodeGenOptLevel::Aggressive, "cgdc-O3", "")),
     cl::desc("Override the optimization level used by the target machine"),
     cl::cat(cl::catKitClDevOpts));
 
@@ -67,37 +67,37 @@ static cl::opt<CodeGenOptLevel> clCGOptLevel(
 static cl::opt<OptimizationLevel> clPtxasOptLevel(
     cl::init(OptimizationLevel::O3), cl::Hidden,
     cl::values(
-        clEnumValN(OptimizationLevel::O0, "cgfb-ptxas-O0", "Pass O0 to ptxas"),
-        clEnumValN(OptimizationLevel::O1, "cgfb-ptxas-O1", "Pass O1 to ptxas"),
-        clEnumValN(OptimizationLevel::O2, "cgfb-ptxas-O2", "Pass O2 to ptxas"),
-        clEnumValN(OptimizationLevel::O3, "cgfb-ptxas-O3", "Pass O3 to ptxas")),
+        clEnumValN(OptimizationLevel::O0, "cgdc-ptxas-O0", "Pass O0 to ptxas"),
+        clEnumValN(OptimizationLevel::O1, "cgdc-ptxas-O1", "Pass O1 to ptxas"),
+        clEnumValN(OptimizationLevel::O2, "cgdc-ptxas-O2", "Pass O2 to ptxas"),
+        clEnumValN(OptimizationLevel::O3, "cgdc-ptxas-O3", "Pass O3 to ptxas")),
     cl::desc("Override the optimization level used by ptxas"),
     cl::cat(cl::catKitClDevOpts));
 
 static cl::opt<bool> clDebugCommandLines(
-    "cgfb-###", cl::init(false), cl::Hidden,
+    "cgdc-###", cl::init(false), cl::Hidden,
     cl::desc("Print command lines invoking external tools to stderr"),
     cl::cat(cl::catKitClDevOpts));
 
 static cl::opt<bool>
-    clDebugMCTargetOptions("cgfb-debug-mc-target-options", cl::init(false),
+    clDebugMCTargetOptions("cgdc-debug-mc-target-options", cl::init(false),
                            cl::Hidden,
                            cl::desc("Print machine target options to stderr"),
                            cl::cat(cl::catKitClDevOpts));
 
 static cl::opt<bool> clDebugTargetMachine(
-    "cgfb-debug-target-machine", cl::init(false), cl::Hidden,
+    "cgdc-debug-target-machine", cl::init(false), cl::Hidden,
     cl::desc("Print some properties of the target machine to stderr"),
     cl::cat(cl::catKitClDevOpts));
 
 static cl::opt<bool>
-    clDebugTargetOptions("cgfb-debug-target-options", cl::init(false),
+    clDebugTargetOptions("cgdc-debug-target-options", cl::init(false),
                          cl::Hidden, cl::desc("Print target options to stderr"),
                          cl::cat(cl::catKitClDevOpts));
 
 namespace {
 
-class CodeGenFatBinaries {
+class CGDeviceCode {
 private:
   const TTOptions &tto;
   detail::CGOptions cgo;
@@ -138,16 +138,16 @@ private:
     cgo.debugTargetOptions = clDebugTargetOptions;
   }
 
-  bool cgfb(GlobalVariable &gdc, const GlobalVariable &gbc, TTID tt) {
+  bool cgdc(GlobalVariable &gdc, const GlobalVariable &gbc, TTID tt) {
     switch (tt) {
     case TTID::Cuda: return detail::cgNV(gdc, gbc, tto, cgo);
     case TTID::Hip: return detail::cgAMD(gdc, gbc, tto, cgo);
-    default: llvm_unreachable("CodeGenFatBinaries::run: TTID not handled");
+    default: llvm_unreachable("CGDeviceCode::run: TTID not handled");
     }
   }
 
 public:
-  CodeGenFatBinaries(const TTOptions &tto) : tto(tto) {}
+  CGDeviceCode(const TTOptions &tto) : tto(tto) {}
 
   bool run(Module &m) {
     // If a primary tapir target ID has not been set, then tapir lowering was
@@ -162,7 +162,7 @@ public:
       GlobalVariable *bc = getEmbBCGlobal(tt, m);
       GlobalVariable *dc = getEmbDCGlobal(tt, m);
       if (bc and dc) {
-        changed |= cgfb(*dc, *bc, tt);
+        changed |= cgdc(*dc, *bc, tt);
         bc->eraseFromParent();
       }
     }
@@ -172,15 +172,13 @@ public:
 };
 
 /// Legacy pass to compile the embedded bitcode to device code.
-class CodeGenFatBinariesLegacyPass : public ModulePass {
+class CGDeviceCodeLegacyPass : public ModulePass {
 protected:
   const TTOptions &tto;
 
 public:
-  CodeGenFatBinariesLegacyPass(const TTOptions &tto)
-      : ModulePass(ID), tto(tto) {
-    initializeCodeGenFatBinariesLegacyPassPass(
-        *PassRegistry::getPassRegistry());
+  CGDeviceCodeLegacyPass(const TTOptions &tto) : ModulePass(ID), tto(tto) {
+    initializeCGDeviceCodeLegacyPassPass(*PassRegistry::getPassRegistry());
   }
 
   StringRef getPassName() const override {
@@ -189,9 +187,7 @@ public:
 
   void getAnalysisUsage(AnalysisUsage &au) const override {}
 
-  bool runOnModule(Module &m) override {
-    return CodeGenFatBinaries(tto).run(m);
-  }
+  bool runOnModule(Module &m) override { return CGDeviceCode(tto).run(m); }
 
 public:
   static char ID;
@@ -199,19 +195,18 @@ public:
 
 } // namespace
 
-char CodeGenFatBinariesLegacyPass::ID = 0;
-INITIALIZE_PASS_BEGIN(CodeGenFatBinariesLegacyPass, DEBUG_TYPE,
-                      "Compile Kitsune embedded bitcode", false, false)
-INITIALIZE_PASS_END(CodeGenFatBinariesLegacyPass, DEBUG_TYPE,
-                    "Compile Kitsune embedded bitcode", false, false)
+char CGDeviceCodeLegacyPass::ID = 0;
+INITIALIZE_PASS_BEGIN(CGDeviceCodeLegacyPass, DEBUG_TYPE,
+                      "Compile embedded bitcode (Kitsune)", false, false)
+INITIALIZE_PASS_END(CGDeviceCodeLegacyPass, DEBUG_TYPE,
+                    "Compile embedded bitcode (Kitsune)", false, false)
 
-ModulePass *llvm::createCodeGenFatBinariesLegacyPass(const TTOptions &tto) {
-  return new CodeGenFatBinariesLegacyPass(tto);
+ModulePass *llvm::createCGDeviceCodeLegacyPass(const TTOptions &tto) {
+  return new CGDeviceCodeLegacyPass(tto);
 }
 
-PreservedAnalyses CodeGenFatBinariesPass::run(Module &m,
-                                              ModuleAnalysisManager &mam) {
-  CodeGenFatBinaries(tto).run(m);
+PreservedAnalyses CGDeviceCodePass::run(Module &m, ModuleAnalysisManager &mam) {
+  CGDeviceCode(tto).run(m);
 
   // This does not invalidate any analyses, since, at most, only the
   // initializers of global variables will have been modified.

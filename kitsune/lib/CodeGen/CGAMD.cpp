@@ -10,7 +10,7 @@
 //
 //===----------------------------------------------------------------------===//
 
-#include "CGFB.h"
+#include "CGDC.h"
 #include "kitsune/Core/Diagnostics.h"
 #include "kitsune/Core/TTOptions.h"
 #include "kitsune/Support/ErrorHandling.h"

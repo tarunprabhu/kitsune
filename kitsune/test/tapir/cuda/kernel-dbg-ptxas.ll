@@ -7,13 +7,13 @@
 ; optimization level has been explicitly set by the user.
 ;
 ; RUN: %kit-enc --tapir=cuda -g %s \
-; RUN:     | opt --tapir=cuda -passes='kit-cgfb' -disable-output \
-; RUN:           -cgfb-### 2>&1 \
+; RUN:     | opt --tapir=cuda -passes='kit-cgdc' -disable-output \
+; RUN:           -cgdc-### 2>&1 \
 ; RUN:     | FileCheck %s --check-prefixes ALL,DEFAULT
 ;
 ; RUN: %kit-enc --tapir=cuda -g %s \
-; RUN:     | not opt --tapir=cuda -passes='kit-cgfb' -disable-output \
-; RUN:           -cgfb-### -cgfb-ptxas-O3 2>&1 \
+; RUN:     | not opt --tapir=cuda -passes='kit-cgdc' -disable-output \
+; RUN:           -cgdc-### -cgdc-ptxas-O3 2>&1 \
 ; RUN:     | FileCheck %s --check-prefixes ALL,OVERRIDE
 ;
 ; ALL: /ptxas
