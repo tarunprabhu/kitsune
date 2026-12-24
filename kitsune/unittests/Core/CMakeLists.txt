@@ -13,6 +13,7 @@ add_kitsune_unittest(KitCore
   DiagnosticsTest.cpp
   DIUtilsTest.cpp
   EmbUtilsTest.cpp
+  FunctionalTest.cpp
   FuncAttrsTest.cpp
   FuncUtilsTest.cpp
   GPUUtilsTest.cpp

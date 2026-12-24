@@ -13,6 +13,7 @@
 //===----------------------------------------------------------------------===//
 
 #include "kitsune/Core/Instrumentation.h"
+#include "kitsune/Core/Functional.h"
 #include "kitsune/Core/KitOptions.h"
 #include "kitsune/Support/CommandLineOptions.h"
 #include "llvm/ADT/StringSwitch.h"
@@ -112,7 +113,7 @@ SmallVector<InstrumentKind, 1> KitInstrOptions::getKinds() const {
 }
 
 SmallVector<InstrumentUnit, 1> KitInstrOptions::getUnits() const {
-  return parseFlags<InstrumentUnit>(units ? units : unitsDefaultMask);
+  return parseFlags<InstrumentUnit>(func::Or(units, unitsDefaultMask));
 }
 
 void KitInstrOptions::print(raw_ostream &os) const {
