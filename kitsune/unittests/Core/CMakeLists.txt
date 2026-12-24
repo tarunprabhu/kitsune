@@ -42,6 +42,7 @@ add_kitsune_unittest(KitCore
   TTIDTest.cpp
   TTUtilsTest.cpp
   UseUtilsTest.cpp
+  UserUtilsTest.cpp
   ValueUtilsTest.cpp
 )
 

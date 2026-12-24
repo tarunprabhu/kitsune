@@ -41,6 +41,7 @@ add_llvm_component_library(LLVMKitCore
   TargetUtils.cpp
   TypeUtils.cpp
   UseUtils.cpp
+  UserUtils.cpp
   ValueUtils.cpp
   Verifier.cpp
 
