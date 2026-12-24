@@ -72,6 +72,13 @@ std::optional<StringRef> llvm::getAttrAsString(const Function &f,
   return std::nullopt;
 }
 
+Argument *llvm::getArgNamed(StringRef name, Function &f) {
+  for (Argument &arg : f.args())
+    if (arg.hasName() && arg.getName() == name)
+      return &arg;
+  return nullptr;
+}
+
 BasicBlock *llvm::getBlockNamed(StringRef name, Function &f) {
   for (BasicBlock &bb : f)
     if (bb.hasName() && bb.getName() == name)

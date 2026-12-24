@@ -117,6 +117,41 @@ TEST(KitFuncUtils, getAttrAsString) {
   EXPECT_EQ(*getAttrAsString(*f, "attr"), "val");
 }
 
+TEST(KitFuncUtils, getArgNamed) {
+  LLVMContext ctx;
+  Type *voidTy = Type::getVoidTy(ctx);
+  Type *i32 = Type::getInt32Ty(ctx);
+  Type *f64 = Type::getDoubleTy(ctx);
+
+  FunctionType *fty0 = FunctionType::get(voidTy, {}, /*isVarArg=*/false);
+  Function *f0 = Function::Create(fty0, GlobalValue::InternalLinkage, "f0");
+
+  EXPECT_FALSE(getArgNamed("", *f0));
+  EXPECT_FALSE(getArgNamed("a", *f0));
+
+  FunctionType *fty1 = FunctionType::get(voidTy, {i32}, /*isVarArg=*/false);
+  Function *f1 = Function::Create(fty1, GlobalValue::InternalLinkage, "f1");
+  f1->getArg(0)->setName("a");
+
+  EXPECT_FALSE(getArgNamed("", *f1));
+  EXPECT_EQ(getArgNamed("a", *f1), f1->getArg(0));
+  EXPECT_FALSE(getArgNamed("b", *f1));
+
+  FunctionType *fty2 = FunctionType::get(voidTy, {i32, f64}, /*VarArg=*/false);
+  Function *f2 = Function::Create(fty2, GlobalValue::InternalLinkage, "f2");
+
+  EXPECT_FALSE(getArgNamed("", *f2));
+  EXPECT_FALSE(getArgNamed("a", *f2));
+  EXPECT_FALSE(getArgNamed("b", *f2));
+
+  f2->getArg(0)->setName("a");
+  f2->getArg(1)->setName("b");
+  EXPECT_FALSE(getArgNamed("", *f2));
+  EXPECT_EQ(getArgNamed("a", *f2), f2->getArg(0));
+  EXPECT_EQ(getArgNamed("b", *f2), f2->getArg(1));
+  EXPECT_FALSE(getArgNamed("c", *f2));
+}
+
 TEST(KitFuncUtils, getBlockNamed) {
   LLVMContext ctx;
   Type *ret = Type::getVoidTy(ctx);

@@ -72,6 +72,10 @@ void copyAttrs(Argument &dst, const Argument &src);
 /// *cannot* be used with Kitsune-specific attributes.
 std::optional<StringRef> getAttrAsString(const Function &f, StringRef attrName);
 
+/// Get the argument named \p name in function \p f, or nullptr if such an
+/// argument does not exist.
+Argument *getArgNamed(StringRef name, Function &f);
+
 /// Get the basic block with the name \p name in function \f, or nullptr if such
 /// a block does not exist.
 BasicBlock *getBlockNamed(StringRef name, Function &f);
