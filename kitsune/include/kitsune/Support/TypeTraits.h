@@ -86,6 +86,28 @@ template <typename T>
 static constexpr bool is_integer_v =
     std::is_integral_v<std::remove_cv_t<T>> && !std::is_bool_v<T>;
 
+/// Check if the type is a signed integer, but not a boolean. This will return
+/// true for the following types and their aliases:
+///
+///     int8_t, int16_t, int32_t, int64_t
+///
+/// as well as the cv-qualified variants of these. This will not return true if
+/// `T` is a reference type.
+template <typename T>
+static constexpr bool is_sint_v =
+    std::is_integer_v<T> && std::is_signed_v<std::remove_cv_t<T>>;
+
+/// Check if the type is an unsigned integer, but not a boolean. This will
+/// return true for the following types and their aliases:
+///
+///     uint8_t, uint16_t, uint32_t, uint64_t
+///
+/// as well as the cv-qualified variants of these. This will not return true if
+/// `T` is a reference type.
+template <typename T>
+static constexpr bool is_uint_v =
+    std::is_integer_v<T> && !std::is_signed_v<std::remove_cv_t<T>>;
+
 /// Check if the type is a 32-bit floating point type. This will return on the
 /// following types and their aliases:
 ///

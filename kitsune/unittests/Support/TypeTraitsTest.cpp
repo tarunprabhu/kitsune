@@ -92,6 +92,70 @@ TEST(KitTypeTraits, isInteger) {
   EXPECT_FALSE(std::is_integer_v<Bool>);
 }
 
+TEST(KitTypeTraits, isSint) {
+  EXPECT_TRUE(std::is_sint_v<int8_t>);
+  EXPECT_TRUE(std::is_sint_v<int16_t>);
+  EXPECT_TRUE(std::is_sint_v<int32_t>);
+  EXPECT_TRUE(std::is_sint_v<int64_t>);
+  EXPECT_TRUE(std::is_sint_v<const int8_t>);
+  EXPECT_TRUE(std::is_sint_v<const int16_t>);
+  EXPECT_TRUE(std::is_sint_v<const int32_t>);
+  EXPECT_TRUE(std::is_sint_v<const int64_t>);
+
+  EXPECT_FALSE(std::is_sint_v<uint8_t>);
+  EXPECT_FALSE(std::is_sint_v<uint16_t>);
+  EXPECT_FALSE(std::is_sint_v<uint32_t>);
+  EXPECT_FALSE(std::is_sint_v<uint64_t>);
+  EXPECT_FALSE(std::is_sint_v<const uint8_t>);
+  EXPECT_FALSE(std::is_sint_v<const uint16_t>);
+  EXPECT_FALSE(std::is_sint_v<const uint32_t>);
+  EXPECT_FALSE(std::is_sint_v<const uint64_t>);
+
+  EXPECT_FALSE(std::is_sint_v<bool>);
+  EXPECT_FALSE(std::is_sint_v<const bool>);
+  EXPECT_FALSE(std::is_sint_v<float>);
+  EXPECT_FALSE(std::is_sint_v<const float>);
+  EXPECT_FALSE(std::is_sint_v<double>);
+  EXPECT_FALSE(std::is_sint_v<const double>);
+  EXPECT_FALSE(std::is_sint_v<long double>);
+  EXPECT_FALSE(std::is_sint_v<const long double>);
+  EXPECT_FALSE(std::is_sint_v<int &>);
+  EXPECT_FALSE(std::is_sint_v<const long &>);
+  EXPECT_FALSE(std::is_sint_v<void *>);
+}
+
+TEST(KitTypeTraits, isUint) {
+  EXPECT_TRUE(std::is_uint_v<uint8_t>);
+  EXPECT_TRUE(std::is_uint_v<uint16_t>);
+  EXPECT_TRUE(std::is_uint_v<uint32_t>);
+  EXPECT_TRUE(std::is_uint_v<uint64_t>);
+  EXPECT_TRUE(std::is_uint_v<const uint8_t>);
+  EXPECT_TRUE(std::is_uint_v<const uint16_t>);
+  EXPECT_TRUE(std::is_uint_v<const uint32_t>);
+  EXPECT_TRUE(std::is_uint_v<const uint64_t>);
+
+  EXPECT_FALSE(std::is_uint_v<int8_t>);
+  EXPECT_FALSE(std::is_uint_v<int16_t>);
+  EXPECT_FALSE(std::is_uint_v<int32_t>);
+  EXPECT_FALSE(std::is_uint_v<int64_t>);
+  EXPECT_FALSE(std::is_uint_v<const int8_t>);
+  EXPECT_FALSE(std::is_uint_v<const int16_t>);
+  EXPECT_FALSE(std::is_uint_v<const int32_t>);
+  EXPECT_FALSE(std::is_uint_v<const int64_t>);
+
+  EXPECT_FALSE(std::is_uint_v<bool>);
+  EXPECT_FALSE(std::is_uint_v<const bool>);
+  EXPECT_FALSE(std::is_uint_v<float>);
+  EXPECT_FALSE(std::is_uint_v<const float>);
+  EXPECT_FALSE(std::is_uint_v<double>);
+  EXPECT_FALSE(std::is_uint_v<const double>);
+  EXPECT_FALSE(std::is_uint_v<long double>);
+  EXPECT_FALSE(std::is_uint_v<const long double>);
+  EXPECT_FALSE(std::is_uint_v<int &>);
+  EXPECT_FALSE(std::is_uint_v<const long &>);
+  EXPECT_FALSE(std::is_uint_v<void *>);
+}
+
 TEST(KitTypeTraits, isFloat) {
   using Float = float;
 
