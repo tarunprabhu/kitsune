@@ -32,6 +32,7 @@ add_kitsune_unittest(KitCore
   MetadataUtilsTest.cpp
   ModuleAttrsTest.cpp
   ModuleUtilsTest.cpp
+  OutliningTest.cpp
   PrintfDebuggingTest.cpp
   ReductionsTest.cpp
   ReduceOpTest.cpp

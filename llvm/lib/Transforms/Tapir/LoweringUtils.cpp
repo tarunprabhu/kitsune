@@ -10,6 +10,7 @@
 //
 //===----------------------------------------------------------------------===//
 
+#include "kitsune/Core/Outlining.h"
 #include "kitsune/Core/TTOptions.h"
 #include "llvm/Analysis/TapirTaskInfo.h"
 #include "llvm/Demangle/Demangle.h"
@@ -24,7 +25,6 @@
 #include "llvm/Support/Timer.h"
 #include "llvm/Support/ToolOutputFile.h"
 #include "llvm/Transforms/IPO/FunctionAttrs.h"
-#include "llvm/Transforms/Tapir/Outline.h"
 #include "llvm/Transforms/Tapir/TapirLoopInfo.h"
 #include "llvm/Transforms/Utils/BasicBlockUtils.h"
 #include "llvm/Transforms/Utils/Cloning.h"
@@ -532,7 +532,7 @@ bool llvm::isSuccessorOfDetachedRethrow(const BasicBlock *B) {
 /// detached-rethrow instructions are added to \p TaskResumeBlocks.  The set of
 /// entry points to exception-handling blocks shared by \p T and other tasks in
 /// the same function are added to \p SharedEHEntries.
-void llvm::getTaskBlocks(Task *T, std::vector<BasicBlock *> &TaskBlocks,
+void llvm::getTaskBlocks(Task *T, SmallVectorImpl<BasicBlock *> &TaskBlocks,
                          SmallPtrSetImpl<BasicBlock *> &ReattachBlocks,
                          SmallPtrSetImpl<BasicBlock *> &TaskResumeBlocks,
                          SmallPtrSetImpl<BasicBlock *> &SharedEHEntries,
@@ -647,7 +647,7 @@ Function *llvm::createHelperForTask(Function &F, Task *T, ValueSet &Args,
                                     ValueToValueMapTy &VMap, Type *ReturnType,
                                     OutlineAnalysis &OA) {
   // Collect all basic blocks in this task.
-  std::vector<BasicBlock *> TaskBlocks;
+  SmallVector<BasicBlock *> TaskBlocks;
   // Reattach instructions and detached rethrows in this task might need special
   // handling.
   SmallPtrSet<BasicBlock *, 4> ReattachBlocks;
@@ -673,13 +673,13 @@ Function *llvm::createHelperForTask(Function &F, Task *T, ValueSet &Args,
   Twine NameSuffix = ".otd" + Twine(T->getTaskDepth());
   Function *Helper;
   {
-    NamedRegionTimer NRT("CreateHelper", "Create helper function",
+    NamedRegionTimer NRT("createHelper", "Create helper function",
                          TimerGroupName, TimerGroupDescription,
                          TimePassesIsEnabled);
-    std::unique_ptr<OutlineMaterializer> Mat =
-        std::make_unique<OutlineMaterializer>(
+    std::unique_ptr<KitOutlineMaterializer> Mat =
+        std::make_unique<KitOutlineMaterializer>(
             dyn_cast<Instruction>(DI->getSyncRegion()));
-    Helper = CreateHelper(Args, Outputs, TaskBlocks, Header, Entry,
+    Helper = createHelper(Args, Outputs, TaskBlocks, Header, Entry,
                           DI->getContinue(), VMap, DestM, Changes, Returns,
                           NameSuffix.str(), &ReattachBlocks, &TaskResumeBlocks,
                           &SharedEHEntries, nullptr, &UnreachableExits,
@@ -689,7 +689,7 @@ Function *llvm::createHelperForTask(Function &F, Task *T, ValueSet &Args,
 
   // Add alignment assumptions to arguments of helper, based on alignment of
   // values in old function.
-  AddAlignmentAssumptions(&F, Args, VMap, DI, &OA.AC, &OA.DT);
+  addAlignmentAssumptions(&F, Args, VMap, DI, &OA.AC, &OA.DT);
 
   // Move allocas in the newly cloned detached CFG to the entry block of the
   // helper.
@@ -803,7 +803,7 @@ Function *llvm::createHelperForTaskFrame(Function &F, Spindle *TF,
                                          Type *ReturnType,
                                          OutlineAnalysis &OA) {
   // Collect all basic blocks in this task.
-  std::vector<BasicBlock *> TaskBlocks;
+  SmallVector<BasicBlock *> TaskBlocks;
   // Reattach instructions and detached rethrows in this task might need special
   // handling.
   SmallPtrSet<BasicBlock *, 4> TFEndBlocks;
@@ -895,13 +895,13 @@ Function *llvm::createHelperForTaskFrame(Function &F, Spindle *TF,
   Twine NameSuffix = ".otf" + Twine(TF->getTaskFrameDepth());
   Function *Helper;
   {
-    NamedRegionTimer NRT("CreateHelper", "Create helper function",
+    NamedRegionTimer NRT("createHelper", "Create helper function",
                          TimerGroupName, TimerGroupDescription,
                          TimePassesIsEnabled);
-    std::unique_ptr<OutlineMaterializer> Mat =
-        std::make_unique<OutlineMaterializer>();
+    std::unique_ptr<KitOutlineMaterializer> Mat =
+        std::make_unique<KitOutlineMaterializer>();
     Helper =
-        CreateHelper(Args, Outputs, TaskBlocks, Header, Entry, Continue, VMap,
+        createHelper(Args, Outputs, TaskBlocks, Header, Entry, Continue, VMap,
                      DestM, Changes, Returns, NameSuffix.str(), &TFEndBlocks,
                      &TFResumeBlocks, &SharedEHEntries, nullptr, nullptr,
                      ReturnType, nullptr, nullptr, Mat.get());
@@ -910,7 +910,7 @@ Function *llvm::createHelperForTaskFrame(Function &F, Spindle *TF,
 
   // Add alignment assumptions to arguments of helper, based on alignment of
   // values in old function.
-  AddAlignmentAssumptions(&F, Args, VMap, &Header->front(), &OA.AC, &OA.DT);
+  addAlignmentAssumptions(&F, Args, VMap, &Header->front(), &OA.AC, &OA.DT);
 
   SmallVector<Instruction *, 4> TaskEnds;
   // Move allocas in the newly cloned detached CFG to the entry block of the

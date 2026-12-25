@@ -27,6 +27,7 @@ add_llvm_component_library(LLVMKitCore
   ModuleAttrs.cpp
   ModuleUtils.cpp
   OptimizationLevelUtils.cpp
+  Outlining.cpp
   PrintfDebugging.cpp
   Reductions.cpp
   ReduceOp.cpp

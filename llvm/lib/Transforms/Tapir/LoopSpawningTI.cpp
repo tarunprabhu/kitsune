@@ -15,6 +15,7 @@
 #include "kitsune/Core/LoopAttrs.h"
 #include "kitsune/Core/MetadataUtils.h"
 #include "kitsune/Core/ModuleAttrs.h"
+#include "kitsune/Core/Outlining.h"
 #include "kitsune/Core/SpawnStrategy.h"
 #include "kitsune/Core/TTID.h"
 #include "kitsune/Transforms/LoweringUtils.h"
@@ -50,7 +51,6 @@
 #include "llvm/Transforms/Scalar/LoopDeletion.h"
 #include "llvm/Transforms/Scalar/SimplifyCFG.h"
 #include "llvm/Transforms/Tapir/LoweringUtils.h"
-#include "llvm/Transforms/Tapir/Outline.h"
 #include "llvm/Transforms/Tapir/TapirLoopInfo.h"
 #include "llvm/Transforms/Utils.h"
 #include "llvm/Transforms/Utils/BasicBlockUtils.h"
@@ -655,7 +655,7 @@ private:
   // This method relies on being executed on the Tapir loops in a function in
   // post order.
   void getTapirLoopTaskBlocks(
-      TapirLoopInfo *TL, std::vector<BasicBlock *> &TaskBlocks,
+      TapirLoopInfo *TL, SmallVectorImpl<BasicBlock *> &TaskBlocks,
       SmallPtrSetImpl<BasicBlock *> &ReattachBlocks,
       SmallPtrSetImpl<BasicBlock *> &DetachedRethrowBlocks,
       SmallPtrSetImpl<BasicBlock *> &SharedEHEntries,
@@ -1158,7 +1158,7 @@ static bool isUnreachablePlaceholder(const BasicBlock *B) {
 /// This method relies on being executed on the Tapir loops in a function in
 /// post order.
 void LoopSpawningImpl::getTapirLoopTaskBlocks(
-    TapirLoopInfo *TL, std::vector<BasicBlock *> &TaskBlocks,
+    TapirLoopInfo *TL, SmallVectorImpl<BasicBlock *> &TaskBlocks,
     SmallPtrSetImpl<BasicBlock *> &ReattachBlocks,
     SmallPtrSetImpl<BasicBlock *> &DetachedRethrowBlocks,
     SmallPtrSetImpl<BasicBlock *> &SharedEHEntries,
@@ -1374,7 +1374,7 @@ namespace {
 // ValueMaterializer to manage remapping uses of the tripcount in the helper
 // function for the loop, when the only uses of tripcount occur in the condition
 // for the loop backedge and, possibly, in metadata.
-class ArgEndMaterializer final : public OutlineMaterializer {
+class ArgEndMaterializer final : public KitOutlineMaterializer {
 private:
   Value *TripCount;
   Value *ArgEnd;
@@ -1382,7 +1382,7 @@ private:
 public:
   ArgEndMaterializer(const Instruction *SrcSyncRegion, Value *TripCount,
                      Value *ArgEnd)
-      : OutlineMaterializer(SrcSyncRegion), TripCount(TripCount),
+      : KitOutlineMaterializer(SrcSyncRegion), TripCount(TripCount),
         ArgEnd(ArgEnd) {}
 
   Value *materialize(Value *V) final {
@@ -1402,7 +1402,7 @@ public:
       return ArgEnd;
 
     // Otherwise go with the default behavior.
-    return OutlineMaterializer::materialize(V);
+    return KitOutlineMaterializer::materialize(V);
   }
 };
 } // namespace
@@ -1420,7 +1420,7 @@ Function *LoopSpawningImpl::createHelperForTapirLoop(
   BasicBlock *Preheader = L->getLoopPreheader();
 
   // Collect all basic blocks in the Tapir loop.
-  std::vector<BasicBlock *> TLBlocks;
+  SmallVector<BasicBlock *> TLBlocks;
   TLBlocks.push_back(L->getHeader());
   // Entry blocks of shared-EH spindles may contain PHI nodes that need to be
   // rewritten in the cloned helper.
@@ -1438,27 +1438,28 @@ Function *LoopSpawningImpl::createHelperForTapirLoop(
   const Instruction *InputSyncRegion =
       dyn_cast<Instruction>(DI->getSyncRegion());
 
-  OutlineMaterializer *Mat = nullptr;
+  KitOutlineMaterializer *Mat = nullptr;
   if (!isa<Constant>(TL->getTripCount()) && !Args.count(TL->getTripCount()))
     // Create an ArgEndMaterializer to handle uses of TL->getTripCount().
     Mat = new ArgEndMaterializer(InputSyncRegion, TL->getTripCount(),
                                  Args[LimitArgIndex]);
   else
-    Mat = new OutlineMaterializer(InputSyncRegion);
+    Mat = new KitOutlineMaterializer(InputSyncRegion);
 
   Twine NameSuffix = ".ls" + Twine(TL->getLoop()->getLoopDepth());
   SmallVector<ReturnInst *, 4> Returns; // Ignore returns cloned.
   ValueSet Outputs;                     // Outputs must be empty.
   Function *Helper;
   {
-    NamedRegionTimer NRT("CreateHelper", "Create helper for Tapir loop",
+    NamedRegionTimer NRT("createHelper", "Create helper for Tapir loop",
                          TimerGroupName, TimerGroupDescription,
                          TimePassesIsEnabled);
-    Helper = CreateHelper(Args, Outputs, TLBlocks, Header, Preheader,
-                          TL->getExitBlock(), VMap, DestM, Changes, Returns,
-                          NameSuffix.str(), nullptr, &DetachedRethrowBlocks,
-                          &SharedEHEntries, TL->getUnwindDest(),
-                          &UnreachableExits, nullptr, nullptr, nullptr, Mat);
+    Helper = createHelper(
+        Args, Outputs, TLBlocks, Header, Preheader, TL->getExitBlock(), VMap,
+        DestM, Changes, Returns, NameSuffix.str(), /*reattachBlocks=*/nullptr,
+        &DetachedRethrowBlocks, &SharedEHEntries, TL->getUnwindDest(),
+        &UnreachableExits, /*returnType=*/nullptr, /*clonedCodeInfo=*/nullptr,
+        /*typeMapper=*/nullptr, Mat);
   } // end timed region
 
   assert(Returns.empty() && "Returns cloned when cloning detached CFG.");
@@ -1507,14 +1508,14 @@ Function *LoopSpawningImpl::createHelperForTapirLoop(
   // Add alignment assumptions to arguments of helper, based on alignment of
   // values in old function.
   {
-  NamedRegionTimer NRT("AddAlignmentAssumptions",
+  NamedRegionTimer NRT("addAlignmentAssumptions",
                        "Add alignment assumptions to Tapir-loop helper",
                        TimerGroupName, TimerGroupDescription,
                        TimePassesIsEnabled);
-  AddAlignmentAssumptions(&F, Args, VMap, Preheader->getTerminator(), &AC, &DT);
+  addAlignmentAssumptions(&F, Args, VMap, Preheader->getTerminator(), &AC, &DT);
   } // end timed region
 
-  // CreateHelper partially serializes the cloned copy of the loop by converting
+  // createHelper partially serializes the cloned copy of the loop by converting
   // detached-rethrows into resumes.  We now finish the job of serializing the
   // cloned Tapir loop.
 

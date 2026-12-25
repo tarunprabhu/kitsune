@@ -593,7 +593,7 @@ bool isSuccessorOfDetachedRethrow(const BasicBlock *B);
 /// detached-rethrow instructions are added to \p DetachedRethrowBlocks.  The
 /// set of entry points to exception-handling blocks shared by \p T and other
 /// tasks in the same function are added to \p SharedEHEntries.
-void getTaskBlocks(Task *T, std::vector<BasicBlock *> &TaskBlocks,
+void getTaskBlocks(Task *T, SmallVectorImpl<BasicBlock *> &TaskBlocks,
                    SmallPtrSetImpl<BasicBlock *> &ReattachBlocks,
                    SmallPtrSetImpl<BasicBlock *> &TaskResumeBlocks,
                    SmallPtrSetImpl<BasicBlock *> &SharedEHEntries,
