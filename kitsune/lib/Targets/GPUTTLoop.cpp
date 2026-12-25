@@ -39,10 +39,8 @@ GPUTTLoopBase::GPUTTLoopBase(Module &hostM, Module &devM,
                              const FunctionAnalyses &analyses,
                              const TTOptions &tto, const TapirLoopInfo &tl,
                              TTID tt, StringRef name)
-    : LoopOutlineProcessor(hostM, devM, analyses, tto,
-                           CloneFunctionChangeType::DifferentModule),
-      devM(devM), hostM(hostM), loops({tl.getLoop()}), tt(tt),
-      kernelName(name) {
+    : LoopOutlineProcessor(hostM, devM, analyses, tto), devM(devM),
+      hostM(hostM), loops({tl.getLoop()}), tt(tt), kernelName(name) {
   Loop *root = tl.getLoop();
   unsigned depth = getPerfectDepthAttr(*root).value_or(0);
   assert(depth >= 1 && depth <= 3 &&

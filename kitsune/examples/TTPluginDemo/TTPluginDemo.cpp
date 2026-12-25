@@ -22,8 +22,7 @@ using namespace llvm;
 class BookendLOP : public LoopOutlineProcessor {
 public:
   BookendLOP(Module &m, const FunctionAnalyses &analyses, const TTOptions &tto)
-      : LoopOutlineProcessor(m, m, analyses, tto,
-                             CloneFunctionChangeType::GlobalChanges) {}
+      : LoopOutlineProcessor(m, m, analyses, tto) {}
   ~BookendLOP() {};
 
   /// Processes a call to an outlined helper function for a tapir loop \ref tl.

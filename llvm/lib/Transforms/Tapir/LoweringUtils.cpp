@@ -10,6 +10,7 @@
 //
 //===----------------------------------------------------------------------===//
 
+#include "llvm/Transforms/Tapir/LoweringUtils.h"
 #include "kitsune/Core/Outlining.h"
 #include "kitsune/Core/TTOptions.h"
 #include "llvm/Analysis/TapirTaskInfo.h"
@@ -642,10 +643,8 @@ void llvm::getTaskBlocks(Task *T, SmallVectorImpl<BasicBlock *> &TaskBlocks,
 /// function.  The map \p VMap is updated with the mapping of instructions in
 /// \p T to instructions in the new helper function.
 Function *llvm::createHelperForTask(Function &F, Task *T, ValueSet &Args,
-                                    Module *DestM,
-                                    CloneFunctionChangeType Changes,
-                                    ValueToValueMapTy &VMap, Type *ReturnType,
-                                    OutlineAnalysis &OA) {
+                                    Module *DestM, ValueToValueMapTy &VMap,
+                                    Type *ReturnType, OutlineAnalysis &OA) {
   // Collect all basic blocks in this task.
   SmallVector<BasicBlock *> TaskBlocks;
   // Reattach instructions and detached rethrows in this task might need special
@@ -678,11 +677,11 @@ Function *llvm::createHelperForTask(Function &F, Task *T, ValueSet &Args,
     std::unique_ptr<KitOutlineMaterializer> Mat =
         std::make_unique<KitOutlineMaterializer>(
             dyn_cast<Instruction>(DI->getSyncRegion()));
-    Helper = createHelper(
-        Args, Outputs, TaskBlocks, Header, Entry, DI->getContinue(), VMap,
-        DestM, Changes, NameSuffix.str(), &ReattachBlocks, &TaskResumeBlocks,
-        &SharedEHEntries, /*oldUnwind=*/nullptr, &UnreachableExits,
-        /*typeMapper=*/nullptr, Mat.get());
+    Helper = createHelper(Args, Outputs, TaskBlocks, Header, Entry,
+                          DI->getContinue(), VMap, DestM, NameSuffix.str(),
+                          &ReattachBlocks, &TaskResumeBlocks, &SharedEHEntries,
+                          /*oldUnwind=*/nullptr, &UnreachableExits,
+                          /*typeMapper=*/nullptr, Mat.get());
   }
 
   // Add alignment assumptions to arguments of helper, based on alignment of
@@ -796,7 +795,6 @@ static BasicBlock *getTaskFrameContinue(Spindle *TF) {
 /// TF to instructions in the new helper function.
 Function *llvm::createHelperForTaskFrame(Function &F, Spindle *TF,
                                          ValueSet &Args, Module *DestM,
-                                         CloneFunctionChangeType Changes,
                                          ValueToValueMapTy &VMap,
                                          Type *ReturnType,
                                          OutlineAnalysis &OA) {
@@ -898,7 +896,7 @@ Function *llvm::createHelperForTaskFrame(Function &F, Spindle *TF,
     std::unique_ptr<KitOutlineMaterializer> Mat =
         std::make_unique<KitOutlineMaterializer>();
     Helper = createHelper(Args, Outputs, TaskBlocks, Header, Entry, Continue,
-                          VMap, DestM, Changes, NameSuffix.str(), &TFEndBlocks,
+                          VMap, DestM, NameSuffix.str(), &TFEndBlocks,
                           &TFResumeBlocks, &SharedEHEntries,
                           /*oldUnwind=*/nullptr, /*unreachableExits=*/nullptr,
                           /*typeMapper=*/nullptr, Mat.get());
@@ -955,11 +953,13 @@ Function *llvm::createHelperForTaskFrame(Function &F, Spindle *TF,
 /// Inputs.  The map \p VMap is updated with the mapping of instructions in \p
 /// TF to instructions in the new helper function.  Information about the helper
 /// function is returned as a TaskOutlineInfo structure.
-TaskOutlineInfo llvm::outlineTaskFrame(
-    Spindle *TF, ValueSet &Inputs, SmallVectorImpl<Value *> &HelperInputs,
-    Module *DestM, CloneFunctionChangeType Changes, ValueToValueMapTy &VMap,
-    TapirTarget::ArgStructMode UseArgStruct, Type *ReturnType,
-    ValueToValueMapTy &InputMap, OutlineAnalysis &OA) {
+TaskOutlineInfo llvm::outlineTaskFrame(Spindle *TF, ValueSet &Inputs,
+                                       SmallVectorImpl<Value *> &HelperInputs,
+                                       Module *DestM, ValueToValueMapTy &VMap,
+                                       TapirTarget::ArgStructMode UseArgStruct,
+                                       Type *ReturnType,
+                                       ValueToValueMapTy &InputMap,
+                                       OutlineAnalysis &OA) {
   assert(!TF->getTaskFromTaskFrame() &&
          "outlineTaskFrame called to outline task.");
 
@@ -981,8 +981,8 @@ TaskOutlineInfo llvm::outlineTaskFrame(
     HelperInputs.push_back(V);
 
   // Clone the blocks into a helper function.
-  Function *Helper = createHelperForTaskFrame(F, TF, HelperArgs, DestM, Changes,
-                                              VMap, ReturnType, OA);
+  Function *Helper =
+      createHelperForTaskFrame(F, TF, HelperArgs, DestM, VMap, ReturnType, OA);
   Instruction *ClonedTF = cast<Instruction>(VMap[TF->getTaskFrameCreate()]);
   return TaskOutlineInfo(Helper, Entry, nullptr, ClonedTF, Inputs, ArgsStart,
                          StorePt, nullptr, Continue, Unwind);
@@ -1050,11 +1050,12 @@ Instruction *llvm::replaceTaskFrameWithCallToOutline(
 /// \p Inputs.  The map \p VMap is updated with the mapping of instructions in
 /// \p T to instructions in the new helper function.  Information about the
 /// helper function is returned as a TaskOutlineInfo structure.
-TaskOutlineInfo llvm::outlineTask(
-    Task *T, ValueSet &Inputs, SmallVectorImpl<Value *> &HelperInputs,
-    Module *DestM, CloneFunctionChangeType Changes, ValueToValueMapTy &VMap,
-    TapirTarget::ArgStructMode UseArgStruct, Type *ReturnType,
-    ValueToValueMapTy &InputMap, OutlineAnalysis &OA, TapirTarget *Target) {
+TaskOutlineInfo llvm::outlineTask(Task *T, ValueSet &Inputs,
+                                  SmallVectorImpl<Value *> &HelperInputs,
+                                  Module *DestM, ValueToValueMapTy &VMap,
+                                  TapirTarget::ArgStructMode UseArgStruct,
+                                  Type *ReturnType, ValueToValueMapTy &InputMap,
+                                  OutlineAnalysis &OA, TapirTarget *Target) {
   assert(!T->isRootTask() && "Cannot outline the root task.");
   Function &F = *T->getEntry()->getParent();
   DetachInst *DI = T->getDetach();
@@ -1085,8 +1086,8 @@ TaskOutlineInfo llvm::outlineTask(
   Target->setupTaskOutlineArgs(F, HelperArgs, HelperInputs, TaskHelperArgs);
 
   // Clone the blocks into a helper function.
-  Function *Helper = createHelperForTask(F, T, HelperArgs, DestM, Changes, VMap,
-                                         ReturnType, OA);
+  Function *Helper =
+      createHelperForTask(F, T, HelperArgs, DestM, VMap, ReturnType, OA);
   Value *ClonedTFCreate = TFCreate ? VMap[TFCreate] : nullptr;
   return TaskOutlineInfo(
       Helper, T->getEntry(), dyn_cast_or_null<Instruction>(VMap[DI]),

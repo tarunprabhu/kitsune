@@ -101,8 +101,7 @@ TEST_F(KitOutlining, args) {
 
   Function *wrapper = createHelper(
       inputs, outputs, blocks, bbHeader, bbEntry, bbExit, vmap, m.get(),
-      CloneFunctionChangeType::LocalChangesOnly, ".test",
-      /*reattachBlocks=*/nullptr, /*taskResumeBlocks=*/nullptr,
+      ".test", /*reattachBlocks=*/nullptr, /*taskResumeBlocks=*/nullptr,
       /*sharedEHEntries=*/nullptr, /*oldUnwind=*/nullptr,
       /*unreachableExits=*/nullptr, /*typeMapper=*/nullptr, mat.get());
 
@@ -160,8 +159,7 @@ TEST_F(KitOutlining, funcProps) {
 
   Function *wrapper = createHelper(
       inputs, outputs, blocks, bbHeader, bbEntry, bbExit, vmap, m.get(),
-      CloneFunctionChangeType::LocalChangesOnly, ".test",
-      /*reattachBlocks=*/nullptr, /*taskResumeBlocks=*/nullptr,
+      ".test", /*reattachBlocks=*/nullptr, /*taskResumeBlocks=*/nullptr,
       /*sharedEHEntries=*/nullptr, /*oldUnwind=*/nullptr,
       /*unreachableExits=*/nullptr, /*typeMapper=*/nullptr, mat.get());
 
@@ -234,8 +232,7 @@ TEST_F(KitOutlining, argProps) {
 
   Function *wrapper = createHelper(
       inputs, outputs, blocks, bbHeader, bbEntry, bbExit, vmap, m.get(),
-      CloneFunctionChangeType::LocalChangesOnly, ".test",
-      /*reattachBlocks=*/nullptr, /*taskResumeBlocks=*/nullptr,
+      ".test", /*reattachBlocks=*/nullptr, /*taskResumeBlocks=*/nullptr,
       /*sharedEHEntries=*/nullptr, /*oldUnwind=*/nullptr,
       /*unreachableExits=*/nullptr, /*typeMapper=*/nullptr, mat.get());
 
@@ -299,8 +296,7 @@ TEST_F(KitOutlining, retProps) {
 
   Function *wrapper = createHelper(
       inputs, outputs, blocks, bbHeader, bbEntry, bbExit, vmap, m.get(),
-      CloneFunctionChangeType::LocalChangesOnly, ".test",
-      /*reattachBlocks=*/nullptr, /*taskResumeBlocks=*/nullptr,
+      ".test", /*reattachBlocks=*/nullptr, /*taskResumeBlocks=*/nullptr,
       /*sharedEHEntries=*/nullptr, /*oldUnwind=*/nullptr,
       /*unreachableExits=*/nullptr, /*typeMapper=*/nullptr, mat.get());
 
@@ -355,8 +351,7 @@ TEST_F(KitOutlining, funcPropsGlobal) {
 
   Function *wrapper = createHelper(
       inputs, outputs, blocks, bbHeader, bbEntry, bbExit, vmap, m.get(),
-      CloneFunctionChangeType::LocalChangesOnly, ".test",
-      /*reattachBlocks=*/nullptr, /*taskResumeBlocks=*/nullptr,
+      ".test", /*reattachBlocks=*/nullptr, /*taskResumeBlocks=*/nullptr,
       /*sharedEHEntries=*/nullptr, /*oldUnwind=*/nullptr,
       /*unreachableExits=*/nullptr, /*typeMapper=*/nullptr, mat.get());
 
@@ -408,8 +403,7 @@ TEST_F(KitOutlining, vecNoAttrInp) {
 
   Function *wrapper = createHelper(
       inputs, outputs, blocks, bbHeader, bbEntry, bbExit, vmap, m.get(),
-      CloneFunctionChangeType::LocalChangesOnly, ".test",
-      /*reattachBlocks=*/nullptr, /*taskResumeBlocks=*/nullptr,
+      ".test", /*reattachBlocks=*/nullptr, /*taskResumeBlocks=*/nullptr,
       /*sharedEHEntries=*/nullptr, /*oldUnwind=*/nullptr,
       /*unreachableExits=*/nullptr, /*typeMapper=*/nullptr, mat.get());
 
@@ -460,8 +454,7 @@ TEST_F(KitOutlining, vecAttrInp) {
 
   Function *wrapper = createHelper(
       inputs, outputs, blocks, bbHeader, bbEntry, bbExit, vmap, m.get(),
-      CloneFunctionChangeType::LocalChangesOnly, ".test",
-      /*reattachBlocks=*/nullptr, /*taskResumeBlocks=*/nullptr,
+      ".test", /*reattachBlocks=*/nullptr, /*taskResumeBlocks=*/nullptr,
       /*sharedEHEntries=*/nullptr, /*oldUnwind=*/nullptr,
       /*unreachableExits=*/nullptr, /*typeMapper=*/nullptr, mat.get());
 

@@ -104,12 +104,6 @@ public:
 ///             values, and basic blocks.
 /// \param destM The module into which the task is being outlined. This may be
 ///              same as the module that originally contained the tapir task.
-/// \param changeType The "change type". This describes whether we are cloning
-///                   into the same module, or to a different module. This is
-///                   required by the underlying LLVM utilities that do most of
-///                   the work. While the \ref CloneFunctionChangeType enum has
-///                   several members, this utility will only be called with a
-///                   subset of them.
 /// \param nameSuffix Suffix to add to the names of the function that will be
 ///                   created here.
 /// \param reattachBlocks If provided, the blocks whose terminators should be
@@ -137,7 +131,6 @@ createHelper(const ValueSetVector &inputs, const ValueSetVector &outputs,
              const SmallVectorImpl<BasicBlock *> &blocks, BasicBlock *header,
              const BasicBlock *oldEntry, const BasicBlock *oldExit,
              ValueToValueMapTy &vmap, Module *destM,
-             CloneFunctionChangeType changeType,
              const StringRef nameSuffix = "",
              SmallPtrSetImpl<BasicBlock *> *reattachBlocks = nullptr,
              SmallPtrSetImpl<BasicBlock *> *taskResumeBlocks = nullptr,

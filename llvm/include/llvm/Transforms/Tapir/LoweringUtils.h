@@ -222,9 +222,6 @@ protected:
   /// The Module into which the outlined Helper functions will be placed.
   Module &DestM;
 
-  /// The type of clone-function change that outlining will make.
-  CloneFunctionChangeType Changes = CloneFunctionChangeType::LocalChangesOnly;
-
   /// Options for this tapir target. This is a wrapper object. Subclasses must
   /// call getOptions() to retrieve the actual options object. This object is
   /// owned by TargetLibraryAnalysis which is guaranteed to outlive this
@@ -234,9 +231,8 @@ protected:
   /// Create a tapir target with separate host and destination modules. This is
   /// typically only used by the GPU tapir targets since they need to create two
   /// different modules - one each for the host and the device.
-  TapirTarget(Module &M, Module &DestM, CloneFunctionChangeType Changes,
-              const TTOptions &TTO)
-      : M(M), DestM(DestM), Changes(Changes), TTO(TTO) {}
+  TapirTarget(Module &M, Module &DestM, const TTOptions &TTO)
+      : M(M), DestM(DestM), TTO(TTO) {}
 
 public:
   // Enumeration of ways arguments can be passed to outlined functions.
@@ -249,8 +245,7 @@ public:
   /// Create a tapir target for the given module. All outlining will be done
   /// within the same module, so the host and destination are the same in this
   /// case. This is the default behavior for all CPU-centric tapir targets.
-  TapirTarget(Module &M, const TTOptions &opts)
-      : TapirTarget(M, M, CloneFunctionChangeType::LocalChangesOnly, opts) {}
+  TapirTarget(Module &M, const TTOptions &opts) : TapirTarget(M, M, opts) {}
   virtual ~TapirTarget() {}
 
   // Prepare the module for final Tapir lowering.
@@ -319,9 +314,6 @@ public:
 
   /// Get the Module where outlined Helper will be placed.
   Module &getDestinationModule() const { return DestM; }
-
-  /// Get the type of clone-function change that outlining will make.
-  CloneFunctionChangeType getCloneFunctionChangeType() const { return Changes; }
 
   /// Add attributes to the Function \p Helper produced from outlining a task.
   virtual void addHelperAttributes(Function &Helper) {}
@@ -437,9 +429,6 @@ protected:
   /// The tapir target options.
   const TTOptions &TTOpts;
 
-  /// The type of clone-function change that outlining will make.
-  CloneFunctionChangeType Changes = CloneFunctionChangeType::LocalChangesOnly;
-
   /// The loop control arguments. These are typically created by
   /// setupLoopControlArgs, but may also be created in setupLoopOutlineArgs.
   /// These are not ever used directly in any function, but are intended to be
@@ -449,17 +438,15 @@ protected:
 
   LoopOutlineProcessor(Module &M, Module &DestM,
                        const FunctionAnalyses &Analyses,
-                       const TTOptions &TTOpts, CloneFunctionChangeType Changes)
-      : M(M), DestM(DestM), Analyses(Analyses), TTOpts(TTOpts),
-        Changes(Changes) {}
+                       const TTOptions &TTOpts)
+      : M(M), DestM(DestM), Analyses(Analyses), TTOpts(TTOpts) {}
 
 public:
   using ArgStructMode = TapirTarget::ArgStructMode;
 
   LoopOutlineProcessor(Module &M, const FunctionAnalyses &Analyses,
                        const TTOptions &TTOpts)
-      : M(M), DestM(M), Analyses(Analyses), TTOpts(TTOpts),
-        Changes(CloneFunctionChangeType::LocalChangesOnly) {}
+      : M(M), DestM(M), Analyses(Analyses), TTOpts(TTOpts) {}
 
   virtual ~LoopOutlineProcessor() {
     for (Argument *Arg : LoopCtlArgs)
@@ -495,9 +482,6 @@ public:
 
   /// Get the Module where outlined Helper will be placed.
   Module &getDestinationModule() const { return DestM; }
-
-  /// Get the type of clone-function change that outlining will make.
-  CloneFunctionChangeType getCloneFunctionChangeType() const { return Changes; }
 
   /// Returns an integer identifying the index of the helper-function argument
   /// in Args that specifies the starting iteration number.  This return value
@@ -605,19 +589,16 @@ void getTaskBlocks(Task *T, SmallVectorImpl<BasicBlock *> &TaskBlocks,
 /// function.  The map \p VMap is updated with the mapping of instructions in
 /// \p T to instructions in the new helper function.
 Function *createHelperForTask(Function &F, Task *T, ValueSet &Inputs,
-                              Module *DestM, CloneFunctionChangeType Changes,
-                              ValueToValueMapTy &VMap, Type *ReturnType,
-                              OutlineAnalysis &OA);
+                              Module *DestM, ValueToValueMapTy &VMap,
+                              Type *ReturnType, OutlineAnalysis &OA);
 
 /// Outlines the content of taskframe \p TF in function \p F into a new helper
 /// function.  The parameter \p Inputs specified the inputs to the helper
 /// function.  The map \p VMap is updated with the mapping of instructions in \p
 /// TF to instructions in the new helper function.
 Function *createHelperForTaskFrame(Function &F, Spindle *TF, ValueSet &Args,
-                                   Module *DestM,
-                                   CloneFunctionChangeType Changes,
-                                   ValueToValueMapTy &VMap, Type *ReturnType,
-                                   OutlineAnalysis &OA);
+                                   Module *DestM, ValueToValueMapTy &VMap,
+                                   Type *ReturnType, OutlineAnalysis &OA);
 
 /// Replaces the taskframe \p TF, with associated TaskOutlineInfo \p Out, with a
 /// call or invoke to the outlined helper function created for \p TF.
@@ -631,8 +612,7 @@ replaceTaskFrameWithCallToOutline(Spindle *TF, TaskOutlineInfo &Out,
 /// helper function is returned as a TaskOutlineInfo structure.
 TaskOutlineInfo outlineTask(Task *T, ValueSet &Inputs,
                             SmallVectorImpl<Value *> &HelperInputs,
-                            Module *DestM, CloneFunctionChangeType Changes,
-                            ValueToValueMapTy &VMap,
+                            Module *DestM, ValueToValueMapTy &VMap,
                             TapirTarget::ArgStructMode UseArgStruct,
                             Type *ReturnType, ValueToValueMapTy &InputMap,
                             OutlineAnalysis &OA, TapirTarget *Target);
@@ -643,8 +623,7 @@ TaskOutlineInfo outlineTask(Task *T, ValueSet &Inputs,
 /// helper function is returned as a TaskOutlineInfo structure.
 TaskOutlineInfo outlineTaskFrame(Spindle *TF, ValueSet &Inputs,
                                  SmallVectorImpl<Value *> &HelperInputs,
-                                 Module *DestM, CloneFunctionChangeType Changes,
-                                 ValueToValueMapTy &VMap,
+                                 Module *DestM, ValueToValueMapTy &VMap,
                                  TapirTarget::ArgStructMode UseArgStruct,
                                  Type *ReturnType, ValueToValueMapTy &InputMap,
                                  OutlineAnalysis &OA);

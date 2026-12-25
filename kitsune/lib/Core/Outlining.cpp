@@ -227,23 +227,16 @@ static void collectDebugInfoFromInstructions(const Function &f,
 // to Tapir outlining.
 static void cloneFunctionBlocksInto(
     Function *newFunc, const Function *oldFunc, ArrayRef<BasicBlock *> blocks,
-    ValueToValueMapTy &vmap, CloneFunctionChangeType changeType,
-    const StringRef nameSuffix, SmallPtrSetImpl<BasicBlock *> *reattachBlocks,
+    ValueToValueMapTy &vmap, const StringRef nameSuffix,
+    SmallPtrSetImpl<BasicBlock *> *reattachBlocks,
     SmallPtrSetImpl<BasicBlock *> *taskResumeBlocks,
     SmallPtrSetImpl<BasicBlock *> *sharedEHEntries,
     ValueMapTypeRemapper *typeMapper, KitOutlineMaterializer *materializer) {
-  const Module *oldM = oldFunc->getParent();
   Module *newM = newFunc->getParent();
-  if (changeType < CloneFunctionChangeType::DifferentModule) {
-    assert((!newM || newM == oldM) &&
-           "Outlined function is in the same module as the source");
-  } else if (changeType == CloneFunctionChangeType::DifferentModule) {
-    assert(newM && "Outlined function is in a module");
-    assert((newM != oldM) &&
-           "Outlined function is not in the same module as the source");
-  } else {
-    llvm_unreachable("Unexpected CloneFunctionChangeType");
-  }
+  const Module *oldM = oldFunc->getParent();
+  const CloneFunctionChangeType changeType =
+      oldM == newM ? CloneFunctionChangeType::LocalChangesOnly
+                   : CloneFunctionChangeType::DifferentModule;
 
   // FIXME: This is quite wrong!
   //
@@ -340,9 +333,13 @@ static void cloneFunctionBlocksInto(
 // the source function, \p oldFunc.
 static void cloneAttributesFrom(Function *newFunc, const Function *oldFunc,
                                 ValueToValueMapTy &vmap,
-                                CloneFunctionChangeType changeType,
                                 ValueMapTypeRemapper *typeMapper,
                                 KitOutlineMaterializer *materializer) {
+  const Module *oldM = oldFunc->getParent();
+  const Module *newM = newFunc->getParent();
+  const CloneFunctionChangeType changeType =
+      oldM == newM ? CloneFunctionChangeType::LocalChangesOnly
+                   : CloneFunctionChangeType::DifferentModule;
   LLVMContext &ctx = newFunc->getContext();
 
   // This logic is similar to what is in CloneFunctionAttributesInto().
@@ -542,22 +539,12 @@ Function *llvm::createHelper(
     const ValueSetVector &inputs, const ValueSetVector &outputs,
     const SmallVectorImpl<BasicBlock *> &blocks, BasicBlock *header,
     const BasicBlock *oldEntry, const BasicBlock *oldExit,
-    ValueToValueMapTy &vmap, Module *destM, CloneFunctionChangeType changeType,
-    const StringRef nameSuffix, SmallPtrSetImpl<BasicBlock *> *reattachBlocks,
+    ValueToValueMapTy &vmap, Module *destM, const StringRef nameSuffix,
+    SmallPtrSetImpl<BasicBlock *> *reattachBlocks,
     SmallPtrSetImpl<BasicBlock *> *detachRethrowBlocks,
     SmallPtrSetImpl<BasicBlock *> *sharedEHEntries, const BasicBlock *oldUnwind,
     SmallPtrSetImpl<BasicBlock *> *unreachableExits,
     ValueMapTypeRemapper *typeMapper, KitOutlineMaterializer *materializer) {
-  // This is not intended to be used to clone a module.
-  // TODO: Ideally, we should not be passing a CloneFunctionChangeType value
-  // here at all. We should infer it from the source and destination modules,
-  // but we don't fix that just yet.
-  // TODO: We probably also should not have a case where we have to make global
-  // changes in the same module. But that needs to be investigated more
-  // carefully before we can add it to this list.
-  assert(changeType <= CloneFunctionChangeType::ClonedModule &&
-         "Change type within expected range");
-
   LLVMContext &ctx = header->getContext();
 
   Function *oldFunc = header->getParent();
@@ -566,8 +553,7 @@ Function *llvm::createHelper(
                                      header, nameSuffix);
 
   // Setup the attributes in newFunc from those in oldFunc.
-  cloneAttributesFrom(newFunc, oldFunc, vmap, changeType, typeMapper,
-                      materializer);
+  cloneAttributesFrom(newFunc, oldFunc, vmap, typeMapper, materializer);
 
   // Update vector-related attributes in the caller and new function. Per the
   // language reference, the min-legal-vector-width must match on both callers
@@ -616,9 +602,9 @@ Function *llvm::createHelper(
   }
 
   // Clone blocks into the new function.
-  cloneFunctionBlocksInto(newFunc, oldFunc, blocks, vmap, changeType,
-                          nameSuffix, reattachBlocks, detachRethrowBlocks,
-                          sharedEHEntries, typeMapper, materializer);
+  cloneFunctionBlocksInto(newFunc, oldFunc, blocks, vmap, nameSuffix,
+                          reattachBlocks, detachRethrowBlocks, sharedEHEntries,
+                          typeMapper, materializer);
 
   // Add a branch in the new function to the cloned header. Set the debug
   // location of this branch to match the first debug location in the cloned
