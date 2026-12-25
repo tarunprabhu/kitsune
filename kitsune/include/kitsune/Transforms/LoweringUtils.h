@@ -21,6 +21,7 @@
 
 namespace llvm {
 
+class AAResults;
 class AssumptionCache;
 class DominatorTree;
 class LoopInfo;
@@ -29,6 +30,22 @@ class ScalarEvolution;
 class TargetLibraryInfo;
 class TargetTransformInfo;
 class TaskInfo;
+
+/// \addtogroup kitsune
+/// @{
+
+/// Wrapper object that contains analyses that are needed when outlining tapir
+/// tasks and loops.
+class OutlineAnalyses {
+public:
+  AAResults &aa;
+  AssumptionCache &ac;
+  DominatorTree &dt;
+
+public:
+  OutlineAnalyses(AAResults &aa, AssumptionCache &ac, DominatorTree &dt)
+      : aa(aa), ac(ac), dt(dt) {}
+};
 
 /// A wrapper object containing analyses that may be used by tapir targets and
 /// loop outline processors loop and task spawning. An instance of this will be
@@ -66,6 +83,8 @@ public:
                    TaskInfo &ti)
       : ac(ac), dt(dt), li(li), ore(ore), se(se), tli(tli), tti(tti), ti(ti) {}
 };
+
+/// @}
 
 } // namespace llvm
 

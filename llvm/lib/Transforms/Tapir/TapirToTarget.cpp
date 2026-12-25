@@ -13,6 +13,7 @@
 
 #include "llvm/Transforms/Tapir/TapirToTarget.h"
 #include "kitsune/Analysis/TTObjectsAnalysis.h"
+#include "kitsune/Transforms/LoweringUtils.h"
 #include "llvm/Analysis/AliasAnalysis.h"
 #include "llvm/Analysis/AssumptionCache.h"
 #include "llvm/Analysis/TapirTaskInfo.h"
@@ -24,7 +25,6 @@
 #include "llvm/InitializePasses.h"
 #include "llvm/Support/CommandLine.h"
 #include "llvm/Support/Timer.h"
-#include "llvm/Transforms/Tapir/LoweringUtils.h"
 #include "llvm/Transforms/Utils/Cloning.h"
 #include "llvm/Transforms/Utils/TapirUtils.h"
 
@@ -61,14 +61,14 @@ private:
   bool processFunction(Function &F, SmallVectorImpl<Function *> &NewHelpers);
   TFOutlineMapTy outlineAllTasks(Function &F,
                                  SmallVectorImpl<Spindle *> &AllTaskFrames,
-                                 OutlineAnalysis &OA, TaskInfo &TI);
+                                 OutlineAnalyses &OA, TaskInfo &TI);
   bool processSimpleABI(Function &F, BasicBlock *TFEntry);
   bool processRootTask(Function &F, TFOutlineMapTy &TFToOutline,
-                       OutlineAnalysis &OA, TaskInfo &TI);
+                       OutlineAnalyses &OA, TaskInfo &TI);
   bool processSpawnerTaskFrame(Spindle *TF, TFOutlineMapTy &TFToOutline,
-                               OutlineAnalysis &OA, TaskInfo &TI);
+                               OutlineAnalyses &OA, TaskInfo &TI);
   bool processOutlinedTask(Task *T, TFOutlineMapTy &TFToOutline,
-                           OutlineAnalysis &OA, TaskInfo &TI);
+                           OutlineAnalyses &OA, TaskInfo &TI);
 
 private:
   // This TapirTarget is owned by the TTObjectsAnalysis pass and should not
@@ -89,14 +89,14 @@ private:
 TFOutlineMapTy
 TapirToTargetImpl::outlineAllTasks(Function &F,
                                    SmallVectorImpl<Spindle *> &AllTaskFrames,
-                                   OutlineAnalysis &OA, TaskInfo &TI) {
+                                   OutlineAnalyses &OA, TaskInfo &TI) {
   NamedRegionTimer NRT("outlineAllTasks", "Outline all tasks", TimerGroupName,
                        TimerGroupDescription, TimePassesIsEnabled);
   TFOutlineMapTy TFToOutline;
 
   // Determine the inputs for all tasks.
   TFValueSetMap TFInputs, TFOutputs;
-  findAllTaskFrameInputs(TFInputs, TFOutputs, AllTaskFrames, F, OA.DT, TI);
+  findAllTaskFrameInputs(TFInputs, TFOutputs, AllTaskFrames, F, OA.dt, TI);
 
   DenseMap<Spindle *, SmallVector<Value *, 8>> HelperInputs;
 
@@ -243,7 +243,7 @@ bool TapirToTargetImpl::processSimpleABI(Function &F, BasicBlock *TFEntry) {
 }
 
 bool TapirToTargetImpl::processRootTask(
-    Function &F, TFOutlineMapTy &TFToOutline, OutlineAnalysis &OA,
+    Function &F, TFOutlineMapTy &TFToOutline, OutlineAnalyses &OA,
     TaskInfo &TI) {
   NamedRegionTimer NRT("processRootTask", "Process root task",
                        TimerGroupName, TimerGroupDescription,
@@ -266,7 +266,7 @@ bool TapirToTargetImpl::processRootTask(
     // Process each call to a subtask.
     for (Spindle *TF : TI.getRootTask()->taskframe_roots())
       if (TF->getTaskFromTaskFrame())
-        Target->processSubTaskCall(TFToOutline[TF], OA.DT);
+        Target->processSubTaskCall(TFToOutline[TF], OA.dt);
 
     Target->postProcessRootSpawner(F, &F.getEntryBlock());
   }
@@ -276,7 +276,7 @@ bool TapirToTargetImpl::processRootTask(
 }
 
 bool TapirToTargetImpl::processSpawnerTaskFrame(
-    Spindle *TF, TFOutlineMapTy &TFToOutline, OutlineAnalysis &OA,
+    Spindle *TF, TFOutlineMapTy &TFToOutline, OutlineAnalyses &OA,
     TaskInfo &TI) {
   NamedRegionTimer NRT("processSpawnerTaskFrame", "Process spawner taskframe",
                        TimerGroupName, TimerGroupDescription,
@@ -289,7 +289,7 @@ bool TapirToTargetImpl::processSpawnerTaskFrame(
   // Process each call to a subtask.
   for (Spindle *SubTF : TF->subtaskframes())
     if (SubTF->getTaskFromTaskFrame())
-      Target->processSubTaskCall(TFToOutline[SubTF], OA.DT);
+      Target->processSubTaskCall(TFToOutline[SubTF], OA.dt);
 
   Target->postProcessRootSpawner(F, TF->getEntry());
 
@@ -299,7 +299,7 @@ bool TapirToTargetImpl::processSpawnerTaskFrame(
 }
 
 bool TapirToTargetImpl::processOutlinedTask(
-    Task *T, TFOutlineMapTy &TFToOutline, OutlineAnalysis &OA, TaskInfo &TI) {
+    Task *T, TFOutlineMapTy &TFToOutline, OutlineAnalyses &OA, TaskInfo &TI) {
   NamedRegionTimer NRT("processOutlinedTask", "Process outlined task",
                        TimerGroupName, TimerGroupDescription,
                        TimePassesIsEnabled);
@@ -315,7 +315,7 @@ bool TapirToTargetImpl::processOutlinedTask(
   // Process each call to a subtask.
   for (Spindle *SubTF : TF->subtaskframes())
     if (SubTF->getTaskFromTaskFrame())
-      Target->processSubTaskCall(TFToOutline[SubTF], OA.DT);
+      Target->processSubTaskCall(TFToOutline[SubTF], OA.dt);
 
   Target->postProcessOutlinedTask(F, DetachPt, TaskFrameCreate, !T->isSerial(),
                                   TF->getEntry());
@@ -343,9 +343,9 @@ bool TapirToTargetImpl::processFunction(
   LLVM_DEBUG(dbgs() << "Tapir: Processing function " << F.getName() << "\n");
 
   // Get the necessary analysis results.
-  OutlineAnalysis OA(GetAA(F), GetAC(F), GetDT(F));
+  OutlineAnalyses OA(GetAA(F), GetAC(F), GetDT(F));
   TaskInfo &TI = GetTI(F);
-  splitTaskFrameCreateBlocks(F, &OA.DT, &TI);
+  splitTaskFrameCreateBlocks(F, &OA.dt, &TI);
   TI.findTaskFrameTree();
 
   bool Changed = false;
@@ -374,7 +374,7 @@ bool TapirToTargetImpl::processFunction(
 
   // Fixup external uses of values defined in taskframes.
   for (Spindle *TF : AllTaskFrames)
-    fixupTaskFrameExternalUses(TF, TI, OA.DT);
+    fixupTaskFrameExternalUses(TF, TI, OA.dt);
 
   // Outline all tasks in a target-oblivious manner.
   TFOutlineMapTy TFToOutline = outlineAllTasks(F, AllTaskFrames, OA, TI);

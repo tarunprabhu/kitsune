@@ -31,6 +31,7 @@ class DominatorTree;
 class Function;
 class Loop;
 class LoopOutlineProcessor;
+class OutlineAnalyses;
 class SpawningAnalyses;
 class Spindle;
 class TapirLoopInfo;
@@ -43,14 +44,6 @@ using ValueSet = SetVector<Value *>;
 using SpindleSet = SetVector<Spindle *>;
 using TaskValueSetMap = DenseMap<const Task *, ValueSet>;
 using TFValueSetMap = DenseMap<const Spindle *, ValueSet>;
-
-struct OutlineAnalysis {
-  OutlineAnalysis(AAResults &AA, AssumptionCache &AC, DominatorTree &DT)
-      : AA(AA), AC(AC), DT(DT) {}
-  AAResults &AA;
-  AssumptionCache &AC;
-  DominatorTree &DT;
-};
 
 /// Structure that captures relevant information about an outlined task,
 /// including the following:
@@ -590,7 +583,7 @@ void getTaskBlocks(Task *T, SmallVectorImpl<BasicBlock *> &TaskBlocks,
 /// \p T to instructions in the new helper function.
 Function *createHelperForTask(Function &F, Task *T, ValueSet &Inputs,
                               Module *DestM, ValueToValueMapTy &VMap,
-                              Type *ReturnType, OutlineAnalysis &OA);
+                              Type *ReturnType, OutlineAnalyses &OA);
 
 /// Outlines the content of taskframe \p TF in function \p F into a new helper
 /// function.  The parameter \p Inputs specified the inputs to the helper
@@ -598,7 +591,7 @@ Function *createHelperForTask(Function &F, Task *T, ValueSet &Inputs,
 /// TF to instructions in the new helper function.
 Function *createHelperForTaskFrame(Function &F, Spindle *TF, ValueSet &Args,
                                    Module *DestM, ValueToValueMapTy &VMap,
-                                   Type *ReturnType, OutlineAnalysis &OA);
+                                   Type *ReturnType, OutlineAnalyses &OA);
 
 /// Replaces the taskframe \p TF, with associated TaskOutlineInfo \p Out, with a
 /// call or invoke to the outlined helper function created for \p TF.
@@ -615,7 +608,7 @@ TaskOutlineInfo outlineTask(Task *T, ValueSet &Inputs,
                             Module *DestM, ValueToValueMapTy &VMap,
                             TapirTarget::ArgStructMode UseArgStruct,
                             Type *ReturnType, ValueToValueMapTy &InputMap,
-                            OutlineAnalysis &OA, TapirTarget *Target);
+                            OutlineAnalyses &OA, TapirTarget *Target);
 
 /// Outlines a taskframe \p TF into a helper function that accepts the inputs
 /// \p Inputs.  The map \p VMap is updated with the mapping of instructions in
@@ -626,7 +619,7 @@ TaskOutlineInfo outlineTaskFrame(Spindle *TF, ValueSet &Inputs,
                                  Module *DestM, ValueToValueMapTy &VMap,
                                  TapirTarget::ArgStructMode UseArgStruct,
                                  Type *ReturnType, ValueToValueMapTy &InputMap,
-                                 OutlineAnalysis &OA);
+                                 OutlineAnalyses &OA);
 
 //----------------------------------------------------------------------------//
 // Methods for lowering Tapir loops

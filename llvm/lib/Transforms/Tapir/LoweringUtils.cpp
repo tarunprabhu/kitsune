@@ -10,7 +10,7 @@
 //
 //===----------------------------------------------------------------------===//
 
-#include "llvm/Transforms/Tapir/LoweringUtils.h"
+#include "kitsune/Transforms/LoweringUtils.h"
 #include "kitsune/Core/Outlining.h"
 #include "kitsune/Core/TTOptions.h"
 #include "llvm/Analysis/TapirTaskInfo.h"
@@ -644,7 +644,7 @@ void llvm::getTaskBlocks(Task *T, SmallVectorImpl<BasicBlock *> &TaskBlocks,
 /// \p T to instructions in the new helper function.
 Function *llvm::createHelperForTask(Function &F, Task *T, ValueSet &Args,
                                     Module *DestM, ValueToValueMapTy &VMap,
-                                    Type *ReturnType, OutlineAnalysis &OA) {
+                                    Type *ReturnType, OutlineAnalyses &OA) {
   // Collect all basic blocks in this task.
   SmallVector<BasicBlock *> TaskBlocks;
   // Reattach instructions and detached rethrows in this task might need special
@@ -656,7 +656,7 @@ Function *llvm::createHelperForTask(Function &F, Task *T, ValueSet &Args,
   // rewritten in the cloned helper.
   SmallPtrSet<BasicBlock *, 4> SharedEHEntries;
   getTaskBlocks(T, TaskBlocks, ReattachBlocks, TaskResumeBlocks,
-                SharedEHEntries, UnreachableExits, &OA.DT);
+                SharedEHEntries, UnreachableExits, &OA.dt);
 
   ValueSet Outputs;
   DetachInst *DI = T->getDetach();
@@ -686,7 +686,7 @@ Function *llvm::createHelperForTask(Function &F, Task *T, ValueSet &Args,
 
   // Add alignment assumptions to arguments of helper, based on alignment of
   // values in old function.
-  addAlignmentAssumptions(&F, Args, VMap, DI, &OA.AC, &OA.DT);
+  addAlignmentAssumptions(&F, Args, VMap, DI, &OA.ac, &OA.dt);
 
   // Move allocas in the newly cloned detached CFG to the entry block of the
   // helper.
@@ -734,7 +734,7 @@ Function *llvm::createHelperForTask(Function &F, Task *T, ValueSet &Args,
     VMap[DI] = DetachRepl;
   }
 
-  Helper->setMemoryEffects(computeFunctionBodyMemoryAccess(*Helper, OA.AA));
+  Helper->setMemoryEffects(computeFunctionBodyMemoryAccess(*Helper, OA.aa));
 
   return Helper;
 }
@@ -797,7 +797,7 @@ Function *llvm::createHelperForTaskFrame(Function &F, Spindle *TF,
                                          ValueSet &Args, Module *DestM,
                                          ValueToValueMapTy &VMap,
                                          Type *ReturnType,
-                                         OutlineAnalysis &OA) {
+                                         OutlineAnalyses &OA) {
   // Collect all basic blocks in this task.
   SmallVector<BasicBlock *> TaskBlocks;
   // Reattach instructions and detached rethrows in this task might need special
@@ -904,7 +904,7 @@ Function *llvm::createHelperForTaskFrame(Function &F, Spindle *TF,
 
   // Add alignment assumptions to arguments of helper, based on alignment of
   // values in old function.
-  addAlignmentAssumptions(&F, Args, VMap, &Header->front(), &OA.AC, &OA.DT);
+  addAlignmentAssumptions(&F, Args, VMap, &Header->front(), &OA.ac, &OA.dt);
 
   SmallVector<Instruction *, 4> TaskEnds;
   // Move allocas in the newly cloned detached CFG to the entry block of the
@@ -944,7 +944,7 @@ Function *llvm::createHelperForTaskFrame(Function &F, Spindle *TF,
       TFEnd->eraseFromParent();
   }
 
-  Helper->setMemoryEffects(computeFunctionBodyMemoryAccess(*Helper, OA.AA));
+  Helper->setMemoryEffects(computeFunctionBodyMemoryAccess(*Helper, OA.aa));
 
   return Helper;
 }
@@ -959,7 +959,7 @@ TaskOutlineInfo llvm::outlineTaskFrame(Spindle *TF, ValueSet &Inputs,
                                        TapirTarget::ArgStructMode UseArgStruct,
                                        Type *ReturnType,
                                        ValueToValueMapTy &InputMap,
-                                       OutlineAnalysis &OA) {
+                                       OutlineAnalyses &OA) {
   assert(!TF->getTaskFromTaskFrame() &&
          "outlineTaskFrame called to outline task.");
 
@@ -1055,7 +1055,7 @@ TaskOutlineInfo llvm::outlineTask(Task *T, ValueSet &Inputs,
                                   Module *DestM, ValueToValueMapTy &VMap,
                                   TapirTarget::ArgStructMode UseArgStruct,
                                   Type *ReturnType, ValueToValueMapTy &InputMap,
-                                  OutlineAnalysis &OA, TapirTarget *Target) {
+                                  OutlineAnalyses &OA, TapirTarget *Target) {
   assert(!T->isRootTask() && "Cannot outline the root task.");
   Function &F = *T->getEntry()->getParent();
   DetachInst *DI = T->getDetach();
