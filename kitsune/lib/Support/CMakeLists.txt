@@ -7,6 +7,7 @@ add_llvm_component_library(LLVMKitSupport
   CommandLineUtils.cpp
   ErrorHandling.cpp
   ErrorUtils.cpp
+  FromString.cpp
   MaybeBool.cpp
   ToString.cpp
 
