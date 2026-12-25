@@ -54,11 +54,10 @@ Value *KitOutlineMaterializer::materialize(Value *v) {
 // specific to tapir outlining.
 static void cloneBasicBlocksInto(
     Function *newFunc, const Function *oldFunc, ArrayRef<BasicBlock *> blocks,
-    ValueToValueMapTy &vmap, RemapFlags remapFlag,
-    SmallVectorImpl<ReturnInst *> &returns, StringRef nameSuffix,
+    ValueToValueMapTy &vmap, RemapFlags remapFlag, StringRef nameSuffix,
     SmallPtrSetImpl<BasicBlock *> *reattachBlocks,
     SmallPtrSetImpl<BasicBlock *> *taskResumeBlocks,
-    SmallPtrSetImpl<BasicBlock *> *sharedEHEntries, ClonedCodeInfo *codeInfo,
+    SmallPtrSetImpl<BasicBlock *> *sharedEHEntries,
     ValueMapTypeRemapper *typeMapper, KitOutlineMaterializer *materializer,
     const MetadataPredicate *shouldNotCloneMD) {
   // Get the predecessors of any abnormal exit blocks
@@ -74,8 +73,8 @@ static void cloneBasicBlocksInto(
     if (ehEntryPreds.count(bb))
       clonedEHEntryPreds.insert(bb);
 
-    BasicBlock *newBB =
-        CloneBasicBlock(bb, vmap, nameSuffix, newFunc, codeInfo);
+    BasicBlock *newBB = CloneBasicBlock(bb, vmap, nameSuffix, newFunc,
+                                        /*clonedCodeInfo=*/nullptr);
     vmap[bb] = newBB;
 
     // It is only legal to clone a function if a block address within that
@@ -229,10 +228,9 @@ static void collectDebugInfoFromInstructions(const Function &f,
 static void cloneFunctionBlocksInto(
     Function *newFunc, const Function *oldFunc, ArrayRef<BasicBlock *> blocks,
     ValueToValueMapTy &vmap, CloneFunctionChangeType changeType,
-    SmallVectorImpl<ReturnInst *> &returns, const StringRef nameSuffix,
-    SmallPtrSetImpl<BasicBlock *> *reattachBlocks,
+    const StringRef nameSuffix, SmallPtrSetImpl<BasicBlock *> *reattachBlocks,
     SmallPtrSetImpl<BasicBlock *> *taskResumeBlocks,
-    SmallPtrSetImpl<BasicBlock *> *sharedEHEntries, ClonedCodeInfo *codeInfo,
+    SmallPtrSetImpl<BasicBlock *> *sharedEHEntries,
     ValueMapTypeRemapper *typeMapper, KitOutlineMaterializer *materializer) {
   const Module *oldM = oldFunc->getParent();
   Module *newM = newFunc->getParent();
@@ -290,10 +288,9 @@ static void cloneFunctionBlocksInto(
   CloneFunctionMetadataInto(*newFunc, *oldFunc, vmap, RF_None, typeMapper,
                             materializer, &shouldNotCloneMD);
 
-  cloneBasicBlocksInto(newFunc, oldFunc, blocks, vmap, RF_None, returns,
-                       nameSuffix, reattachBlocks, taskResumeBlocks,
-                       sharedEHEntries, codeInfo, typeMapper, materializer,
-                       &shouldNotCloneMD);
+  cloneBasicBlocksInto(newFunc, oldFunc, blocks, vmap, RF_None, nameSuffix,
+                       reattachBlocks, taskResumeBlocks, sharedEHEntries,
+                       typeMapper, materializer, &shouldNotCloneMD);
 
   // If we are cloning into the same module, there is no need to update the
   // debug info. The top-level debug info units will still be valid.
@@ -461,8 +458,7 @@ getWrapperMaxVecWidth(const ValueSetVector &inputs) {
 // Get the type of the function into which the task will be outlined.
 static FunctionType *getFunctionType(LLVMContext &ctx,
                                      const ValueSetVector &inputs,
-                                     const ValueSetVector &outputs,
-                                     Type *returnType) {
+                                     const ValueSetVector &outputs) {
   LLVM_DEBUG({
     dbgs() << "inputs: " << inputs.size();
     for (Value *v : inputs)
@@ -488,9 +484,8 @@ static FunctionType *getFunctionType(LLVMContext &ctx,
   // corresponding parameters will always be ptr.
   paramTys.append(outputs.size(), ptrTy);
 
-  Type *retTy = func::Or(returnType, voidTy);
   FunctionType *newFuncTy =
-      FunctionType::get(retTy, paramTys, /*IsVarArg=*/false);
+      FunctionType::get(voidTy, paramTys, /*IsVarArg=*/false);
 
   LLVM_DEBUG(dbgs() << "Function type: " << *newFuncTy << "\n");
   return newFuncTy;
@@ -548,19 +543,11 @@ Function *llvm::createHelper(
     const SmallVectorImpl<BasicBlock *> &blocks, BasicBlock *header,
     const BasicBlock *oldEntry, const BasicBlock *oldExit,
     ValueToValueMapTy &vmap, Module *destM, CloneFunctionChangeType changeType,
-    SmallVectorImpl<ReturnInst *> &returns, const StringRef nameSuffix,
-    SmallPtrSetImpl<BasicBlock *> *reattachBlocks,
+    const StringRef nameSuffix, SmallPtrSetImpl<BasicBlock *> *reattachBlocks,
     SmallPtrSetImpl<BasicBlock *> *detachRethrowBlocks,
     SmallPtrSetImpl<BasicBlock *> *sharedEHEntries, const BasicBlock *oldUnwind,
-    SmallPtrSetImpl<BasicBlock *> *unreachableExits, Type *returnType,
-    ClonedCodeInfo *codeInfo, ValueMapTypeRemapper *typeMapper,
-    KitOutlineMaterializer *materializer) {
-  // We currently don't require the function into which tapir tasks are outlined
-  // to be return void. It is not clear what advantage there is to allowing this
-  // function to return a value.
-  assert((!returnType || returnType->isVoidTy()) &&
-         "Outlined task function must return void");
-
+    SmallPtrSetImpl<BasicBlock *> *unreachableExits,
+    ValueMapTypeRemapper *typeMapper, KitOutlineMaterializer *materializer) {
   // This is not intended to be used to clone a module.
   // TODO: Ideally, we should not be passing a CloneFunctionChangeType value
   // here at all. We should infer it from the source and destination modules,
@@ -574,7 +561,7 @@ Function *llvm::createHelper(
   LLVMContext &ctx = header->getContext();
 
   Function *oldFunc = header->getParent();
-  FunctionType *newFuncTy = getFunctionType(ctx, inputs, outputs, returnType);
+  FunctionType *newFuncTy = getFunctionType(ctx, inputs, outputs);
   Function *newFunc = createFunction(newFuncTy, inputs, outputs, vmap, destM,
                                      header, nameSuffix);
 
@@ -629,9 +616,9 @@ Function *llvm::createHelper(
   }
 
   // Clone blocks into the new function.
-  cloneFunctionBlocksInto(newFunc, oldFunc, blocks, vmap, changeType, returns,
+  cloneFunctionBlocksInto(newFunc, oldFunc, blocks, vmap, changeType,
                           nameSuffix, reattachBlocks, detachRethrowBlocks,
-                          sharedEHEntries, codeInfo, typeMapper, materializer);
+                          sharedEHEntries, typeMapper, materializer);
 
   // Add a branch in the new function to the cloned header. Set the debug
   // location of this branch to match the first debug location in the cloned

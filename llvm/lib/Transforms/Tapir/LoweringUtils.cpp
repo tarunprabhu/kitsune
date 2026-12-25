@@ -659,7 +659,6 @@ Function *llvm::createHelperForTask(Function &F, Task *T, ValueSet &Args,
   getTaskBlocks(T, TaskBlocks, ReattachBlocks, TaskResumeBlocks,
                 SharedEHEntries, UnreachableExits, &OA.DT);
 
-  SmallVector<ReturnInst *, 4> Returns; // Ignore returns cloned.
   ValueSet Outputs;
   DetachInst *DI = T->getDetach();
 
@@ -679,13 +678,12 @@ Function *llvm::createHelperForTask(Function &F, Task *T, ValueSet &Args,
     std::unique_ptr<KitOutlineMaterializer> Mat =
         std::make_unique<KitOutlineMaterializer>(
             dyn_cast<Instruction>(DI->getSyncRegion()));
-    Helper = createHelper(Args, Outputs, TaskBlocks, Header, Entry,
-                          DI->getContinue(), VMap, DestM, Changes, Returns,
-                          NameSuffix.str(), &ReattachBlocks, &TaskResumeBlocks,
-                          &SharedEHEntries, nullptr, &UnreachableExits,
-                          ReturnType, nullptr, nullptr, Mat.get());
+    Helper = createHelper(
+        Args, Outputs, TaskBlocks, Header, Entry, DI->getContinue(), VMap,
+        DestM, Changes, NameSuffix.str(), &ReattachBlocks, &TaskResumeBlocks,
+        &SharedEHEntries, /*oldUnwind=*/nullptr, &UnreachableExits,
+        /*typeMapper=*/nullptr, Mat.get());
   }
-  assert(Returns.empty() && "Returns cloned when cloning detached CFG.");
 
   // Add alignment assumptions to arguments of helper, based on alignment of
   // values in old function.
@@ -883,7 +881,6 @@ Function *llvm::createHelperForTaskFrame(Function &F, Spindle *TF,
     }
   } // end timed region
 
-  SmallVector<ReturnInst *, 4> Returns; // Ignore returns cloned.
   ValueSet Outputs;
   Value *TFCreate = TF->getTaskFrameCreate();
 
@@ -900,13 +897,12 @@ Function *llvm::createHelperForTaskFrame(Function &F, Spindle *TF,
                          TimePassesIsEnabled);
     std::unique_ptr<KitOutlineMaterializer> Mat =
         std::make_unique<KitOutlineMaterializer>();
-    Helper =
-        createHelper(Args, Outputs, TaskBlocks, Header, Entry, Continue, VMap,
-                     DestM, Changes, Returns, NameSuffix.str(), &TFEndBlocks,
-                     &TFResumeBlocks, &SharedEHEntries, nullptr, nullptr,
-                     ReturnType, nullptr, nullptr, Mat.get());
+    Helper = createHelper(Args, Outputs, TaskBlocks, Header, Entry, Continue,
+                          VMap, DestM, Changes, NameSuffix.str(), &TFEndBlocks,
+                          &TFResumeBlocks, &SharedEHEntries,
+                          /*oldUnwind=*/nullptr, /*unreachableExits=*/nullptr,
+                          /*typeMapper=*/nullptr, Mat.get());
   } // end timed region
-  assert(Returns.empty() && "Returns cloned when cloning detached CFG.");
 
   // Add alignment assumptions to arguments of helper, based on alignment of
   // values in old function.

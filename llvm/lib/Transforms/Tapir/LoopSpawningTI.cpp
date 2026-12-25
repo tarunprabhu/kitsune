@@ -1447,7 +1447,6 @@ Function *LoopSpawningImpl::createHelperForTapirLoop(
     Mat = new KitOutlineMaterializer(InputSyncRegion);
 
   Twine NameSuffix = ".ls" + Twine(TL->getLoop()->getLoopDepth());
-  SmallVector<ReturnInst *, 4> Returns; // Ignore returns cloned.
   ValueSet Outputs;                     // Outputs must be empty.
   Function *Helper;
   {
@@ -1456,13 +1455,11 @@ Function *LoopSpawningImpl::createHelperForTapirLoop(
                          TimePassesIsEnabled);
     Helper = createHelper(
         Args, Outputs, TLBlocks, Header, Preheader, TL->getExitBlock(), VMap,
-        DestM, Changes, Returns, NameSuffix.str(), /*reattachBlocks=*/nullptr,
+        DestM, Changes, NameSuffix.str(), /*reattachBlocks=*/nullptr,
         &DetachedRethrowBlocks, &SharedEHEntries, TL->getUnwindDest(),
-        &UnreachableExits, /*returnType=*/nullptr, /*clonedCodeInfo=*/nullptr,
-        /*typeMapper=*/nullptr, Mat);
+        &UnreachableExits, /*typeMapper=*/nullptr, Mat);
   } // end timed region
 
-  assert(Returns.empty() && "Returns cloned when cloning detached CFG.");
   // If the Tapir loop has no unwind destination, then the outlined function
   // cannot throw.
   if (F.doesNotThrow() && !TL->getUnwindDest())

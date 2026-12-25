@@ -38,7 +38,6 @@ protected:
   ValueSetVector outputs;
   SmallVector<BasicBlock *> blocks;
   ValueToValueMapTy vmap;
-  SmallVector<ReturnInst *> returns;
   std::unique_ptr<KitOutlineMaterializer> mat = nullptr;
 
 protected:
@@ -102,11 +101,10 @@ TEST_F(KitOutlining, args) {
 
   Function *wrapper = createHelper(
       inputs, outputs, blocks, bbHeader, bbEntry, bbExit, vmap, m.get(),
-      CloneFunctionChangeType::LocalChangesOnly, returns, ".test",
+      CloneFunctionChangeType::LocalChangesOnly, ".test",
       /*reattachBlocks=*/nullptr, /*taskResumeBlocks=*/nullptr,
       /*sharedEHEntries=*/nullptr, /*oldUnwind=*/nullptr,
-      /*unreachableExits=*/nullptr, /*returnType=*/nullptr,
-      /*clonedCodeInfo=*/nullptr, /*typeMapper=*/nullptr, mat.get());
+      /*unreachableExits=*/nullptr, /*typeMapper=*/nullptr, mat.get());
 
   EXPECT_EQ(wrapper->getName(), "f.outline_header.test");
   EXPECT_EQ(wrapper->getReturnType(), Type::getVoidTy(ctx));
@@ -119,11 +117,6 @@ TEST_F(KitOutlining, args) {
   // argument. It may get mapped to itself since it will be used in the blocks
   // being outlined.
   EXPECT_EQ(vmap.lookup(c0), c0);
-
-  // The only returns that are recorded are those from the blocks being cloned.
-  // It is not clear that this will ever be non-empty, even for more complex
-  // inputs.
-  EXPECT_EQ(returns.empty(), 1U);
 
   // We don't support exceptions in Kitsune, so we don't test that functionality
   // which has been inherited from tapir.
@@ -167,11 +160,10 @@ TEST_F(KitOutlining, funcProps) {
 
   Function *wrapper = createHelper(
       inputs, outputs, blocks, bbHeader, bbEntry, bbExit, vmap, m.get(),
-      CloneFunctionChangeType::LocalChangesOnly, returns, ".test",
+      CloneFunctionChangeType::LocalChangesOnly, ".test",
       /*reattachBlocks=*/nullptr, /*taskResumeBlocks=*/nullptr,
       /*sharedEHEntries=*/nullptr, /*oldUnwind=*/nullptr,
-      /*unreachableExits=*/nullptr, /*returnType=*/nullptr,
-      /*clonedCodeInfo=*/nullptr, /*typeMapper=*/nullptr, mat.get());
+      /*unreachableExits=*/nullptr, /*typeMapper=*/nullptr, mat.get());
 
   // These attributes are present in the parent function.
   EXPECT_EQ(wrapper->getSection(), "customsec");
@@ -242,11 +234,10 @@ TEST_F(KitOutlining, argProps) {
 
   Function *wrapper = createHelper(
       inputs, outputs, blocks, bbHeader, bbEntry, bbExit, vmap, m.get(),
-      CloneFunctionChangeType::LocalChangesOnly, returns, ".test",
+      CloneFunctionChangeType::LocalChangesOnly, ".test",
       /*reattachBlocks=*/nullptr, /*taskResumeBlocks=*/nullptr,
       /*sharedEHEntries=*/nullptr, /*oldUnwind=*/nullptr,
-      /*unreachableExits=*/nullptr, /*returnType=*/nullptr,
-      /*clonedCodeInfo=*/nullptr, /*typeMapper=*/nullptr, mat.get());
+      /*unreachableExits=*/nullptr, /*typeMapper=*/nullptr, mat.get());
 
   EXPECT_TRUE(f->hasFnAttribute(Attribute::Memory));
   EXPECT_FALSE(wrapper->hasFnAttribute(Attribute::Memory));
@@ -308,11 +299,10 @@ TEST_F(KitOutlining, retProps) {
 
   Function *wrapper = createHelper(
       inputs, outputs, blocks, bbHeader, bbEntry, bbExit, vmap, m.get(),
-      CloneFunctionChangeType::LocalChangesOnly, returns, ".test",
+      CloneFunctionChangeType::LocalChangesOnly, ".test",
       /*reattachBlocks=*/nullptr, /*taskResumeBlocks=*/nullptr,
       /*sharedEHEntries=*/nullptr, /*oldUnwind=*/nullptr,
-      /*unreachableExits=*/nullptr, /*returnType=*/nullptr,
-      /*clonedCodeInfo=*/nullptr, /*typeMapper=*/nullptr, mat.get());
+      /*unreachableExits=*/nullptr, /*typeMapper=*/nullptr, mat.get());
 
   // Attributes from the return type of the source function should not be
   // present on the wrapper function.
@@ -365,11 +355,10 @@ TEST_F(KitOutlining, funcPropsGlobal) {
 
   Function *wrapper = createHelper(
       inputs, outputs, blocks, bbHeader, bbEntry, bbExit, vmap, m.get(),
-      CloneFunctionChangeType::LocalChangesOnly, returns, ".test",
+      CloneFunctionChangeType::LocalChangesOnly, ".test",
       /*reattachBlocks=*/nullptr, /*taskResumeBlocks=*/nullptr,
       /*sharedEHEntries=*/nullptr, /*oldUnwind=*/nullptr,
-      /*unreachableExits=*/nullptr, /*returnType=*/nullptr,
-      /*clonedCodeInfo=*/nullptr, /*typeMapper=*/nullptr, mat.get());
+      /*unreachableExits=*/nullptr, /*typeMapper=*/nullptr, mat.get());
 
   EXPECT_EQ(wrapper->getPersonalityFn(), personality);
   EXPECT_EQ(wrapper->getPrefixData(), prefix);
@@ -419,11 +408,10 @@ TEST_F(KitOutlining, vecNoAttrInp) {
 
   Function *wrapper = createHelper(
       inputs, outputs, blocks, bbHeader, bbEntry, bbExit, vmap, m.get(),
-      CloneFunctionChangeType::LocalChangesOnly, returns, ".test",
+      CloneFunctionChangeType::LocalChangesOnly, ".test",
       /*reattachBlocks=*/nullptr, /*taskResumeBlocks=*/nullptr,
       /*sharedEHEntries=*/nullptr, /*oldUnwind=*/nullptr,
-      /*unreachableExits=*/nullptr, /*returnType=*/nullptr,
-      /*clonedCodeInfo=*/nullptr, /*typeMapper=*/nullptr, mat.get());
+      /*unreachableExits=*/nullptr, /*typeMapper=*/nullptr, mat.get());
 
   EXPECT_FALSE(f->hasFnAttribute("min-legal-vector-width"));
   EXPECT_FALSE(wrapper->hasFnAttribute("min-legal-vector-width"));
@@ -472,11 +460,10 @@ TEST_F(KitOutlining, vecAttrInp) {
 
   Function *wrapper = createHelper(
       inputs, outputs, blocks, bbHeader, bbEntry, bbExit, vmap, m.get(),
-      CloneFunctionChangeType::LocalChangesOnly, returns, ".test",
+      CloneFunctionChangeType::LocalChangesOnly, ".test",
       /*reattachBlocks=*/nullptr, /*taskResumeBlocks=*/nullptr,
       /*sharedEHEntries=*/nullptr, /*oldUnwind=*/nullptr,
-      /*unreachableExits=*/nullptr, /*returnType=*/nullptr,
-      /*clonedCodeInfo=*/nullptr, /*typeMapper=*/nullptr, mat.get());
+      /*unreachableExits=*/nullptr, /*typeMapper=*/nullptr, mat.get());
 
   StringRef a = "min-legal-vector-width";
   EXPECT_TRUE(f->hasFnAttribute(a));

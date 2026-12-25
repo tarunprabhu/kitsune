@@ -94,7 +94,7 @@ public:
 /// \param blocks The basic blocks from the original function that constitute
 ///               the task body. These will be cloned into the function that is
 ///               created here.
-/// \param header The task entry block
+/// \param header The task entry block.
 /// \param oldEntry The "effective" entry block for the task. For tapir loops,
 ///                 this will be the loop preheader.
 /// \param oldExit The "effective" exit block for thetask. For tapir loops, this
@@ -110,8 +110,6 @@ public:
 ///                   the work. While the \ref CloneFunctionChangeType enum has
 ///                   several members, this utility will only be called with a
 ///                   subset of them.
-/// \param returns Output parameter that will contain the return instructions
-///                from the function that will be created here.
 /// \param nameSuffix Suffix to add to the names of the function that will be
 ///                   created here.
 /// \param reattachBlocks If provided, the blocks whose terminators should be
@@ -128,33 +126,26 @@ public:
 ///                  in case we ever do support exceptions.
 /// \param unreachableExits Since Kitsune does not support exceptions, this will
 ///                         always be null. But it would be nice to figure out
-///                         what it would otherwise contain
-/// \param returnType The return type of the created function. It is not clear
-///                   why this will ever be anything other than `void`, but we
-///                   provide that flexibility if needed.
-/// \param info If non-null, pointer to an object that will contain some
-///             information about the created function. The parameter type
-///             alludes to cloning because the implementation of this function
-///             uses LLVM's cloning utilities.
+///                         what it would otherwise contain.
 /// \param typeMapper An optional mapper for types of the values being outlined.
 /// \param materializer An optional Kitsune-specific value materializer. This
 ///                     will nearly always be an instance of
 ///                     \ref KitOutlineMaterializer that handles sync regions
 ///                     correctly.
-Function *createHelper(
-    const ValueSetVector &inputs, const ValueSetVector &outputs,
-    const SmallVectorImpl<BasicBlock *> &blocks, BasicBlock *header,
-    const BasicBlock *oldEntry, const BasicBlock *oldExit,
-    ValueToValueMapTy &vmap, Module *destM, CloneFunctionChangeType changeType,
-    SmallVectorImpl<ReturnInst *> &returns, const StringRef nameSuffix = "",
-    SmallPtrSetImpl<BasicBlock *> *reattachBlocks = nullptr,
-    SmallPtrSetImpl<BasicBlock *> *taskResumeBlocks = nullptr,
-    SmallPtrSetImpl<BasicBlock *> *sharedEHEntries = nullptr,
-    const BasicBlock *oldUnwind = nullptr,
-    SmallPtrSetImpl<BasicBlock *> *unreachableExits = nullptr,
-    Type *returnType = nullptr, ClonedCodeInfo *info = nullptr,
-    ValueMapTypeRemapper *typeMapper = nullptr,
-    KitOutlineMaterializer *materializer = nullptr);
+Function *
+createHelper(const ValueSetVector &inputs, const ValueSetVector &outputs,
+             const SmallVectorImpl<BasicBlock *> &blocks, BasicBlock *header,
+             const BasicBlock *oldEntry, const BasicBlock *oldExit,
+             ValueToValueMapTy &vmap, Module *destM,
+             CloneFunctionChangeType changeType,
+             const StringRef nameSuffix = "",
+             SmallPtrSetImpl<BasicBlock *> *reattachBlocks = nullptr,
+             SmallPtrSetImpl<BasicBlock *> *taskResumeBlocks = nullptr,
+             SmallPtrSetImpl<BasicBlock *> *sharedEHEntries = nullptr,
+             const BasicBlock *oldUnwind = nullptr,
+             SmallPtrSetImpl<BasicBlock *> *unreachableExits = nullptr,
+             ValueMapTypeRemapper *typeMapper = nullptr,
+             KitOutlineMaterializer *materializer = nullptr);
 
 /// Add alignment assumptions to parameters of outlined function, based on known
 /// alignment data in the caller.
