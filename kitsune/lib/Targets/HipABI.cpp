@@ -121,7 +121,7 @@ protected:
   virtual void setKernelFuncVisibility(Function &f) override;
 
 public:
-  HipLoop(Module &hostM, Module &devM, const FunctionAnalyses &analyses,
+  HipLoop(Module &hostM, Module &devM, const SpawningAnalyses &analyses,
           const TTOptions &tto, const TapirLoopInfo &tl, StringRef kernelName);
   virtual ~HipLoop() = default;
 
@@ -130,7 +130,7 @@ public:
   void preProcessTapirLoop(TapirLoopInfo &tl, ValueToValueMapTy &vmap) override;
 };
 
-HipLoop::HipLoop(Module &hostM, Module &devM, const FunctionAnalyses &analyses,
+HipLoop::HipLoop(Module &hostM, Module &devM, const SpawningAnalyses &analyses,
                  const TTOptions &tto, const TapirLoopInfo &tl,
                  StringRef kernelName)
     : GPUTTLoopBase(hostM, devM, analyses, tto, tl, TTID::Hip, kernelName) {
@@ -291,7 +291,7 @@ protected:
   }
 
 public:
-  HipLoop1Y(Module &hostM, Module &devM, const FunctionAnalyses &analyses,
+  HipLoop1Y(Module &hostM, Module &devM, const SpawningAnalyses &analyses,
             const TTOptions &tto, const TapirLoopInfo &tl, StringRef kernelName)
       : HipLoop(hostM, devM, analyses, tto, tl, kernelName) {}
 
@@ -309,7 +309,7 @@ HipABI::HipABI(Module &hostM, const TTOptions &tto)
 
 LoopOutlineProcessor *
 HipABI::getLoopOutlineProcessor(const TapirLoopInfo *tl,
-                                const FunctionAnalyses &analyses) {
+                                const SpawningAnalyses &analyses) {
   LLVM_DEBUG(dbgs() << "hipabi: create loop outline processor.\n");
   LLVM_DEBUG(saveModuleToFile(&hostM, hostM.getName().str() + ".input"));
 

@@ -272,7 +272,7 @@ protected:
   /// \param tt The TTID creating this loop outline processor
   /// \param name The name of the function in the device module into which the
   ///             loop will be outlined
-  GPUTTLoopBase(Module &hostM, Module &devM, const FunctionAnalyses &analyses,
+  GPUTTLoopBase(Module &hostM, Module &devM, const SpawningAnalyses &analyses,
                 const TTOptions &tto, const TapirLoopInfo &tl, TTID tt,
                 StringRef name);
 

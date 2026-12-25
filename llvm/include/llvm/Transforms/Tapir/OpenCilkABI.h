@@ -200,7 +200,7 @@ public:
 
   LoopOutlineProcessor *
   getLoopOutlineProcessor(const TapirLoopInfo *TL,
-                          const FunctionAnalyses &Analyses) override final;
+                          const SpawningAnalyses &Analyses) override final;
 };
 } // namespace llvm
 

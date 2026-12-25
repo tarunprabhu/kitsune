@@ -121,7 +121,7 @@ protected:
   virtual void setModuleAttrsForKernelFunc(Function &f) override;
 
 public:
-  CudaLoop(Module &hostM, Module &devM, const FunctionAnalyses &analyses,
+  CudaLoop(Module &hostM, Module &devM, const SpawningAnalyses &analyses,
            const TTOptions &tto, const TapirLoopInfo &tl, StringRef kernelName);
   virtual ~CudaLoop() = default;
 
@@ -131,7 +131,7 @@ public:
 };
 
 CudaLoop::CudaLoop(Module &hostM, Module &devM,
-                   const FunctionAnalyses &analyses, const TTOptions &tto,
+                   const SpawningAnalyses &analyses, const TTOptions &tto,
                    const TapirLoopInfo &tl, StringRef kernelName)
     : GPUTTLoopBase(hostM, devM, analyses, tto, tl, TTID::Cuda, kernelName) {
   LLVM_DEBUG(dbgs() << "debug[cuabi]: creating a cuda loop outliner.\n"
@@ -206,7 +206,7 @@ CudaABI::CudaABI(Module &hostM, const TTOptions &tto)
 
 LoopOutlineProcessor *
 CudaABI::getLoopOutlineProcessor(const TapirLoopInfo *tl,
-                                 const FunctionAnalyses &analyses) {
+                                 const SpawningAnalyses &analyses) {
   LLVM_DEBUG(dbgs() << "cuabi: create loop outline processor.\n");
   LLVM_DEBUG(saveModuleToFile(&hostM, hostM.getName().str() + ".input"));
 

@@ -22,7 +22,7 @@ namespace {
 /// \ingroup kitsune
 class OpenMPLoopProcessor : public CPUTTLoopProcessor {
 public:
-  OpenMPLoopProcessor(Module &m, const FunctionAnalyses &analyses,
+  OpenMPLoopProcessor(Module &m, const SpawningAnalyses &analyses,
                       const TTOptions &tto)
       : CPUTTLoopProcessor(TTID::OpenMP, analyses, tto, /*asyncLaunch=*/false,
                            m) {}
@@ -35,6 +35,6 @@ OpenMPTT::OpenMPTT(Module &m, const TTOptions &tto) : CPUTTBase(m, tto) {}
 
 LoopOutlineProcessor *
 OpenMPTT::getLoopOutlineProcessor(const TapirLoopInfo *tl,
-                                  const FunctionAnalyses &analyses) {
+                                  const SpawningAnalyses &analyses) {
   return new OpenMPLoopProcessor(M, analyses, this->getOptions());
 }

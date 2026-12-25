@@ -22,7 +22,7 @@ namespace {
 /// \ingroup kitsune
 class QthreadsLoopProcessor : public CPUTTLoopProcessor {
 public:
-  QthreadsLoopProcessor(Module &m, const FunctionAnalyses &analyses,
+  QthreadsLoopProcessor(Module &m, const SpawningAnalyses &analyses,
                         const TTOptions &tto)
       : CPUTTLoopProcessor(TTID::Qthreads, analyses, tto, /*asyncLaunch=*/false,
                            m) {}
@@ -35,6 +35,6 @@ QthreadsTT::QthreadsTT(Module &m, const TTOptions &tto) : CPUTTBase(m, tto) {}
 
 LoopOutlineProcessor *
 QthreadsTT::getLoopOutlineProcessor(const TapirLoopInfo *tl,
-                                    const FunctionAnalyses &analyses) {
+                                    const SpawningAnalyses &analyses) {
   return new QthreadsLoopProcessor(M, analyses, this->getOptions());
 }

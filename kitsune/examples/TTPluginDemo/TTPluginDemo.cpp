@@ -21,7 +21,7 @@ using namespace llvm;
 
 class BookendLOP : public LoopOutlineProcessor {
 public:
-  BookendLOP(Module &m, const FunctionAnalyses &analyses, const TTOptions &tto)
+  BookendLOP(Module &m, const SpawningAnalyses &analyses, const TTOptions &tto)
       : LoopOutlineProcessor(m, m, analyses, tto) {}
   ~BookendLOP() {};
 
@@ -73,7 +73,7 @@ public:
 
   LoopOutlineProcessor *
   getLoopOutlineProcessor(const TapirLoopInfo *tl,
-                          const FunctionAnalyses &analyses) override final {
+                          const SpawningAnalyses &analyses) override final {
     return new BookendLOP(M, analyses, this->getOptions());
   }
 };

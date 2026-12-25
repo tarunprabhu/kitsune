@@ -34,7 +34,7 @@ protected:
   bool asyncLaunch;
 
 protected:
-  CPUTTLoopProcessor(TTID tt, const FunctionAnalyses &analyses,
+  CPUTTLoopProcessor(TTID tt, const SpawningAnalyses &analyses,
                      const TTOptions &opts, bool asyncLaunch, Module &m);
 
   /// Generate a wrapper for the function \p outlined. This wrapper is what will

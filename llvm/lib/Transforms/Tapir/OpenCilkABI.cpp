@@ -1172,7 +1172,7 @@ void OpenCilkABI::postProcessHelper(Function &F) { Processed.insert(&F); }
 
 LoopOutlineProcessor *
 OpenCilkABI::getLoopOutlineProcessor(const TapirLoopInfo *TL,
-                                     const FunctionAnalyses &Analyses) {
+                                     const SpawningAnalyses &Analyses) {
   return nullptr;
 }
 

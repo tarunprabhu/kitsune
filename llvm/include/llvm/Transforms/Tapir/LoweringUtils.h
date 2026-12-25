@@ -29,9 +29,9 @@ class AssumptionCache;
 class BasicBlock;
 class DominatorTree;
 class Function;
-class FunctionAnalyses;
 class Loop;
 class LoopOutlineProcessor;
+class SpawningAnalyses;
 class Spindle;
 class TapirLoopInfo;
 class TTOptions;
@@ -368,7 +368,7 @@ public:
   /// Get the LoopOutlineProcessor associated with this Tapir target.
   virtual LoopOutlineProcessor *
   getLoopOutlineProcessor(const TapirLoopInfo *TL,
-                          const FunctionAnalyses &Analyses) {
+                          const SpawningAnalyses &Analyses) {
     return nullptr;
   }
 };
@@ -424,7 +424,7 @@ protected:
   Module &DestM;
 
   /// The analysis objects for the function containing the loop.
-  const FunctionAnalyses &Analyses;
+  const SpawningAnalyses &Analyses;
 
   /// The tapir target options.
   const TTOptions &TTOpts;
@@ -437,14 +437,14 @@ protected:
   SmallVector<Argument*, 8> LoopCtlArgs;
 
   LoopOutlineProcessor(Module &M, Module &DestM,
-                       const FunctionAnalyses &Analyses,
+                       const SpawningAnalyses &Analyses,
                        const TTOptions &TTOpts)
       : M(M), DestM(DestM), Analyses(Analyses), TTOpts(TTOpts) {}
 
 public:
   using ArgStructMode = TapirTarget::ArgStructMode;
 
-  LoopOutlineProcessor(Module &M, const FunctionAnalyses &Analyses,
+  LoopOutlineProcessor(Module &M, const SpawningAnalyses &Analyses,
                        const TTOptions &TTOpts)
       : M(M), DestM(M), Analyses(Analyses), TTOpts(TTOpts) {}
 

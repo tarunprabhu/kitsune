@@ -81,7 +81,7 @@ static const char TimerGroupDescription[] = "Loop spawning";
 /// The default loop-outline processor leaves the outlined Tapir loop as is.
 class DefaultLoopOutlineProcessor : public LoopOutlineProcessor {
 public:
-  DefaultLoopOutlineProcessor(Module &M, const FunctionAnalyses &Analyses,
+  DefaultLoopOutlineProcessor(Module &M, const SpawningAnalyses &Analyses,
                               const TTOptions &TTOpts)
       : LoopOutlineProcessor(M, Analyses, TTOpts) {}
   void postProcessOutline(TapirLoopInfo &TL, TaskOutlineInfo &Out,
@@ -95,7 +95,7 @@ public:
 /// evaluate the iterations using parallel recursive divide-and-conquer.
 class DACSpawning : public LoopOutlineProcessor {
 public:
-  DACSpawning(Module &M, const FunctionAnalyses &Analyses,
+  DACSpawning(Module &M, const SpawningAnalyses &Analyses,
               const TTOptions &TTOpts)
       : LoopOutlineProcessor(M, Analyses, TTOpts) {}
   void postProcessOutline(TapirLoopInfo &TL, TaskOutlineInfo &Out,
@@ -687,7 +687,7 @@ private:
   OptimizationRemarkEmitter &ORE;
   const TTObjects &TTObjs;
   const TTOptions &TTOpts;
-  FunctionAnalyses ReqdAnalyses;
+  SpawningAnalyses ReqdAnalyses;
 
   std::vector<TapirLoopInfo *> TapirLoops;
   DenseMap<Task *, TapirLoopInfo *> TaskToTapirLoop;

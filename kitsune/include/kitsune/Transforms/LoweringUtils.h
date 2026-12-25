@@ -30,12 +30,14 @@ class TargetLibraryInfo;
 class TargetTransformInfo;
 class TaskInfo;
 
-/// A wrapper object containing analyses that are required by tapir targets
-/// and loop outline processors. An instance of this will be owned by the
-/// loop-spawning pass and should be provide to consumers as needed. This object
-/// may also be used by the tapir targets, but, at the time of writing, the
-/// tapir target objects live longer than the loop-spawning pass, so it is not
-/// clear how this might be implemented.
+/// A wrapper object containing analyses that may be used by tapir targets and
+/// loop outline processors loop and task spawning. An instance of this will be
+/// owned by the loop-spawning pass and provided to consumers - typically the
+/// loop outline processors - as needed.
+///
+/// This object may also be used by the tapir targets. However, the tapir target
+/// objects live longer than the loop-spawning pass, so it is not clear how this
+/// might be implemented.
 ///
 /// NOTE: In general, managing analyses and tapir target objects is a
 /// complicated mess. It is not clear how we should handle this.
@@ -46,7 +48,7 @@ class TaskInfo;
 /// safe to query loop-local properties for loops that have not yet been
 /// transformed. At some point, loop-spawning will be fixed so the analyses
 /// are always valid. At that point, this warning should be removed.
-class FunctionAnalyses {
+class SpawningAnalyses {
 public:
   AssumptionCache &ac;
   DominatorTree &dt;
@@ -58,7 +60,7 @@ public:
   TaskInfo &ti;
 
 public:
-  FunctionAnalyses(AssumptionCache &ac, DominatorTree &dt, LoopInfo &li,
+  SpawningAnalyses(AssumptionCache &ac, DominatorTree &dt, LoopInfo &li,
                    OptimizationRemarkEmitter &ore, ScalarEvolution &se,
                    TargetLibraryInfo &tli, TargetTransformInfo &tti,
                    TaskInfo &ti)

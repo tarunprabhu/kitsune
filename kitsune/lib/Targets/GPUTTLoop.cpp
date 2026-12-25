@@ -36,7 +36,7 @@ using namespace llvm;
 static const StringRef suffixes[3] = {".x", ".y", ".z"};
 
 GPUTTLoopBase::GPUTTLoopBase(Module &hostM, Module &devM,
-                             const FunctionAnalyses &analyses,
+                             const SpawningAnalyses &analyses,
                              const TTOptions &tto, const TapirLoopInfo &tl,
                              TTID tt, StringRef name)
     : LoopOutlineProcessor(hostM, devM, analyses, tto), devM(devM),

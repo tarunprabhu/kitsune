@@ -119,7 +119,7 @@ public:
   /// returned object will be owned by the caller.
   LoopOutlineProcessor *
   getLoopOutlineProcessor(const TapirLoopInfo *tl,
-                          const FunctionAnalyses &analyses) override = 0;
+                          const SpawningAnalyses &analyses) override = 0;
 };
 
 /// \@}

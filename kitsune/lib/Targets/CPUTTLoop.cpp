@@ -21,7 +21,7 @@
 using namespace llvm;
 
 CPUTTLoopProcessor::CPUTTLoopProcessor(TTID tt,
-                                       const FunctionAnalyses &analyses,
+                                       const SpawningAnalyses &analyses,
                                        const TTOptions &tto, bool asyncLaunch,
                                        Module &m)
     : LoopOutlineProcessor(m, m, analyses, tto), tt(tt),
