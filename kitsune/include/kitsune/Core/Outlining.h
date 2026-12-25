@@ -32,6 +32,7 @@ class DominatorTree;
 class Function;
 class Instruction;
 class Module;
+class OutlineAnalyses;
 class Type;
 class Value;
 
@@ -99,6 +100,8 @@ public:
 ///                 this will be the loop preheader.
 /// \param oldExit The "effective" exit block for thetask. For tapir loops, this
 ///                will be the unique loop exit block.
+/// \param oa A wrapper object containing function analyses that may be used
+///           during outlining.
 /// \param vmap Map from entities in the original function to corresponding
 ///             entities in the outlined function. This includes instructions,
 ///             values, and basic blocks.
@@ -130,7 +133,7 @@ Function *
 createHelper(const ValueSetVector &inputs, const ValueSetVector &outputs,
              const SmallVectorImpl<BasicBlock *> &blocks, BasicBlock *header,
              const BasicBlock *oldEntry, const BasicBlock *oldExit,
-             ValueToValueMapTy &vmap, Module *destM,
+             const OutlineAnalyses &oa, ValueToValueMapTy &vmap, Module *destM,
              const StringRef nameSuffix = "",
              SmallPtrSetImpl<BasicBlock *> *reattachBlocks = nullptr,
              SmallPtrSetImpl<BasicBlock *> *taskResumeBlocks = nullptr,
@@ -139,12 +142,6 @@ createHelper(const ValueSetVector &inputs, const ValueSetVector &outputs,
              SmallPtrSetImpl<BasicBlock *> *unreachableExits = nullptr,
              ValueMapTypeRemapper *typeMapper = nullptr,
              KitOutlineMaterializer *materializer = nullptr);
-
-/// Add alignment assumptions to parameters of outlined function, based on known
-/// alignment data in the caller.
-void addAlignmentAssumptions(const Function *caller, const ValueSetVector &args,
-                             ValueToValueMapTy &vmap, const Instruction *call,
-                             AssumptionCache *ac, DominatorTree *dt);
 
 /// @}
 

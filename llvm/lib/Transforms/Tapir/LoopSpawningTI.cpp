@@ -22,6 +22,7 @@
 #include "llvm/ADT/DenseMap.h"
 #include "llvm/ADT/SmallVector.h"
 #include "llvm/ADT/Statistic.h"
+#include "llvm/Analysis/AliasAnalysis.h"
 #include "llvm/Analysis/DomTreeUpdater.h"
 #include "llvm/Analysis/LoopInfo.h"
 #include "llvm/Analysis/OptimizationRemarkEmitter.h"
@@ -562,13 +563,13 @@ static void emitMissedWarning(const Loop *L, OptimizationRemarkEmitter *ORE) {
 /// Process Tapir loops within the given function for loop spawning.
 class LoopSpawningImpl {
 public:
-  LoopSpawningImpl(Function &F, DominatorTree &DT, LoopInfo &LI, TaskInfo &TI,
-                   ScalarEvolution &SE, AssumptionCache &AC,
+  LoopSpawningImpl(Function &F, AAResults &AA, DominatorTree &DT, LoopInfo &LI,
+                   TaskInfo &TI, ScalarEvolution &SE, AssumptionCache &AC,
                    TargetLibraryInfo &TLI, TargetTransformInfo &TTI,
                    OptimizationRemarkEmitter &ORE, const TTObjects &TTObjs,
                    const TTOptions &TTOpts)
-      : F(F), DT(DT), LI(LI), TI(TI), SE(SE), AC(AC), TLI(TLI), TTI(TTI),
-        ORE(ORE), TTObjs(TTObjs), TTOpts(TTOpts),
+      : F(F), AA(AA), DT(DT), LI(LI), TI(TI), SE(SE), AC(AC), TLI(TLI),
+        TTI(TTI), ORE(ORE), TTObjs(TTObjs), TTOpts(TTOpts),
         ReqdAnalyses(AC, DT, LI, ORE, SE, TLI, TTI, TI) {}
 
   ~LoopSpawningImpl() {
@@ -677,6 +678,7 @@ private:
 private:
   Function &F;
 
+  AAResults &AA;
   DominatorTree &DT;
   LoopInfo &LI;
   TaskInfo &TI;
@@ -1452,8 +1454,9 @@ Function *LoopSpawningImpl::createHelperForTapirLoop(
     NamedRegionTimer NRT("createHelper", "Create helper for Tapir loop",
                          TimerGroupName, TimerGroupDescription,
                          TimePassesIsEnabled);
+    OutlineAnalyses OA(AA, AC, DT);
     Helper = createHelper(Args, Outputs, TLBlocks, Header, Preheader,
-                          TL->getExitBlock(), VMap, DestM, NameSuffix.str(),
+                          TL->getExitBlock(), OA, VMap, DestM, NameSuffix.str(),
                           /*reattachBlocks=*/nullptr, &DetachedRethrowBlocks,
                           &SharedEHEntries, TL->getUnwindDest(),
                           &UnreachableExits, /*typeMapper=*/nullptr, Mat);
@@ -1500,16 +1503,6 @@ Function *LoopSpawningImpl::createHelperForTapirLoop(
   // of customizing loop control inputs, the distance between the control
   // inputs may be some other value.
   updateClonedIVs(TL, Preheader, Args, VMap, IVArgIndex, 3);
-
-  // Add alignment assumptions to arguments of helper, based on alignment of
-  // values in old function.
-  {
-  NamedRegionTimer NRT("addAlignmentAssumptions",
-                       "Add alignment assumptions to Tapir-loop helper",
-                       TimerGroupName, TimerGroupDescription,
-                       TimePassesIsEnabled);
-  addAlignmentAssumptions(&F, Args, VMap, Preheader->getTerminator(), &AC, &DT);
-  } // end timed region
 
   // createHelper partially serializes the cloned copy of the loop by converting
   // detached-rethrows into resumes.  We now finish the job of serializing the
@@ -1827,6 +1820,9 @@ bool LoopSpawningImpl::run() {
 
 PreservedAnalyses LoopSpawningPass::run(Module &M, ModuleAnalysisManager &AM) {
   auto &FAM = AM.getResult<FunctionAnalysisManagerModuleProxy>(M).getManager();
+  auto GetAA = [&FAM](Function &F) -> AAResults & {
+    return FAM.getResult<AAManager>(F);
+  };
   auto GetDT = [&FAM](Function &F) -> DominatorTree & {
     return FAM.getResult<DominatorTreeAnalysis>(F);
   };
@@ -1880,9 +1876,9 @@ PreservedAnalyses LoopSpawningPass::run(Module &M, ModuleAnalysisManager &AM) {
 
   // Now process each loop.
   for (Function *F : WorkList) {
-    Changed |= LoopSpawningImpl(*F, GetDT(*F), GetLI(*F), GetTI(*F), GetSE(*F),
-                                GetAC(*F), GetTLI(*F), GetTTI(*F), GetORE(*F),
-                                TTObjs, TTOpts)
+    Changed |= LoopSpawningImpl(*F, GetAA(*F), GetDT(*F), GetLI(*F), GetTI(*F),
+                                GetSE(*F), GetAC(*F), GetTLI(*F), GetTTI(*F),
+                                GetORE(*F), TTObjs, TTOpts)
                    .run();
   }
 

@@ -10,7 +10,12 @@
 #include "TestUtils.h"
 #include "kitsune/Core/FuncUtils.h"
 #include "kitsune/Support/FromString.h"
+#include "kitsune/Transforms/LoweringUtils.h"
+#include "llvm/Analysis/AliasAnalysis.h"
+#include "llvm/Analysis/AssumptionCache.h"
+#include "llvm/Analysis/TargetLibraryInfo.h"
 #include "llvm/IR/Constants.h"
+#include "llvm/IR/Dominators.h"
 #include "llvm/IR/Instructions.h"
 #include "llvm/IR/Module.h"
 
@@ -39,6 +44,13 @@ protected:
   SmallVector<BasicBlock *> blocks;
   ValueToValueMapTy vmap;
   std::unique_ptr<KitOutlineMaterializer> mat = nullptr;
+  std::unique_ptr<AAResults> aa = nullptr;
+  std::unique_ptr<AssumptionCache> ac = nullptr;
+  std::unique_ptr<DominatorTree> dt = nullptr;
+  std::unique_ptr<OutlineAnalyses> oa = nullptr;
+  std::unique_ptr<TargetLibraryInfoImpl> tlii = nullptr;
+  std::unique_ptr<TargetLibraryInfo> tli = nullptr;
+  std::unique_ptr<Triple> triple = nullptr;
 
 protected:
   void setup(StringRef ll) {
@@ -59,6 +71,14 @@ protected:
 
     blocks = {bbHeader, bbBody, bbLatch};
     mat = std::make_unique<KitOutlineMaterializer>(sr);
+
+    triple = std::make_unique<Triple>("x86_64-pc-linux-gnu");
+    tlii = std::make_unique<TargetLibraryInfoImpl>(*triple);
+    tli = std::make_unique<TargetLibraryInfo>(*tlii);
+    aa = std::make_unique<AAResults>(*tli);
+    ac = std::make_unique<AssumptionCache>(*f);
+    dt = std::make_unique<DominatorTree>(*f);
+    oa = std::make_unique<OutlineAnalyses>(*aa, *ac, *dt);
   }
 };
 
@@ -100,7 +120,7 @@ TEST_F(KitOutlining, args) {
   outputs.insert(out);
 
   Function *wrapper = createHelper(
-      inputs, outputs, blocks, bbHeader, bbEntry, bbExit, vmap, m.get(),
+      inputs, outputs, blocks, bbHeader, bbEntry, bbExit, *oa, vmap, m.get(),
       ".test", /*reattachBlocks=*/nullptr, /*taskResumeBlocks=*/nullptr,
       /*sharedEHEntries=*/nullptr, /*oldUnwind=*/nullptr,
       /*unreachableExits=*/nullptr, /*typeMapper=*/nullptr, mat.get());
@@ -158,7 +178,7 @@ TEST_F(KitOutlining, funcProps) {
   inputs.insert(n);
 
   Function *wrapper = createHelper(
-      inputs, outputs, blocks, bbHeader, bbEntry, bbExit, vmap, m.get(),
+      inputs, outputs, blocks, bbHeader, bbEntry, bbExit, *oa, vmap, m.get(),
       ".test", /*reattachBlocks=*/nullptr, /*taskResumeBlocks=*/nullptr,
       /*sharedEHEntries=*/nullptr, /*oldUnwind=*/nullptr,
       /*unreachableExits=*/nullptr, /*typeMapper=*/nullptr, mat.get());
@@ -231,7 +251,7 @@ TEST_F(KitOutlining, argProps) {
   inputs.insert(n);
 
   Function *wrapper = createHelper(
-      inputs, outputs, blocks, bbHeader, bbEntry, bbExit, vmap, m.get(),
+      inputs, outputs, blocks, bbHeader, bbEntry, bbExit, *oa, vmap, m.get(),
       ".test", /*reattachBlocks=*/nullptr, /*taskResumeBlocks=*/nullptr,
       /*sharedEHEntries=*/nullptr, /*oldUnwind=*/nullptr,
       /*unreachableExits=*/nullptr, /*typeMapper=*/nullptr, mat.get());
@@ -241,7 +261,8 @@ TEST_F(KitOutlining, argProps) {
 
   Argument *wa = getArgNamed("a.test", *wrapper);
   EXPECT_TRUE(wa->hasAttribute(Attribute::NonNull));
-  EXPECT_EQ(wa->getAttributes().getNumAttributes(), 1U);
+  EXPECT_EQ(wa->getParamAlign(), 1U);
+  EXPECT_EQ(wa->getAttributes().getNumAttributes(), 2U);
 
   Argument *wb = getArgNamed("b.test", *wrapper);
   EXPECT_FALSE(wb->hasAttribute(Attribute::NonNull));
@@ -295,7 +316,7 @@ TEST_F(KitOutlining, retProps) {
   inputs.insert(n);
 
   Function *wrapper = createHelper(
-      inputs, outputs, blocks, bbHeader, bbEntry, bbExit, vmap, m.get(),
+      inputs, outputs, blocks, bbHeader, bbEntry, bbExit, *oa, vmap, m.get(),
       ".test", /*reattachBlocks=*/nullptr, /*taskResumeBlocks=*/nullptr,
       /*sharedEHEntries=*/nullptr, /*oldUnwind=*/nullptr,
       /*unreachableExits=*/nullptr, /*typeMapper=*/nullptr, mat.get());
@@ -350,7 +371,7 @@ TEST_F(KitOutlining, funcPropsGlobal) {
   inputs.insert(n);
 
   Function *wrapper = createHelper(
-      inputs, outputs, blocks, bbHeader, bbEntry, bbExit, vmap, m.get(),
+      inputs, outputs, blocks, bbHeader, bbEntry, bbExit, *oa, vmap, m.get(),
       ".test", /*reattachBlocks=*/nullptr, /*taskResumeBlocks=*/nullptr,
       /*sharedEHEntries=*/nullptr, /*oldUnwind=*/nullptr,
       /*unreachableExits=*/nullptr, /*typeMapper=*/nullptr, mat.get());
@@ -402,7 +423,7 @@ TEST_F(KitOutlining, vecNoAttrInp) {
   inputs.insert(n);
 
   Function *wrapper = createHelper(
-      inputs, outputs, blocks, bbHeader, bbEntry, bbExit, vmap, m.get(),
+      inputs, outputs, blocks, bbHeader, bbEntry, bbExit, *oa, vmap, m.get(),
       ".test", /*reattachBlocks=*/nullptr, /*taskResumeBlocks=*/nullptr,
       /*sharedEHEntries=*/nullptr, /*oldUnwind=*/nullptr,
       /*unreachableExits=*/nullptr, /*typeMapper=*/nullptr, mat.get());
@@ -453,7 +474,7 @@ TEST_F(KitOutlining, vecAttrInp) {
   inputs.insert(n);
 
   Function *wrapper = createHelper(
-      inputs, outputs, blocks, bbHeader, bbEntry, bbExit, vmap, m.get(),
+      inputs, outputs, blocks, bbHeader, bbEntry, bbExit, *oa, vmap, m.get(),
       ".test", /*reattachBlocks=*/nullptr, /*taskResumeBlocks=*/nullptr,
       /*sharedEHEntries=*/nullptr, /*oldUnwind=*/nullptr,
       /*unreachableExits=*/nullptr, /*typeMapper=*/nullptr, mat.get());

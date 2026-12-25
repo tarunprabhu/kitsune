@@ -17,6 +17,7 @@
 #include "kitsune/Core/Outlining.h"
 #include "kitsune/Core/Functional.h"
 #include "kitsune/Core/UserUtils.h"
+#include "kitsune/Transforms/LoweringUtils.h"
 #include "llvm/IR/DebugInfo.h"
 #include "llvm/IR/InstIterator.h"
 #include "llvm/IR/Module.h"
@@ -40,8 +41,10 @@ Value *KitOutlineMaterializer::materialize(Value *v) {
   Instruction *newSyncReg = syncReg->clone();
   newSyncReg->insertInto(entryBlock, entryBlock->end());
 
-  // Record the entry block as needing remapping
+  // Since we have added a syncregion to the entry block, that block must be
+  // remapped.
   blocksToRemap.insert(entryBlock);
+
   return newSyncReg;
 }
 
@@ -535,12 +538,48 @@ static Function *createFunction(FunctionType *newFuncTy,
   return newFunc;
 }
 
+static void addAlignmentToOutlinedArgs(const ValueSetVector &inputs,
+                                       BasicBlock *header,
+                                       const OutlineAnalyses &oa,
+                                       ValueToValueMapTy &vmap) {
+  LLVMContext &ctx = header->getContext();
+  const DataLayout &dl = header->getDataLayout();
+  for (Value *v : inputs) {
+    // Alignment attributes are not relevant for non-pointer arguments.
+    if (!v->getType()->isPointerTy())
+      continue;
+
+    // Ignore constant pointer arguments. The normal Tapir lowering process
+    // should never add a constant to the input list for a helper function,
+    // because the input list is determined by uses within the outlined blocks
+    // of SSA values defined outside of those outlined blocks. Specific Tapir
+    // targets can add constant inputs to the list, though. We'll rely on the
+    // tapir target to supply appropriate alignment information for this pointer
+    // argument.
+    if (isa<Constant>(v))
+      continue;
+
+    Argument *arg = cast<Argument>(vmap[v]);
+
+    // If the argument already has an alignment attribute, skip it.
+    if (arg->getParamAlign())
+      continue;
+
+    // Add any known alignment information for this argument's value to the
+    // outlined function's parameter.
+    Instruction *ctxI = dyn_cast<Instruction>(v);
+    Align align = getKnownAlignment(v, dl, ctxI, &oa.ac, &oa.dt);
+    if (align >= 1)
+      arg->addAttr(Attribute::getWithAlignment(ctx, align));
+  }
+}
+
 Function *llvm::createHelper(
     const ValueSetVector &inputs, const ValueSetVector &outputs,
     const SmallVectorImpl<BasicBlock *> &blocks, BasicBlock *header,
     const BasicBlock *oldEntry, const BasicBlock *oldExit,
-    ValueToValueMapTy &vmap, Module *destM, const StringRef nameSuffix,
-    SmallPtrSetImpl<BasicBlock *> *reattachBlocks,
+    const OutlineAnalyses &oa, ValueToValueMapTy &vmap, Module *destM,
+    const StringRef nameSuffix, SmallPtrSetImpl<BasicBlock *> *reattachBlocks,
     SmallPtrSetImpl<BasicBlock *> *detachRethrowBlocks,
     SmallPtrSetImpl<BasicBlock *> *sharedEHEntries, const BasicBlock *oldUnwind,
     SmallPtrSetImpl<BasicBlock *> *unreachableExits,
@@ -554,6 +593,10 @@ Function *llvm::createHelper(
 
   // Setup the attributes in newFunc from those in oldFunc.
   cloneAttributesFrom(newFunc, oldFunc, vmap, typeMapper, materializer);
+
+  // Infer alignments from the input values where possible, and add these
+  // alignments to the corresponding arguments of the outlined function.
+  addAlignmentToOutlinedArgs(inputs, header, oa, vmap);
 
   // Update vector-related attributes in the caller and new function. Per the
   // language reference, the min-legal-vector-width must match on both callers
@@ -580,7 +623,7 @@ Function *llvm::createHelper(
   // We do this after we clone the blocks that will constitute the main function
   // body. This is just so the ordering of the blocks will be sane if we have to
   // dump the function and stare at the IR. The vmap must contain an entry for
-  // this before we clone the other blcoks.
+  // this before we clone the other blocks.
   BasicBlock *newExit =
       BasicBlock::Create(ctx, oldExit->getName() + nameSuffix);
   vmap[oldExit] = newExit;
@@ -662,40 +705,4 @@ Function *llvm::createHelper(
     newUnreachable->insertInto(newFunc);
 
   return newFunc;
-}
-
-void llvm::addAlignmentAssumptions(const Function *caller,
-                                   const ValueSetVector &args,
-                                   ValueToValueMapTy &vmap,
-                                   const Instruction *call, AssumptionCache *ac,
-                                   DominatorTree *dt) {
-  LLVMContext &ctx = caller->getContext();
-  const DataLayout &dl = caller->getDataLayout();
-  for (Value *argVal : args) {
-    // Alignment attributes are not relevant for non-pointer arguments.
-    if (!argVal->getType()->isPointerTy())
-      continue;
-
-    // Ignore constant pointer arguments. The normal Tapir lowering process
-    // should never add a constant to the input list for a helper function,
-    // because the input list is determined by uses within the outlined blocks
-    // of SSA values defined outside of those outlined blocks. Specific Tapir
-    // targets can add constant inputs to the list, however. We'll rely on the
-    // tapir target to supply appropriate alignment information for this pointer
-    // argument.
-    if (isa<Constant>(argVal))
-      continue;
-
-    Argument *arg = cast<Argument>(vmap[argVal]);
-
-    // If the argument already has an alignment attribute, skip it.
-    if (arg->getParamAlign())
-      continue;
-
-    // Add any known alignment information for this argument's value to the
-    // outlined function's parameter.
-    Align align = getKnownAlignment(argVal, dl, call, ac, dt);
-    if (align >= 1)
-      arg->addAttr(Attribute::getWithAlignment(ctx, align));
-  }
 }

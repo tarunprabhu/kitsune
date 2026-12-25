@@ -678,15 +678,11 @@ Function *llvm::createHelperForTask(Function &F, Task *T, ValueSet &Args,
         std::make_unique<KitOutlineMaterializer>(
             dyn_cast<Instruction>(DI->getSyncRegion()));
     Helper = createHelper(Args, Outputs, TaskBlocks, Header, Entry,
-                          DI->getContinue(), VMap, DestM, NameSuffix.str(),
+                          DI->getContinue(), OA, VMap, DestM, NameSuffix.str(),
                           &ReattachBlocks, &TaskResumeBlocks, &SharedEHEntries,
                           /*oldUnwind=*/nullptr, &UnreachableExits,
                           /*typeMapper=*/nullptr, Mat.get());
   }
-
-  // Add alignment assumptions to arguments of helper, based on alignment of
-  // values in old function.
-  addAlignmentAssumptions(&F, Args, VMap, DI, &OA.ac, &OA.dt);
 
   // Move allocas in the newly cloned detached CFG to the entry block of the
   // helper.
@@ -896,15 +892,11 @@ Function *llvm::createHelperForTaskFrame(Function &F, Spindle *TF,
     std::unique_ptr<KitOutlineMaterializer> Mat =
         std::make_unique<KitOutlineMaterializer>();
     Helper = createHelper(Args, Outputs, TaskBlocks, Header, Entry, Continue,
-                          VMap, DestM, NameSuffix.str(), &TFEndBlocks,
+                          OA, VMap, DestM, NameSuffix.str(), &TFEndBlocks,
                           &TFResumeBlocks, &SharedEHEntries,
                           /*oldUnwind=*/nullptr, /*unreachableExits=*/nullptr,
                           /*typeMapper=*/nullptr, Mat.get());
   } // end timed region
-
-  // Add alignment assumptions to arguments of helper, based on alignment of
-  // values in old function.
-  addAlignmentAssumptions(&F, Args, VMap, &Header->front(), &OA.ac, &OA.dt);
 
   SmallVector<Instruction *, 4> TaskEnds;
   // Move allocas in the newly cloned detached CFG to the entry block of the
