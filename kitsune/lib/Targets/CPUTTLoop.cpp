@@ -25,7 +25,7 @@ CPUTTLoopProcessor::CPUTTLoopProcessor(TTID tt,
                                        const TTOptions &tto, bool asyncLaunch,
                                        Module &m)
     : LoopOutlineProcessor(m, m, analyses, tto,
-                           CloneFunctionChangeType::GlobalChanges),
+                           CloneFunctionChangeType::LocalChangesOnly),
       tt(tt), asyncLaunch(asyncLaunch) {}
 
 void CPUTTLoopProcessor::setupLoopControlArgs(
