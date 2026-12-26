@@ -39,6 +39,7 @@ class Value;
 /// \addtogroup kitsune
 /// @{
 
+using SmallBBSet = SmallPtrSet<BasicBlock *, 0>;
 using ValueSetVector = SetVector<Value *>;
 
 /// Value materializer for Tapir outlining. This is used when outlining a tapir
@@ -129,19 +130,19 @@ public:
 ///                     will nearly always be an instance of
 ///                     \ref KitOutlineMaterializer that handles sync regions
 ///                     correctly.
-Function *
-createHelper(const ValueSetVector &inputs, const ValueSetVector &outputs,
-             const SmallVectorImpl<BasicBlock *> &blocks, BasicBlock &taskEntry,
-             const BasicBlock &taskPred, const BasicBlock &taskSucc,
-             const OutlineAnalyses &oa, ValueToValueMapTy &vmap, Module &destM,
-             const StringRef nameSuffix = "",
-             SmallPtrSetImpl<BasicBlock *> *reattachBlocks = nullptr,
-             SmallPtrSetImpl<BasicBlock *> *taskResumeBlocks = nullptr,
-             SmallPtrSetImpl<BasicBlock *> *sharedEHEntries = nullptr,
-             const BasicBlock *oldUnwind = nullptr,
-             SmallPtrSetImpl<BasicBlock *> *unreachableExits = nullptr,
-             ValueMapTypeRemapper *typeMapper = nullptr,
-             KitOutlineMaterializer *materializer = nullptr);
+Function *createHelper(
+    const ValueSetVector &inputs, const ValueSetVector &outputs,
+    const SmallVectorImpl<BasicBlock *> &blocks, BasicBlock &taskEntry,
+    const BasicBlock &taskPred, const BasicBlock &taskSucc,
+    const OutlineAnalyses &oa, ValueToValueMapTy &vmap, Module &destM,
+    const StringRef nameSuffix,
+    const SmallPtrSetImpl<BasicBlock *> &reattachBlocks = SmallBBSet(),
+    const SmallPtrSetImpl<BasicBlock *> &taskResumeBlocks = SmallBBSet(),
+    const SmallPtrSetImpl<BasicBlock *> &sharedEHEntries = SmallBBSet(),
+    const BasicBlock *oldUnwind = nullptr,
+    const SmallPtrSetImpl<BasicBlock *> &unreachableExits = SmallBBSet(),
+    ValueMapTypeRemapper *typeMapper = nullptr,
+    KitOutlineMaterializer *materializer = nullptr);
 
 /// @}
 
