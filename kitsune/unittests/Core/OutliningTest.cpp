@@ -123,8 +123,7 @@ TEST_F(KitOutlining, args) {
       inputs, outputs, blocks, *bbHeader, *bbEntry, *bbExit, *oa, vmap, *m,
       ".test", /*reattachBlocks=*/SmallBBSet(),
       /*taskResumeBlocks=*/SmallBBSet(), /*sharedEHEntries=*/SmallBBSet(),
-      /*oldUnwind=*/nullptr, /*unreachableExits=*/SmallBBSet(),
-      /*typeMapper=*/nullptr, mat.get());
+      /*oldUnwind=*/nullptr, /*unreachableExits=*/SmallBBSet(), mat.get());
 
   EXPECT_EQ(wrapper->getName(), "f.outline_header.test");
   EXPECT_EQ(wrapper->getReturnType(), Type::getVoidTy(ctx));
@@ -182,8 +181,7 @@ TEST_F(KitOutlining, funcProps) {
       inputs, outputs, blocks, *bbHeader, *bbEntry, *bbExit, *oa, vmap, *m,
       ".test", /*reattachBlocks=*/SmallBBSet(),
       /*taskResumeBlocks=*/SmallBBSet(), /*sharedEHEntries=*/SmallBBSet(),
-      /*oldUnwind=*/nullptr, /*unreachableExits=*/SmallBBSet(),
-      /*typeMapper=*/nullptr, mat.get());
+      /*oldUnwind=*/nullptr, /*unreachableExits=*/SmallBBSet(), mat.get());
 
   // These attributes are present in the parent function.
   EXPECT_EQ(wrapper->getSection(), "customsec");
@@ -256,8 +254,7 @@ TEST_F(KitOutlining, argProps) {
       inputs, outputs, blocks, *bbHeader, *bbEntry, *bbExit, *oa, vmap, *m,
       ".test", /*reattachBlocks=*/SmallBBSet(),
       /*taskResumeBlocks=*/SmallBBSet(), /*sharedEHEntries=*/SmallBBSet(),
-      /*oldUnwind=*/nullptr, /*unreachableExits=*/SmallBBSet(),
-      /*typeMapper=*/nullptr, mat.get());
+      /*oldUnwind=*/nullptr, /*unreachableExits=*/SmallBBSet(), mat.get());
 
   EXPECT_TRUE(f->hasFnAttribute(Attribute::Memory));
   EXPECT_FALSE(wrapper->hasFnAttribute(Attribute::Memory));
@@ -322,8 +319,7 @@ TEST_F(KitOutlining, retProps) {
       inputs, outputs, blocks, *bbHeader, *bbEntry, *bbExit, *oa, vmap, *m,
       ".test", /*reattachBlocks=*/SmallBBSet(),
       /*taskResumeBlocks=*/SmallBBSet(), /*sharedEHEntries=*/SmallBBSet(),
-      /*oldUnwind=*/nullptr, /*unreachableExits=*/SmallBBSet(),
-      /*typeMapper=*/nullptr, mat.get());
+      /*oldUnwind=*/nullptr, /*unreachableExits=*/SmallBBSet(), mat.get());
 
   // Attributes from the return type of the source function should not be
   // present on the wrapper function.
@@ -378,8 +374,7 @@ TEST_F(KitOutlining, funcPropsGlobal) {
       inputs, outputs, blocks, *bbHeader, *bbEntry, *bbExit, *oa, vmap, *m,
       ".test", /*reattachBlocks=*/SmallBBSet(),
       /*taskResumeBlocks=*/SmallBBSet(), /*sharedEHEntries=*/SmallBBSet(),
-      /*oldUnwind=*/nullptr, /*unreachableExits=*/SmallBBSet(),
-      /*typeMapper=*/nullptr, mat.get());
+      /*oldUnwind=*/nullptr, /*unreachableExits=*/SmallBBSet(), mat.get());
 
   EXPECT_EQ(wrapper->getPersonalityFn(), personality);
   EXPECT_EQ(wrapper->getPrefixData(), prefix);
@@ -431,8 +426,7 @@ TEST_F(KitOutlining, vecNoAttrInp) {
       inputs, outputs, blocks, *bbHeader, *bbEntry, *bbExit, *oa, vmap, *m,
       ".test", /*reattachBlocks=*/SmallBBSet(),
       /*taskResumeBlocks=*/SmallBBSet(), /*sharedEHEntries=*/SmallBBSet(),
-      /*oldUnwind=*/nullptr, /*unreachableExits=*/SmallBBSet(),
-      /*typeMapper=*/nullptr, mat.get());
+      /*oldUnwind=*/nullptr, /*unreachableExits=*/SmallBBSet(), mat.get());
 
   EXPECT_FALSE(f->hasFnAttribute("min-legal-vector-width"));
   EXPECT_FALSE(wrapper->hasFnAttribute("min-legal-vector-width"));
@@ -483,8 +477,7 @@ TEST_F(KitOutlining, vecAttrInp) {
       inputs, outputs, blocks, *bbHeader, *bbEntry, *bbExit, *oa, vmap, *m,
       ".test", /*reattachBlocks=*/SmallBBSet(),
       /*taskResumeBlocks=*/SmallBBSet(), /*sharedEHEntries=*/SmallBBSet(),
-      /*oldUnwind=*/nullptr, /*unreachableExits=*/SmallBBSet(),
-      /*typeMapper=*/nullptr, mat.get());
+      /*oldUnwind=*/nullptr, /*unreachableExits=*/SmallBBSet(), mat.get());
 
   StringRef a = "min-legal-vector-width";
   EXPECT_TRUE(f->hasFnAttribute(a));

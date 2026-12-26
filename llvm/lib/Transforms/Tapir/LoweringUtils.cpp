@@ -679,8 +679,7 @@ Function *llvm::createHelperForTask(Function &F, Task *T, ValueSet &Args,
     Helper = createHelper(Args, Outputs, TaskBlocks, *Header, *Entry, *Continue,
                           OA, VMap, *DestM, NameSuffix.str(), ReattachBlocks,
                           TaskResumeBlocks, SharedEHEntries,
-                          /*oldUnwind=*/nullptr, UnreachableExits,
-                          /*typeMapper=*/nullptr, Mat.get());
+                          /*oldUnwind=*/nullptr, UnreachableExits, Mat.get());
   }
 
   // Move allocas in the newly cloned detached CFG to the entry block of the
@@ -892,8 +891,7 @@ Function *llvm::createHelperForTaskFrame(Function &F, Spindle *TF,
     Helper = createHelper(
         Args, Outputs, TaskBlocks, *Header, *Entry, *Continue, OA, VMap, *DestM,
         NameSuffix.str(), TFEndBlocks, TFResumeBlocks, SharedEHEntries,
-        /*oldUnwind=*/nullptr, /*unreachableExits=*/SmallBBSet(),
-        /*typeMapper=*/nullptr, Mat.get());
+        /*oldUnwind=*/nullptr, /*unreachableExits=*/SmallBBSet(), Mat.get());
   } // end timed region
 
   SmallVector<Instruction *, 4> TaskEnds;
