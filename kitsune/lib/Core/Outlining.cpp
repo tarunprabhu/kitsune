@@ -57,8 +57,7 @@ Value *KitOutlineMaterializer::materialize(Value *v) {
 // specific to tapir outlining.
 static void cloneBasicBlocksInto(
     Function *newFunc, const Function *oldFunc, ArrayRef<BasicBlock *> blocks,
-    ValueToValueMapTy &vmap, RemapFlags remapFlag,
-    SmallPtrSetImpl<BasicBlock *> *reattachBlocks,
+    ValueToValueMapTy &vmap, SmallPtrSetImpl<BasicBlock *> *reattachBlocks,
     SmallPtrSetImpl<BasicBlock *> *taskResumeBlocks,
     SmallPtrSetImpl<BasicBlock *> *sharedEHEntries,
     ValueMapTypeRemapper *typeMapper, KitOutlineMaterializer *materializer,
@@ -147,10 +146,10 @@ static void cloneBasicBlocksInto(
     LLVM_DEBUG(dbgs() << "In block " << newBB->getName() << "\n");
     for (Instruction &newInst : *newBB) {
       LLVM_DEBUG(dbgs() << "  Remapping " << newInst << "\n");
-      RemapInstruction(&newInst, vmap, remapFlag, typeMapper, materializer,
+      RemapInstruction(&newInst, vmap, RF_None, typeMapper, materializer,
                        shouldNotCloneMD);
       RemapDbgRecordRange(newInst.getModule(), newInst.getDbgRecordRange(),
-                          vmap, remapFlag, typeMapper, materializer,
+                          vmap, RF_None, typeMapper, materializer,
                           shouldNotCloneMD);
     }
   }
@@ -162,10 +161,10 @@ static void cloneBasicBlocksInto(
       BasicBlock *bb = materializer->popBlockToRemap();
       for (Instruction &inst : *bb) {
         LLVM_DEBUG(dbgs() << "  Remapping " << inst << "\n");
-        RemapInstruction(&inst, vmap, remapFlag, typeMapper, materializer,
+        RemapInstruction(&inst, vmap, RF_None, typeMapper, materializer,
                          shouldNotCloneMD);
         RemapDbgRecordRange(inst.getModule(), inst.getDbgRecordRange(), vmap,
-                            remapFlag, typeMapper, materializer,
+                            RF_None, typeMapper, materializer,
                             shouldNotCloneMD);
       }
     }
@@ -283,7 +282,7 @@ static void cloneFunctionBlocksInto(
   CloneFunctionMetadataInto(*newFunc, *oldFunc, vmap, RF_None, typeMapper,
                             materializer, &shouldNotCloneMD);
 
-  cloneBasicBlocksInto(newFunc, oldFunc, blocks, vmap, RF_None, reattachBlocks,
+  cloneBasicBlocksInto(newFunc, oldFunc, blocks, vmap, reattachBlocks,
                        taskResumeBlocks, sharedEHEntries, typeMapper,
                        materializer, &shouldNotCloneMD);
 
@@ -365,9 +364,9 @@ static void cloneAttributesFrom(Function *newFunc, const Function *oldFunc,
   // Fix up the personality function and any prefix and prologue data that got
   // copied over.
   const RemapFlags funcDataRemapFlag =
-      (changeType > CloneFunctionChangeType::LocalChangesOnly)
-          ? RF_None
-          : RF_NoModuleLevelChanges;
+      (changeType == CloneFunctionChangeType::LocalChangesOnly)
+          ? RF_NoModuleLevelChanges
+          : RF_None;
 
   if (oldFunc->hasPersonalityFn())
     newFunc->setPersonalityFn(MapValue(oldFunc->getPersonalityFn(), vmap,
