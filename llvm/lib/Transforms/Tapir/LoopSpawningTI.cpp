@@ -1459,7 +1459,7 @@ Function *LoopSpawningImpl::createHelperForTapirLoop(
         Args, Outputs, TLBlocks, *Header, *Preheader, *TL->getExitBlock(), OA,
         VMap, *DestM, NameSuffix.str(),
         /*reattachBlocks=*/SmallBBSet(), DetachedRethrowBlocks, SharedEHEntries,
-        TL->getUnwindDest(), UnreachableExits, /*typeMapper=*/nullptr, Mat);
+        TL->getUnwindDest(), UnreachableExits, Mat);
   } // end timed region
 
   // If the Tapir loop has no unwind destination, then the outlined function

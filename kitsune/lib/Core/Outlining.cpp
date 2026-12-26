@@ -61,7 +61,6 @@ cloneBasicBlocksInto(Function &newFunc, const Function &oldFunc,
                      const SmallPtrSetImpl<BasicBlock *> &reattachBlocks,
                      const SmallPtrSetImpl<BasicBlock *> &taskResumeBlocks,
                      const SmallPtrSetImpl<BasicBlock *> &sharedEHEntries,
-                     ValueMapTypeRemapper *typeMapper,
                      KitOutlineMaterializer *materializer,
                      const MetadataPredicate *shouldNotCloneMD) {
   // Get the predecessors of any abnormal exit blocks
@@ -141,11 +140,12 @@ cloneBasicBlocksInto(Function &newFunc, const Function &oldFunc,
     LLVM_DEBUG(dbgs() << "In block " << newBB->getName() << "\n");
     for (Instruction &newInst : *newBB) {
       LLVM_DEBUG(dbgs() << "  Remapping " << newInst << "\n");
-      RemapInstruction(&newInst, vmap, RF_None, typeMapper, materializer,
+      RemapInstruction(&newInst, vmap, RF_None,
+                       /*ValueMapTypeRemapper=*/nullptr, materializer,
                        shouldNotCloneMD);
       RemapDbgRecordRange(newInst.getModule(), newInst.getDbgRecordRange(),
-                          vmap, RF_None, typeMapper, materializer,
-                          shouldNotCloneMD);
+                          vmap, RF_None, /*ValueMapTypeRemapper=*/nullptr,
+                          materializer, shouldNotCloneMD);
     }
   }
 
@@ -156,11 +156,11 @@ cloneBasicBlocksInto(Function &newFunc, const Function &oldFunc,
       BasicBlock *bb = materializer->popBlockToRemap();
       for (Instruction &inst : *bb) {
         LLVM_DEBUG(dbgs() << "  Remapping " << inst << "\n");
-        RemapInstruction(&inst, vmap, RF_None, typeMapper, materializer,
-                         shouldNotCloneMD);
+        RemapInstruction(&inst, vmap, RF_None, /*ValueMapTypeRemapper=*/nullptr,
+                         materializer, shouldNotCloneMD);
         RemapDbgRecordRange(inst.getModule(), inst.getDbgRecordRange(), vmap,
-                            RF_None, typeMapper, materializer,
-                            shouldNotCloneMD);
+                            RF_None, /*ValueMapTypeRemapper=*/nullptr,
+                            materializer, shouldNotCloneMD);
       }
     }
   }
@@ -228,7 +228,6 @@ cloneFunctionBlocksInto(Function &newFunc, const Function &oldFunc,
                         const SmallPtrSetImpl<BasicBlock *> &reattachBlocks,
                         const SmallPtrSetImpl<BasicBlock *> &taskResumeBlocks,
                         const SmallPtrSetImpl<BasicBlock *> &sharedEHEntries,
-                        ValueMapTypeRemapper *typeMapper,
                         KitOutlineMaterializer *materializer) {
   Module *newM = newFunc.getParent();
   const Module *oldM = oldFunc.getParent();
@@ -276,12 +275,13 @@ cloneFunctionBlocksInto(Function &newFunc, const Function &oldFunc,
   MetadataPredicate shouldNotCloneMD =
       createShouldNotCloneMDPredicate(oldFunc, changeType);
 
-  CloneFunctionMetadataInto(newFunc, oldFunc, vmap, RF_None, typeMapper,
-                            materializer, &shouldNotCloneMD);
+  CloneFunctionMetadataInto(newFunc, oldFunc, vmap, RF_None,
+                            /*ValueMapTypeRemapper=*/nullptr, materializer,
+                            &shouldNotCloneMD);
 
   cloneBasicBlocksInto(newFunc, oldFunc, blocks, vmap, reattachBlocks,
-                       taskResumeBlocks, sharedEHEntries, typeMapper,
-                       materializer, &shouldNotCloneMD);
+                       taskResumeBlocks, sharedEHEntries, materializer,
+                       &shouldNotCloneMD);
 
   // If we are cloning into the same module, there is no need to update the
   // debug info. The top-level debug info units will still be valid.
@@ -319,8 +319,8 @@ cloneFunctionBlocksInto(Function &newFunc, const Function &oldFunc,
     collectDebugInfoFromInstructions(oldFunc, diFinder);
 
     for (DICompileUnit *unit : diFinder.compile_units()) {
-      MDNode *mUnit =
-          MapMetadata(unit, vmap, RF_None, typeMapper, materializer);
+      MDNode *mUnit = MapMetadata(
+          unit, vmap, RF_None, /*ValueMapTypeRemapper=*/nullptr, materializer);
       if (visited.insert(mUnit).second)
         nmd->addOperand(mUnit);
     }
@@ -331,7 +331,6 @@ cloneFunctionBlocksInto(Function &newFunc, const Function &oldFunc,
 // the source function, \p oldFunc.
 static void cloneAttributesFrom(Function &newFunc, const Function &oldFunc,
                                 ValueToValueMapTy &vmap,
-                                ValueMapTypeRemapper *typeMapper,
                                 KitOutlineMaterializer *materializer) {
   const Module *oldM = oldFunc.getParent();
   const Module *newM = newFunc.getParent();
@@ -365,14 +364,14 @@ static void cloneAttributesFrom(Function &newFunc, const Function &oldFunc,
           : RF_None;
 
   if (oldFunc.hasPersonalityFn())
-    newFunc.setPersonalityFn(MapValue(oldFunc.getPersonalityFn(), vmap,
-                                      funcDataRemapFlag, typeMapper,
-                                      materializer));
+    newFunc.setPersonalityFn(
+        MapValue(oldFunc.getPersonalityFn(), vmap, funcDataRemapFlag,
+                 /*ValueMapTypeRemapper=*/nullptr, materializer));
 
   if (oldFunc.hasPrefixData())
-    newFunc.setPrefixData(MapValue(oldFunc.getPrefixData(), vmap,
-                                   funcDataRemapFlag, typeMapper,
-                                   materializer));
+    newFunc.setPrefixData(
+        MapValue(oldFunc.getPrefixData(), vmap, funcDataRemapFlag,
+                 /*ValueMapTypeRemapper=*/nullptr, materializer));
 
   // TODO: We cannot preserve prologue data, so just delete it for now. Once we
   // know that we can, it should be mapped similar to the personality function
@@ -565,18 +564,19 @@ static void addAlignmentToOutlinedArgs(const ValueSetVector &inputs,
   }
 }
 
-Function *llvm::createHelper(
-    const ValueSetVector &inputs, const ValueSetVector &outputs,
-    const SmallVectorImpl<BasicBlock *> &blocks, BasicBlock &taskEntry,
-    const BasicBlock &taskPred, const BasicBlock &taskSucc,
-    const OutlineAnalyses &oa, ValueToValueMapTy &vmap, Module &destM,
-    const StringRef nameSuffix,
-    const SmallPtrSetImpl<BasicBlock *> &reattachBlocks,
-    const SmallPtrSetImpl<BasicBlock *> &detachRethrowBlocks,
-    const SmallPtrSetImpl<BasicBlock *> &sharedEHEntries,
-    const BasicBlock *oldUnwind,
-    const SmallPtrSetImpl<BasicBlock *> &unreachableExits,
-    ValueMapTypeRemapper *typeMapper, KitOutlineMaterializer *materializer) {
+Function *
+llvm::createHelper(const ValueSetVector &inputs, const ValueSetVector &outputs,
+                   const SmallVectorImpl<BasicBlock *> &blocks,
+                   BasicBlock &taskEntry, const BasicBlock &taskPred,
+                   const BasicBlock &taskSucc, const OutlineAnalyses &oa,
+                   ValueToValueMapTy &vmap, Module &destM,
+                   const StringRef nameSuffix,
+                   const SmallPtrSetImpl<BasicBlock *> &reattachBlocks,
+                   const SmallPtrSetImpl<BasicBlock *> &detachRethrowBlocks,
+                   const SmallPtrSetImpl<BasicBlock *> &sharedEHEntries,
+                   const BasicBlock *oldUnwind,
+                   const SmallPtrSetImpl<BasicBlock *> &unreachableExits,
+                   KitOutlineMaterializer *materializer) {
   assert(taskEntry.getParent() &&
          "Entry block of tapir task being outlined is in a function");
 
@@ -592,7 +592,7 @@ Function *llvm::createHelper(
   assert(oldFunc.getParent() && "Source function is in a module");
 
   // Setup the attributes in newFunc from those in oldFunc.
-  cloneAttributesFrom(newFunc, oldFunc, vmap, typeMapper, materializer);
+  cloneAttributesFrom(newFunc, oldFunc, vmap, materializer);
 
   // Infer alignments from the input values where possible, and add these
   // alignments to the corresponding arguments of the outlined function.
@@ -644,8 +644,7 @@ Function *llvm::createHelper(
 
   // Clone blocks into the new function.
   cloneFunctionBlocksInto(newFunc, oldFunc, blocks, vmap, reattachBlocks,
-                          detachRethrowBlocks, sharedEHEntries, typeMapper,
-                          materializer);
+                          detachRethrowBlocks, sharedEHEntries, materializer);
 
   // Add a branch in the new function to the cloned task entry block. Set the
   // debug location of this branch to match the first debug location in the

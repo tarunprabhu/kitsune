@@ -125,7 +125,6 @@ public:
 /// \param unreachableExits Since Kitsune does not support exceptions, this will
 ///                         always be null. But it would be nice to figure out
 ///                         what it would otherwise contain.
-/// \param typeMapper An optional mapper for types of the values being outlined.
 /// \param materializer An optional Kitsune-specific value materializer. This
 ///                     will nearly always be an instance of
 ///                     \ref KitOutlineMaterializer that handles sync regions
@@ -141,7 +140,6 @@ Function *createHelper(
     const SmallPtrSetImpl<BasicBlock *> &sharedEHEntries = SmallBBSet(),
     const BasicBlock *oldUnwind = nullptr,
     const SmallPtrSetImpl<BasicBlock *> &unreachableExits = SmallBBSet(),
-    ValueMapTypeRemapper *typeMapper = nullptr,
     KitOutlineMaterializer *materializer = nullptr);
 
 /// @}
