@@ -65,68 +65,68 @@ det.cont.i.i.ls2:                                 ; preds = %if.then.tf.i.i.i.i.
 
 ; CHECK-LABEL: define {{.*}}void @_Z6kmeansIFdRKN6parlay8sequenceIdNS0_9allocatorIdEELb0EEES6_EEDaRNS1_IS4_NS2_IS4_EELb0EEEiRT_d.outline_pfor.cond.i.i.i182.ls2.outline_if.then.tf.i.i.i.i.ls2.tf.otf1
 ; CHECK: (ptr {{.*}}%[[CMP5_NOT_ARG:.+]])
-; CHECK: if.then.tf.i.i.i.i.ls2.tf.otf1:
+; CHECK: if.then.tf.i.i.i.i.ls2.tf:
 ; CHECK-NEXT: %[[CMP5_NOT_VAL:.+]] = icmp ugt i48 0, 0
 ; CHECK-NEXT: store i1 %[[CMP5_NOT_VAL]], ptr %[[CMP5_NOT_ARG]]
 ; CHECK-NEXT: call void @__cilkrts_enter_frame(
 ; CHECK-NEXT: %[[TAPIR_RT_START:.+]] = call token @llvm.tapir.runtime.start()
-; CHECK-NEXT: br label %det.cont.i.i.ls2.otf1
+; CHECK-NEXT: br label %det.cont.i.i.ls2
 
-; CHECK: det.cont.i.i.ls2.otf1:
+; CHECK: det.cont.i.i.ls2:
 ; CHECK-NEXT: call void @__cilk_parent_epilogue(
 ; CHECK-NEXT: call void @llvm.tapir.runtime.end(token %[[TAPIR_RT_START]])
-; CHECK-NEXT: br label %det.cont.i.i.ls2.tfend.otf1
+; CHECK-NEXT: br label %det.cont.i.i.ls2.tfend
 
-; CHECK: det.cont.i.i.ls2.tfend.otf1:
+; CHECK: det.cont.i.i.ls2.tfend:
 ; CHECK-NEXT: ret void
 
 ; CHECK-LABEL: define {{.*}}void @_Z6kmeansIFdRKN6parlay8sequenceIdNS0_9allocatorIdEELb0EEES6_EEDaRNS1_IS4_NS2_IS4_EELb0EEEiRT_d.outline_pfor.cond.i.i.i182.ls2.outline_det.cont.i.i.ls2.tf.otf1
 ; CHECK: (i1 %[[ARG:.+]])
-; CHECK: det.cont.i.i.ls2.tf.otf1:
-; CHECK-NEXT: br i1 %[[ARG]], label %if.else11.i.i1520.ls2.otf1, label %.noexc857.ls2.otf1
+; CHECK: det.cont.i.i.ls2.tf:
+; CHECK-NEXT: br i1 %[[ARG]], label %if.else11.i.i1520.ls2, label %.noexc857.ls2
 
-; CHECK: .noexc857.ls2.otf1:
-; CHECK-NEXT: br label %.noexc857.ls2.tfend.otf1
+; CHECK: .noexc857.ls2:
+; CHECK-NEXT: br label %.noexc857.ls2.tfend
 
-; CHECK: if.else11.i.i1520.ls2.otf1:
+; CHECK: if.else11.i.i1520.ls2:
 ; CHECK-NEXT: call void @__cilkrts_enter_frame(
 ; CHECK-NEXT: %[[TAPIR_RT_START:.+]] = call token @llvm.tapir.runtime.start()
-; CHECK-NEXT: br label %invoke.cont29.i.i1531.ls2.otf1
+; CHECK-NEXT: br label %invoke.cont29.i.i1531.ls2
 
-; CHECK: invoke.cont29.i.i1531.ls2.otf1:
+; CHECK: invoke.cont29.i.i1531.ls2:
 ; CHECK-NEXT: call void @__cilk_parent_epilogue(
 ; CHECK-NEXT: call void @llvm.tapir.runtime.end(token %[[TAPIR_RT_START]])
-; CHECK-NEXT: br label %.noexc857.ls2.otf1
+; CHECK-NEXT: br label %.noexc857.ls2
 
-; CHECK: .noexc857.ls2.tfend.otf1:
+; CHECK: .noexc857.ls2.tfend:
 ; CHECK-NEXT: ret void
 
 ; CHECK-LABEL: define {{.*}}void @_Z6kmeansIFdRKN6parlay8sequenceIdNS0_9allocatorIdEELb0EEES6_EEDaRNS1_IS4_NS2_IS4_EELb0EEEiRT_d.outline_pfor.cond.i.i.i182.ls2.outline_invoke.cont61.tf.i.i.ls2.tf.otf0()
-; CHECK: invoke.cont61.tf.i.i.ls2.otf0:
+; CHECK: invoke.cont61.tf.i.i.ls2:
 ; CHECK-NEXT: %[[CMP5_NOT_ALLOCA:.+]] = alloca i1
-; CHECK-NEXT: br label %invoke.cont61.tf.i.i.ls2.tf.otf0
+; CHECK-NEXT: br label %invoke.cont61.tf.i.i.ls2.tf
 
-; CHECK: invoke.cont61.tf.i.i.ls2.tf.otf0:
+; CHECK: invoke.cont61.tf.i.i.ls2.tf:
 ; CHECK-NEXT: call void @llvm.lifetime.start.p0(ptr %[[CMP5_NOT_ALLOCA]])
-; CHECK-NEXT: br i1 false, label %if.then.tf.i.i.i.i.ls2.otf0, label %for.cond.preheader.i.i.i.i.ls2.otf0
+; CHECK-NEXT: br i1 false, label %if.then.tf.i.i.i.i.ls2, label %for.cond.preheader.i.i.i.i.ls2
 
-; CHECK: for.cond.preheader.i.i.i.i.ls2.otf0:
+; CHECK: for.cond.preheader.i.i.i.i.ls2:
 ; CHECK-NEXT: call void @llvm.lifetime.end.p0(ptr %[[CMP5_NOT_ALLOCA]])
-; CHECK-NEXT: br label %for.cond.preheader.i.i.i.i.ls2.tfend.otf0
+; CHECK-NEXT: br label %for.cond.preheader.i.i.i.i.ls2.tfend
 
-; CHECK: if.then.tf.i.i.i.i.ls2.otf0:
+; CHECK: if.then.tf.i.i.i.i.ls2:
 ; CHECK-NEXT: call {{.*}}void @_Z6kmeansIFdRKN6parlay8sequenceIdNS0_9allocatorIdEELb0EEES6_EEDaRNS1_IS4_NS2_IS4_EELb0EEEiRT_d.outline_pfor.cond.i.i.i182.ls2.outline_if.then.tf.i.i.i.i.ls2.tf.otf1(ptr %[[CMP5_NOT_ALLOCA]])
-; CHECK-NEXT: br label %det.cont.i.i.ls2.tfend.otf0
+; CHECK-NEXT: br label %det.cont.i.i.ls2.tfend
 
-; CHECK: det.cont.i.i.ls2.tfend.otf0:
+; CHECK: det.cont.i.i.ls2.tfend:
 ; CHECK-NEXT: %[[CMP5_NOT_LOAD:.+]] = load i1, ptr %[[CMP5_NOT_ALLOCA]]
 ; CHECK-NEXT: call fastcc void @_Z6kmeansIFdRKN6parlay8sequenceIdNS0_9allocatorIdEELb0EEES6_EEDaRNS1_IS4_NS2_IS4_EELb0EEEiRT_d.outline_pfor.cond.i.i.i182.ls2.outline_det.cont.i.i.ls2.tf.otf1(i1 %[[CMP5_NOT_LOAD]])
-; CHECK-NEXT: br label %.noexc857.ls2.tfend.otf0
+; CHECK-NEXT: br label %.noexc857.ls2.tfend
 
-; CHECK: .noexc857.ls2.tfend.otf0:
+; CHECK: .noexc857.ls2.tfend:
 ; CHECK-NEXT: unreachable
 
-; CHECK: for.cond.preheader.i.i.i.i.ls2.tfend.otf0
+; CHECK: for.cond.preheader.i.i.i.i.ls2.tfend
 ; CHECK-NEXT: ret void
 
 ; uselistorder directives

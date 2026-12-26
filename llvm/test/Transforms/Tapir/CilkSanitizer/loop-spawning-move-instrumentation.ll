@@ -425,9 +425,9 @@ cleanup:                                          ; preds = %pfor.cond.cleanup, 
 
 ; CHECK: call void @__csan_detach(
 ; CHECK: call void @__csan_task(
-; CHECK: br label %pfor.cond.ls1
+; CHECK: br label %pfor.cond
 
-; CHECK: pfor.inc.ls1:
+; CHECK: pfor.inc:
 ; CHECK: call void @__csan_task_exit(
 ; CHECK: call void @__csan_detach_continue(
 ; CHECK: sync within
@@ -642,9 +642,9 @@ csi.cleanup:                                      ; preds = %entry
 
 ; CHECK: call void @__csan_detach(
 ; CHECK: call void @__csan_task(
-; CHECK: br label %pfor.cond.ls1
+; CHECK: br label %pfor.cond
 
-; CHECK: pfor.inc.ls1:
+; CHECK: pfor.inc:
 ; CHECK: call void @__csan_task_exit(
 ; CHECK: call void @__csan_detach_continue(
 ; CHECK: sync within

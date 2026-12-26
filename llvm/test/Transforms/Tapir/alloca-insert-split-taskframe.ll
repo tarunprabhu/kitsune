@@ -90,23 +90,23 @@ det.achd.i.i.ls2:                                 ; preds = %invoke.cont61.tf.i.
 ; CHECK: call void @__cilkrts_detach(
 ; CHECK: ret void
 
-; CHECK-LABEL: define {{.*}}void @_Z6kmeansIFdRKN6parlay8sequenceIdNS0_9allocatorIdEELb0EEES6_EEDaRNS1_IS4_NS2_IS4_EELb0EEEiRT_d.outline_pfor.cond.i.i.i182.ls2.outline_invoke.cont61.tf.i.i.ls2.tf.tf.otf1(ptr {{.*}}%call.i.i.i.i31.i874.ls2.otf1)
+; CHECK-LABEL: define {{.*}}void @_Z6kmeansIFdRKN6parlay8sequenceIdNS0_9allocatorIdEELb0EEES6_EEDaRNS1_IS4_NS2_IS4_EELb0EEEiRT_d.outline_pfor.cond.i.i.i182.ls2.outline_invoke.cont61.tf.i.i.ls2.tf.tf.otf1(ptr {{.*}}%call.i.i.i.i31.i874.ls2)
 
-; CHECK: invoke.cont61.tf.i.i.ls2.tf.tf.otf1:
-; CHECK: %[[ADDR:.+]] = getelementptr %"struct.parlay::sequence_internal::sequence_base<double, parlay::allocator<double>, false>::storage_impl::capacitated_buffer::header", ptr %call.i.i.i.i31.i874.ls2.otf1, i64 0, i32 1
+; CHECK: invoke.cont61.tf.i.i.ls2.tf.tf:
+; CHECK: %[[ADDR:.+]] = getelementptr %"struct.parlay::sequence_internal::sequence_base<double, parlay::allocator<double>, false>::storage_impl::capacitated_buffer::header", ptr %call.i.i.i.i31.i874.ls2, i64 0, i32 1
 ; CHECK-NEXT: call void @__cilkrts_enter_frame(
 ; CHECK-NEXT: %[[TAPIR_RT_START:.+]] = call token @llvm.tapir.runtime.start()
 ; CHECK-NEXT: call i32 @__cilk_prepare_spawn(
 
 ; CHECK: invoke {{.*}}void @_Z6kmeansIFdRKN6parlay8sequenceIdNS0_9allocatorIdEELb0EEES6_EEDaRNS1_IS4_NS2_IS4_EELb0EEEiRT_d.outline_pfor.cond.i.i.i182.ls2.outline_det.achd.i.i.ls2.otd1(
-; CHECK-NEXT: to label %det.cont.i.i.ls2.otf1 unwind label %lpad17.i.i.ls2.otf1
+; CHECK-NEXT: to label %det.cont.i.i.ls2 unwind label %lpad17.i.i.ls2
 
-; CHECK: lpad17.i.i.ls2.otf1:
+; CHECK: lpad17.i.i.ls2:
 ; CHECK: landingpad
 ; CHECK: call void @llvm.tapir.runtime.end(token %[[TAPIR_RT_START]])
 ; CHECK-NEXT: unreachable
 
-; CHECK: det.cont.i.i.ls2.otf1:
+; CHECK: det.cont.i.i.ls2:
 ; CHECK-NEXT: call void @__cilk_sync(
 
 ; CHECK: ret void
@@ -117,31 +117,31 @@ det.achd.i.i.ls2:                                 ; preds = %invoke.cont61.tf.i.
 ; CHECK: ret void
 
 ; CHECK-LABEL: define {{.*}}void @_Z6kmeansIFdRKN6parlay8sequenceIdNS0_9allocatorIdEELb0EEES6_EEDaRNS1_IS4_NS2_IS4_EELb0EEEiRT_d.outline_pfor.cond.i.i.i182.ls2.outline_invoke.cont.i.i.i.i.i266.i.i.ls2.tf.otf1()
-; CHECK: invoke.cont.i.i.i.i.i266.i.i.ls2.tf.otf1:
+; CHECK: invoke.cont.i.i.i.i.i266.i.i.ls2.tf:
 ; CHECK: call void @__cilkrts_enter_frame(
 ; CHECK-NEXT: %[[TAPIR_RT_START:.+]] = call token @llvm.tapir.runtime.start()
 ; CHECK-NEXT: call i32 @__cilk_prepare_spawn(
 
 ; CHECK: invoke {{.*}}void @_Z6kmeansIFdRKN6parlay8sequenceIdNS0_9allocatorIdEELb0EEES6_EEDaRNS1_IS4_NS2_IS4_EELb0EEEiRT_d.outline_pfor.cond.i.i.i182.ls2.outline_det.achd.i.i1532.ls2.otd1(
-; CHECK-NEXT: to label %det.cont.i.i1526.ls2.otf1 unwind label %lpad17.i.i1523.ls2.otf1
+; CHECK-NEXT: to label %det.cont.i.i1526.ls2 unwind label %lpad17.i.i1523.ls2
 
-; CHECK: lpad17.i.i1523.ls2.otf1:
+; CHECK: lpad17.i.i1523.ls2:
 ; CHECK-NEXT: landingpad
 ; CHECK: call void @llvm.tapir.runtime.end(token %[[TAPIR_RT_START]])
 ; CHECK-NEXT: unreachable
 
-; CHECK: det.cont.i.i1526.ls2.otf1:
+; CHECK: det.cont.i.i1526.ls2:
 ; CHECK-NEXT: call void @__cilk_sync(
 
 ; CHECK: ret void
 
-; CHECK-LABEL: define {{.*}}void @_Z6kmeansIFdRKN6parlay8sequenceIdNS0_9allocatorIdEELb0EEES6_EEDaRNS1_IS4_NS2_IS4_EELb0EEEiRT_d.outline_pfor.cond.i.i.i182.ls2.outline_invoke.cont61.tf.i.i.ls2.tf.otf0(ptr align 1 %call.i.i.i.i31.i874.ls2.otf0)
+; CHECK-LABEL: define {{.*}}void @_Z6kmeansIFdRKN6parlay8sequenceIdNS0_9allocatorIdEELb0EEES6_EEDaRNS1_IS4_NS2_IS4_EELb0EEEiRT_d.outline_pfor.cond.i.i.i182.ls2.outline_invoke.cont61.tf.i.i.ls2.tf.otf0(ptr align 1 %call.i.i.i.i31.i874.ls2)
 
 ; CHECK: call void @__cilkrts_enter_frame(
 ; CHECK-NEXT: %[[TAPIR_RT_START:.+]] = call token @llvm.tapir.runtime.start()
 ; CHECK-NEXT: call void @__cilk_parent_epilogue(
 ; CHECK-NEXT: call void @llvm.tapir.runtime.end(token %[[TAPIR_RT_START]])
-; CHECK-NEXT: call {{.*}}void @_Z6kmeansIFdRKN6parlay8sequenceIdNS0_9allocatorIdEELb0EEES6_EEDaRNS1_IS4_NS2_IS4_EELb0EEEiRT_d.outline_pfor.cond.i.i.i182.ls2.outline_invoke.cont61.tf.i.i.ls2.tf.tf.otf1(ptr %call.i.i.i.i31.i874.ls2.otf0)
+; CHECK-NEXT: call {{.*}}void @_Z6kmeansIFdRKN6parlay8sequenceIdNS0_9allocatorIdEELb0EEES6_EEDaRNS1_IS4_NS2_IS4_EELb0EEEiRT_d.outline_pfor.cond.i.i.i182.ls2.outline_invoke.cont61.tf.i.i.ls2.tf.tf.otf1(ptr %call.i.i.i.i31.i874.ls2)
 
 ; CHECK: call {{.*}}void @_Z6kmeansIFdRKN6parlay8sequenceIdNS0_9allocatorIdEELb0EEES6_EEDaRNS1_IS4_NS2_IS4_EELb0EEEiRT_d.outline_pfor.cond.i.i.i182.ls2.outline_invoke.cont.i.i.i.i.i266.i.i.ls2.tf.otf1()
 

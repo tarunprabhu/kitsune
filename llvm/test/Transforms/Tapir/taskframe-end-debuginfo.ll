@@ -1004,7 +1004,7 @@ if.end:                                           ; preds = %_ZL14quickSort_test
 
 ; CHECK: define internal fastcc void @_Z24suffixArrayInternal_testPhlPSt4pairIjjEjPjP3segj.outline_if.else.tf.tf.tf.otf0(
 ; CHECK: %[[SF:.+]] = alloca %struct.__cilkrts_stack_frame
-; CHECK: _ZL14quickSort_testISt4pairIjjE9pairCompFjEvPT_T1_T0_.exit.tfend.tfend.otf0:
+; CHECK: _ZL14quickSort_testISt4pairIjjE9pairCompFjEvPT_T1_T0_.exit.tfend.tfend:
 ; CHECK: call void @__cilk_parent_epilogue(ptr %[[SF]]), !dbg
 ; CHECK: ret void
 

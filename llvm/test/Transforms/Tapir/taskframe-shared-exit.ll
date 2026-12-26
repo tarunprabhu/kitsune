@@ -137,12 +137,12 @@ terminate.lpad:                                   ; preds = %lpad218, %ehcleanup
 
 ; CHECK-LABEL: define {{.*}}void @_ZN6miniFE25generate_matrix_structureINS_9CSRMatrixIdiiEEEEiRKNS_23simple_mesh_descriptionINT_17GlobalOrdinalTypeEEERS4_.outline_if.end55.split.otf0(
 
-; CHECK: ehcleanup81.otf0:
+; CHECK: ehcleanup81:
 ; CHECK-NEXT: invoke void undef()
-; CHECK-NEXT: to label %invoke.cont83.otf0 unwind label %terminate.lpad.otf0
+; CHECK-NEXT: to label %invoke.cont83 unwind label %terminate.lpad
 
-; CHECK: terminate.lpad.otf0:
-; CHECK-NEXT: phi i64 [ 0, %ehcleanup81.otf0 ]
+; CHECK: terminate.lpad:
+; CHECK-NEXT: phi i64 [ 0, %ehcleanup81 ]
 ; CHECK-NOT: [
 ; CHECK-NEXT: landingpad
 ; CHECK-NEXT: catch

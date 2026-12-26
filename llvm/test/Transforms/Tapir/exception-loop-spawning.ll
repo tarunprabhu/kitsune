@@ -456,12 +456,12 @@ unreachable
 ; CHECK-NEXT: call fastcc void @_Z19parallelfor_nocatchi.outline_pfor.cond.ls1(
 ; CHECK-NEXT: reattach within %[[SYNCREG]], label %[[RECURCONT]]
 
-; CHECK: {{^pfor.body.ls1}}:
+; CHECK: {{^pfor.body}}:
 ; CHECK-NEXT: %[[NEWRET:.+]] = tail call ptr @_Znwm(i64 1)
 ; CHECK-NEXT: %[[FOOARG:.+]] = bitcast ptr %[[NEWRET]] to ptr
 ; CHECK-NEXT: tail call void @_ZN3FooC2Ev(ptr nonnull %[[FOOARG]])
 ; CHECK-NEXT: %[[BARCALL:.+]] = tail call i32 @_Z3barP3Foo(ptr nonnull %[[FOOARG]])
-; CHECK-NEXT: br label %pfor.inc.ls1
+; CHECK-NEXT: br label %pfor.inc
 
 ; CHECK-NOT: invoke
 ; CHECK-NOT: resume
@@ -479,18 +479,18 @@ unreachable
 ; CHECK: [[INVOKECONT]]:
 ; CHECK-NEXT: reattach within %[[SYNCREG]], label %[[RECURCONT]]
 
-; CHECK: {{^pfor.body23.ls1}}:
+; CHECK: {{^pfor.body23}}:
 ; CHECK-NEXT: %[[NEWRET:.+]] = invoke ptr @_Znwm(i64 1)
-; CHECK-NEXT: to label %invoke.cont.ls1 unwind label %lpad.ls1
-; CHECK: {{^lpad.ls1}}:
+; CHECK-NEXT: to label %invoke.cont unwind label %lpad
+; CHECK: {{^lpad}}:
 ; CHECK-NEXT: landingpad [[LPADTYPE:.+]]
 ; CHECK-NEXT: cleanup
 ; CHECK: resume [[LPADTYPE]] %{{.+}}
-; CHECK: {{^invoke.cont.ls1}}:
+; CHECK: {{^invoke.cont}}:
 ; CHECK-NEXT: %[[FOOARG:.+]] = bitcast ptr %[[NEWRET]] to ptr
 ; CHECK-NEXT: tail call void @_ZN3FooC2Ev(ptr nonnull %[[FOOARG]])
 ; CHECK-NEXT: %[[BARCALL:.+]] = invoke i32 @_Z3barP3Foo(ptr nonnull %[[FOOARG]])
-; CHECK-NEXT: to label %pfor.preattach29.ls1 unwind label %lpad.ls1
+; CHECK-NEXT: to label %pfor.preattach29 unwind label %lpad
 
 ; CHECK: [[RECURUW]]:
 ; CHECK-NEXT: landingpad [[LPADTYPE]]
@@ -521,21 +521,21 @@ unreachable
 ; CHECK: [[INVOKECONT]]:
 ; CHECK-NEXT: reattach within %[[SYNCREG]], label %[[RECURCONT]]
 
-; CHECK: {{^pfor.body.ls1}}:
+; CHECK: {{^pfor.body}}:
 ; CHECK-NEXT: %[[NEWRET:.+]] = invoke ptr @_Znwm(i64 1)
-; CHECK-NEXT: to label %invoke.cont.ls1 unwind label %lpad.ls1
-; CHECK: {{^lpad.ls1}}:
+; CHECK-NEXT: to label %invoke.cont unwind label %lpad
+; CHECK: {{^lpad}}:
 ; CHECK-NEXT: landingpad [[LPADTYPE:.+]]
 ; CHECK-NEXT: cleanup
-; CHECK-NEXT: br label %lpad.body.ls1
-; CHECK: {{^lpad.body.ls1}}:
+; CHECK-NEXT: br label %lpad.body
+; CHECK: {{^lpad.body}}:
 ; CHECK: resume [[LPADTYPE]] %{{.+}}
-; CHECK: {{^invoke.cont.ls1}}:
+; CHECK: {{^invoke.cont}}:
 ; CHECK-NEXT: %[[FOOARG:.+]] = bitcast ptr %[[NEWRET]] to ptr
 ; CHECK-NEXT: tail call void @_ZN3FooC2Ev(ptr nonnull %[[FOOARG]])
-; CHECK-NEXT: %call.i.ls1 = invoke i32 @_Z3barP3Foo(ptr nonnull %[[FOOARG]])
-; CHECK-NEXT: to label %pfor.preattach.ls1 unwind label %lpad.i.ls1
-; CHECK: {{^lpad.i.ls1}}:
+; CHECK-NEXT: %call.i = invoke i32 @_Z3barP3Foo(ptr nonnull %[[FOOARG]])
+; CHECK-NEXT: to label %pfor.preattach unwind label %lpad.i
+; CHECK: {{^lpad.i}}:
 ; CHECK-NEXT: landingpad [[LPADTYPE]]
 ; CHECK-NEXT: cleanup
 ; CHECK-NEXT: catch ptr @_ZTIi
@@ -544,7 +544,7 @@ unreachable
 ; CHECK-LCSSA: [[RESUME_LOOPEXIT]]:
 ; CHECK-LCSSA: br label %[[RESUMEIN:.+]]
 ; CHECK: [[RESUMEIN]]:
-; CHECK: br label %lpad.body.ls1
+; CHECK: br label %lpad.body
 ; CHECK: [[CATCHIN]]:
 ; CHECK: tail call ptr @__cxa_begin_catch(
 ; CHECK: invoke void @_Z10handle_exni(

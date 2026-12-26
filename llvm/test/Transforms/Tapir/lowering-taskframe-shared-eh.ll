@@ -1673,7 +1673,7 @@ csi.cleanup:                                      ; preds = %sync.continue
 }
 
 ; CHECK-LABEL: define {{.*}}void @"_ZN6parlay12parallel_forIZNS_8sequenceINS1_IcNS_9allocatorIcEEEENS2_IS4_EEEC1IRZNS_3mapIRKNS1_ISt4pairIS4_mENS2_ISA_EEEEZ21writeHistogramsToFileSC_PcE3$_1EEDaOT_OT0_mEUlmE_EEmSI_NS6_18_from_function_tagEmEUlmE_EEvmmSH_mb.outline_pfor.body.i.i.i.i.i.otd2"(
-; CHECK: lpad.i9.i.i.i.otd2:
+; CHECK: lpad.i9.i.i.i:
 ; CHECK-NEXT: phi i64
 ; CHECK-NEXT: phi i64
 ; CHECK-NEXT: phi i64
@@ -1682,7 +1682,7 @@ csi.cleanup:                                      ; preds = %sync.continue
 
 
 ; CHECK-LABEL: define {{.*}}void @"_ZN6parlay12parallel_forIZNS_8sequenceINS1_IcNS_9allocatorIcEEEENS2_IS4_EEEC1IRZNS_3mapIRKNS1_ISt4pairIS4_mENS2_ISA_EEEEZ21writeHistogramsToFileSC_PcE3$_1EEDaOT_OT0_mEUlmE_EEmSI_NS6_18_from_function_tagEmEUlmE_EEvmmSH_mb.outline_pfor.body.i.i.1.i.i.i.otd2"(
-; CHECK: lpad.i9.i.i.i.otd2:
+; CHECK: lpad.i9.i.i.i:
 ; CHECK-NEXT: phi i64
 ; CHECK-NEXT: phi i64
 ; CHECK-NEXT: phi i64
@@ -1691,7 +1691,7 @@ csi.cleanup:                                      ; preds = %sync.continue
 
 
 ; CHECK-LABEL: define {{.*}}void @"_ZN6parlay12parallel_forIZNS_8sequenceINS1_IcNS_9allocatorIcEEEENS2_IS4_EEEC1IRZNS_3mapIRKNS1_ISt4pairIS4_mENS2_ISA_EEEEZ21writeHistogramsToFileSC_PcE3$_1EEDaOT_OT0_mEUlmE_EEmSI_NS6_18_from_function_tagEmEUlmE_EEvmmSH_mb.outline_pfor.body.i.i.2.i.i.i.otd2"(
-; CHECK: lpad.i9.i.i.i.otd2:
+; CHECK: lpad.i9.i.i.i:
 ; CHECK-NEXT: phi i64
 ; CHECK-NEXT: phi i64
 ; CHECK-NEXT: phi i64
@@ -1700,7 +1700,7 @@ csi.cleanup:                                      ; preds = %sync.continue
 
 
 ; CHECK-LABEL: define {{.*}}void @"_ZN6parlay12parallel_forIZNS_8sequenceINS1_IcNS_9allocatorIcEEEENS2_IS4_EEEC1IRZNS_3mapIRKNS1_ISt4pairIS4_mENS2_ISA_EEEEZ21writeHistogramsToFileSC_PcE3$_1EEDaOT_OT0_mEUlmE_EEmSI_NS6_18_from_function_tagEmEUlmE_EEvmmSH_mb.outline_pfor.body.i.i.3.i.i.i.otd2"(
-; CHECK: lpad.i9.i.i.i.otd2:
+; CHECK: lpad.i9.i.i.i:
 ; CHECK-NEXT: phi i64
 ; CHECK-NEXT: phi i64
 ; CHECK-NEXT: phi i64
@@ -1709,17 +1709,17 @@ csi.cleanup:                                      ; preds = %sync.continue
 
 
 ; CHECK-LABEL: define {{.*}}void @"_ZN6parlay12parallel_forIZNS_8sequenceINS1_IcNS_9allocatorIcEEEENS2_IS4_EEEC1IRZNS_3mapIRKNS1_ISt4pairIS4_mENS2_ISA_EEEEZ21writeHistogramsToFileSC_PcE3$_1EEDaOT_OT0_mEUlmE_EEmSI_NS6_18_from_function_tagEmEUlmE_EEvmmSH_mb.outline_pfor.body.tf.tf.tf.tf.otf1"(
-; CHECK: lpad.i.loopexit.split-lp.i.i.i.csi-split.csi-split.otf1:
+; CHECK: lpad.i.loopexit.split-lp.i.i.i.csi-split.csi-split:
 ; CHECK-NEXT: %[[DETCONT_ID:.+]] = phi i64
-; CHECK-SAME: [ %{{.+}}, %pfor.inc.i.i.2.i.i.i.otf1.split ]
-; CHECK-SAME: [ %{{.+}}, %pfor.inc.i.i.1.i.i.i.otf1.split ]
-; CHECK-SAME: [ %{{.+}}, %_ZN6parlay14_sequence_baseINS_8sequenceIcNS_9allocatorIcEEEENS2_IS4_EEE14_sequence_impl19initialize_capacityEm.exit.i.i.i.i.otf1.split ]
-; CHECK-SAME: [ %{{.+}}, %pfor.inc.i.i.i.i.i.otf1.split ]
+; CHECK-SAME: [ %{{.+}}, %pfor.inc.i.i.2.i.i.i.split ]
+; CHECK-SAME: [ %{{.+}}, %pfor.inc.i.i.1.i.i.i.split ]
+; CHECK-SAME: [ %{{.+}}, %_ZN6parlay14_sequence_baseINS_8sequenceIcNS_9allocatorIcEEEENS2_IS4_EEE14_sequence_impl19initialize_capacityEm.exit.i.i.i.i.split ]
+; CHECK-SAME: [ %{{.+}}, %pfor.inc.i.i.i.i.i.split ]
 ; CHECK-NEXT: %[[DETACH_ID:.+]] = phi i64
-; CHECK-SAME: [ %{{.+}}, %pfor.inc.i.i.2.i.i.i.otf1.split ]
-; CHECK-SAME: [ %{{.+}}, %pfor.inc.i.i.1.i.i.i.otf1.split ]
-; CHECK-SAME: [ %{{.+}}, %_ZN6parlay14_sequence_baseINS_8sequenceIcNS_9allocatorIcEEEENS2_IS4_EEE14_sequence_impl19initialize_capacityEm.exit.i.i.i.i.otf1.split ]
-; CHECK-SAME: [ %{{.+}}, %pfor.inc.i.i.i.i.i.otf1.split ]
+; CHECK-SAME: [ %{{.+}}, %pfor.inc.i.i.2.i.i.i.split ]
+; CHECK-SAME: [ %{{.+}}, %pfor.inc.i.i.1.i.i.i.split ]
+; CHECK-SAME: [ %{{.+}}, %_ZN6parlay14_sequence_baseINS_8sequenceIcNS_9allocatorIcEEEENS2_IS4_EEE14_sequence_impl19initialize_capacityEm.exit.i.i.i.i.split ]
+; CHECK-SAME: [ %{{.+}}, %pfor.inc.i.i.i.i.i.split ]
 ; CHECK-NEXT: landingpad
 
 ; CHECK: @__csan_detach_continue(i64 %[[DETCONT_ID]], i64 %[[DETACH_ID]]

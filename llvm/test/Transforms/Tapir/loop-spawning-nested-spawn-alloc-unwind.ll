@@ -1016,7 +1016,7 @@ csi.cleanup389391393:                             ; preds = %for.body185.us
 }
 
 ; CHECK: define internal fastcc void @_Z28ggml_compute_forward_mul_matPK19ggml_compute_paramsP11ggml_tensor.outline_pfor.cond.us.ls1(
-; CHECK: pfor.cond.us.preheader.split.split.ls1:
+; CHECK: pfor.cond.us.preheader.split.split:
 ; CHECK-NEXT: %[[LOOP_DAC_SYNCREG:.+]] = {{.*}}call token @llvm.syncregion.start()
 ; CHECK: br label %[[LOOP_DAC_HEADER:.+]], !dbg
 
@@ -1064,9 +1064,9 @@ csi.cleanup389391393:                             ; preds = %for.body185.us
 ; CHECK: [[NESTED_CSI_CLEANUP_SPLIT]]:
 ; CHECK-NEXT: landingpad
 ; CHECK-NEXT: cleanup
-; CHECK-NEXT: br label %csi.cleanup389.ls1
+; CHECK-NEXT: br label %csi.cleanup389
 
-; CHECK: csi.cleanup389.ls1:
+; CHECK: csi.cleanup389:
 ; CHECK-NEXT: %[[CSI_CLEANUP_LPAD:.+]] = phi
 ; CHECK-NEXT: call void @__csan_task_exit(
 ; CHECK-NEXT: invoke void @llvm.taskframe.resume.sl_p0i32s(token %[[NEW_TF]], { ptr, i32 } %[[CSI_CLEANUP_LPAD]])

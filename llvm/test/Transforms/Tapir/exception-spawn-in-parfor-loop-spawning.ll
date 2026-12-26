@@ -630,32 +630,32 @@ declare i32 @llvm.tapir.loop.grainsize.i32(i32) #7
 ; CHECK: %[[LS_TF:.+]] = call token @llvm.taskframe.create()
 ; CHECK-NEXT: %[[SYNCREG:.+]] = tail call token @llvm.syncregion.start()
 
-; CHECK: pfor.body54.ls1:
+; CHECK: pfor.body54:
 ; CHECK-NEXT: %[[TASKFRAME:.+]] = tail call token @llvm.taskframe.create()
-; CHECK: detach within %[[SYNCREG]], label %det.achd56.ls1, label %det.cont69.ls1 unwind label %lpad66.ls1
+; CHECK: detach within %[[SYNCREG]], label %det.achd56, label %det.cont69 unwind label %lpad66
 
-; CHECK: lpad66.ls1:
+; CHECK: lpad66:
 ; CHECK-NEXT: landingpad
 ; CHECK-NEXT: cleanup
 ; CHECK: invoke void @llvm.taskframe.resume.sl_p0i32s(token %[[TASKFRAME]],
-; CHECK-NEXT: to label %[[UNREACHABLE:.+]] unwind label %lpad75.ls1
+; CHECK-NEXT: to label %[[UNREACHABLE:.+]] unwind label %lpad75
 
-; CHECK: lpad75.ls1:
+; CHECK: lpad75:
 ; CHECK-NEXT: landingpad
 ; CHECK-NEXT: cleanup
 ; CHECK-NEXT: catch ptr @_ZTIi
 ; CHECK: tail call void @_Z9catchfn_iii(i32 2,
 
-; CHECK: det.achd56.ls1:
+; CHECK: det.achd56:
 ; CHECK-NEXT: tail call void @llvm.taskframe.use(token %[[TASKFRAME]])
 ; CHECK-NEXT: invoke void @_Z3fooi(i32 4)
-; CHECK-NEXT: to label %[[INVOKECONT:.+]] unwind label %lpad57.ls1
+; CHECK-NEXT: to label %[[INVOKECONT:.+]] unwind label %lpad57
 
-; CHECK: lpad57.ls1:
+; CHECK: lpad57:
 ; CHECK-NEXT: landingpad
 ; CHECK-NEXT: cleanup
 ; CHECK: invoke void @llvm.detached.rethrow.sl_p0i32s(token %[[SYNCREG]],
-; CHECK-NEXT: to label %[[UNREACHABLE]] unwind label %lpad66.ls1
+; CHECK-NEXT: to label %[[UNREACHABLE]] unwind label %lpad66
 
 ; CHECK: [[INVOKECONT]]:
 ; CHECK-NEXT: reattach within %[[SYNCREG]]
@@ -679,32 +679,32 @@ declare i32 @llvm.tapir.loop.grainsize.i32(i32) #7
 ; CHECK: %[[LS_TF:.+]] = call token @llvm.taskframe.create()
 ; CHECK-NEXT: %[[SYNCREG:.+]] = tail call token @llvm.syncregion.start()
 
-; CHECK: pfor.body.ls1:
+; CHECK: pfor.body:
 ; CHECK-NEXT: %[[TASKFRAME:.+]] = tail call token @llvm.taskframe.create()
-; CHECK: detach within %[[SYNCREG]], label %det.achd5.ls1, label %det.cont10.ls1 unwind label %lpad7.ls1
+; CHECK: detach within %[[SYNCREG]], label %det.achd5, label %det.cont10 unwind label %lpad7
 
-; CHECK: lpad7.ls1:
+; CHECK: lpad7:
 ; CHECK-NEXT: landingpad
 ; CHECK-NEXT: cleanup
 ; CHECK: invoke void @llvm.taskframe.resume.sl_p0i32s(token %[[TASKFRAME]],
-; CHECK-NEXT: to label %[[UNREACHABLE:.+]] unwind label %lpad15.ls1
+; CHECK-NEXT: to label %[[UNREACHABLE:.+]] unwind label %lpad15
 
-; CHECK: lpad15.ls1:
+; CHECK: lpad15:
 ; CHECK-NEXT: landingpad
 ; CHECK-NEXT: cleanup
 ; CHECK-NEXT: catch ptr @_ZTIi
 ; CHECK: tail call void @_Z9catchfn_iii(i32 1,
 
-; CHECK: det.achd5.ls1:
+; CHECK: det.achd5:
 ; CHECK-NEXT: tail call void @llvm.taskframe.use(token %[[TASKFRAME]])
 ; CHECK-NEXT: invoke void @_Z3fooi(i32 2)
-; CHECK-NEXT: to label %[[INVOKECONT:.+]] unwind label %lpad.ls1
+; CHECK-NEXT: to label %[[INVOKECONT:.+]] unwind label %lpad
 
-; CHECK: lpad.ls1:
+; CHECK: lpad:
 ; CHECK-NEXT: landingpad
 ; CHECK-NEXT: cleanup
 ; CHECK: invoke void @llvm.detached.rethrow.sl_p0i32s(token %[[SYNCREG]],
-; CHECK-NEXT: to label %[[UNREACHABLE]] unwind label %lpad7.ls1
+; CHECK-NEXT: to label %[[UNREACHABLE]] unwind label %lpad7
 
 ; CHECK: [[INVOKECONT]]:
 ; CHECK-NEXT: reattach within %[[SYNCREG]]
@@ -732,57 +732,57 @@ declare i32 @llvm.tapir.loop.grainsize.i32(i32) #7
 ; CHECK-NEXT: %[[B3:.+]] = alloca %class.Bar
 ; CHECK-NEXT: %[[SYNCREG:.+]] = call token @llvm.syncregion.start()
 
-; CHECK: pfor.body76.ls1:
+; CHECK: pfor.body76:
 ; CHECK: call void @llvm.lifetime.start.p0(ptr %[[B3PTR:.+]])
 ; CHECK-NEXT: invoke void @_ZN3BarC1Ev(ptr nonnull %[[B3]])
-; CHECK-NEXT: to label %[[B3CONSTRCONT:.+]] unwind label %lpad77.ls1
+; CHECK-NEXT: to label %[[B3CONSTRCONT:.+]] unwind label %lpad77
 
-; CHECK: lpad77.ls1:
+; CHECK: lpad77:
 ; CHECK-NEXT: landingpad
 ; CHECK-NEXT: cleanup
 ; CHECK-NEXT: catch ptr @_ZTIi
-; CHECK: br label %ehcleanup104.ls1
+; CHECK: br label %ehcleanup104
 
 ; CHECK: [[B3CONSTRCONT]]:
 ; CHECK: %[[TASKFRAME:.+]] = call token @llvm.taskframe.create()
-; CHECK-NEXT: detach within %[[SYNCREG]], label %det.achd82.ls1, label %det.cont95.ls1 unwind label %lpad92.ls1
+; CHECK-NEXT: detach within %[[SYNCREG]], label %det.achd82, label %det.cont95 unwind label %lpad92
 
-; CHECK: ehcleanup104.ls1:
+; CHECK: ehcleanup104:
 ; CHECK: call void @llvm.lifetime.end.p0(ptr %[[B3PTR]])
 
-; CHECK: det.cont95.ls1:
+; CHECK: det.cont95:
 ; CHECK-NEXT: call void @_Z9nothrowfni(i32 5)
-; CHECK-NEXT: sync within %[[SYNCREG]], label %sync.continue102.ls1
+; CHECK-NEXT: sync within %[[SYNCREG]], label %sync.continue102
 
-; CHECK: sync.continue102.ls1:
+; CHECK: sync.continue102:
 ; CHECK-NEXT: call void @_ZN3BarD1Ev(ptr nonnull %[[B3]])
 ; CHECK-NEXT: call void @llvm.lifetime.end.p0(ptr %[[B3PTR]])
 
-; CHECK: lpad92.ls1:
+; CHECK: lpad92:
 ; CHECK-NEXT: landingpad
 ; CHECK-NEXT: cleanup
 ; CHECK: invoke void @llvm.taskframe.resume.sl_p0i32s(token %[[TASKFRAME]],
-; CHECK-NEXT: to label %[[UNREACHABLE:.+]] unwind label %lpad101.ls1
+; CHECK-NEXT: to label %[[UNREACHABLE:.+]] unwind label %lpad101
 
-; CHECK: lpad101.ls1:
+; CHECK: lpad101:
 ; CHECK-NEXT: landingpad
 ; CHECK-NEXT: cleanup
 ; CHECK-NEXT: catch ptr @_ZTIi
-; CHECK: br label %ehcleanup104.ls1
+; CHECK: br label %ehcleanup104
 
-; CHECK: det.achd82.ls1:
+; CHECK: det.achd82:
 ; CHECK-NEXT: call void @llvm.taskframe.use(token %[[TASKFRAME]])
 ; CHECK-NEXT: invoke void @_Z3fooi(i32 4)
-; CHECK-NEXT: to label %[[INVOKECONT:.+]] unwind label %lpad83.ls1
+; CHECK-NEXT: to label %[[INVOKECONT:.+]] unwind label %lpad83
 
-; CHECK: lpad83.ls1:
+; CHECK: lpad83:
 ; CHECK-NEXT: landingpad
 ; CHECK-NEXT: cleanup
 ; CHECK: invoke void @llvm.detached.rethrow.sl_p0i32s(token %[[SYNCREG]],
-; CHECK-NEXT: to label %[[UNREACHABLE]] unwind label %lpad92.ls1
+; CHECK-NEXT: to label %[[UNREACHABLE]] unwind label %lpad92
 
 ; CHECK: [[INVOKECONT]]:
-; CHECK-NEXT: reattach within %[[SYNCREG]], label %det.cont95.ls1
+; CHECK-NEXT: reattach within %[[SYNCREG]], label %det.cont95
 
 ; CHECK: call void @llvm.taskframe.end(token %[[LS_TF]])
 ; CHECK-NEXT: sync within %[[DACSYNCREG]],
@@ -817,57 +817,57 @@ declare i32 @llvm.tapir.loop.grainsize.i32(i32) #7
 ; CHECK-NEXT: %[[B2:.+]] = alloca %class.Bar
 ; CHECK-NEXT: %[[SYNCREG:.+]] = call token @llvm.syncregion.start()
 
-; CHECK: pfor.body.ls1:
+; CHECK: pfor.body:
 ; CHECK: call void @llvm.lifetime.start.p0(ptr %[[B2PTR:.+]])
 ; CHECK-NEXT: invoke void @_ZN3BarC1Ev(ptr nonnull %[[B2]])
-; CHECK-NEXT: to label %[[B2CONSTRCONT:.+]] unwind label %lpad15.ls1
+; CHECK-NEXT: to label %[[B2CONSTRCONT:.+]] unwind label %lpad15
 
-; CHECK: lpad15.ls1:
+; CHECK: lpad15:
 ; CHECK-NEXT: landingpad
 ; CHECK-NEXT: cleanup
 ; CHECK-NEXT: catch ptr @_ZTIi
-; CHECK: br label %ehcleanup41.ls1
+; CHECK: br label %ehcleanup41
 
 ; CHECK: [[B2CONSTRCONT]]:
 ; CHECK: %[[TASKFRAME:.+]] = call token @llvm.taskframe.create()
-; CHECK-NEXT: detach within %[[SYNCREG]], label %det.achd20.ls1, label %det.cont33.ls1 unwind label %lpad30.ls1
+; CHECK-NEXT: detach within %[[SYNCREG]], label %det.achd20, label %det.cont33 unwind label %lpad30
 
-; CHECK: ehcleanup41.ls1:
+; CHECK: ehcleanup41:
 ; CHECK: call void @llvm.lifetime.end.p0(ptr %[[B2PTR]])
 
-; CHECK: det.cont33.ls1:
+; CHECK: det.cont33:
 ; CHECK-NEXT: call void @_Z9nothrowfni(i32 3)
-; CHECK-NEXT: sync within %[[SYNCREG]], label %sync.continue.ls1
+; CHECK-NEXT: sync within %[[SYNCREG]], label %sync.continue
 
-; CHECK: sync.continue.ls1:
+; CHECK: sync.continue:
 ; CHECK-NEXT: call void @_ZN3BarD1Ev(ptr nonnull %[[B2]])
 ; CHECK-NEXT: call void @llvm.lifetime.end.p0(ptr %[[B2PTR]])
 
-; CHECK: lpad30.ls1:
+; CHECK: lpad30:
 ; CHECK-NEXT: landingpad
 ; CHECK-NEXT: cleanup
 ; CHECK: invoke void @llvm.taskframe.resume.sl_p0i32s(token %[[TASKFRAME]],
-; CHECK-NEXT: to label %[[UNREACHABLE:.+]] unwind label %lpad39.ls1
+; CHECK-NEXT: to label %[[UNREACHABLE:.+]] unwind label %lpad39
 
-; CHECK: lpad39.ls1:
+; CHECK: lpad39:
 ; CHECK-NEXT: landingpad
 ; CHECK-NEXT: cleanup
 ; CHECK-NEXT: catch ptr @_ZTIi
-; CHECK: br label %ehcleanup41.ls1
+; CHECK: br label %ehcleanup41
 
-; CHECK: det.achd20.ls1:
+; CHECK: det.achd20:
 ; CHECK-NEXT: call void @llvm.taskframe.use(token %[[TASKFRAME]])
 ; CHECK-NEXT: invoke void @_Z3fooi(i32 2)
-; CHECK-NEXT: to label %[[INVOKECONT:.+]] unwind label %lpad21.ls1
+; CHECK-NEXT: to label %[[INVOKECONT:.+]] unwind label %lpad21
 
-; CHECK: lpad21.ls1:
+; CHECK: lpad21:
 ; CHECK-NEXT: landingpad
 ; CHECK-NEXT: cleanup
 ; CHECK: invoke void @llvm.detached.rethrow.sl_p0i32s(token %[[SYNCREG]],
-; CHECK-NEXT: to label %[[UNREACHABLE]] unwind label %lpad30.ls1
+; CHECK-NEXT: to label %[[UNREACHABLE]] unwind label %lpad30
 
 ; CHECK: [[INVOKECONT]]:
-; CHECK-NEXT: reattach within %[[SYNCREG]], label %det.cont33.ls1
+; CHECK-NEXT: reattach within %[[SYNCREG]], label %det.cont33
 
 ; CHECK: call void @llvm.taskframe.end(token %[[LS_TF]])
 ; CHECK-NEXT: sync within %[[DACSYNCREG]],

@@ -1626,19 +1626,19 @@ unreachable:                                      ; preds = %lpad308
 
 ; CHECK-LABEL: define {{.*}}void @_ZN3OFM12parallel_bfsEiiii.outline_pfor.cond298.strpm.detachloop.entry.otd1(
 
-; CHECK: br label %pfor.cond298.strpm.detachloop.entry.otd1
+; CHECK: br label %pfor.cond298.strpm.detachloop.entry
 
-; CHECK: pfor.cond298.strpm.detachloop.entry.otd1:
-; CHECK: br label %pfor.cond298.strpm.outer.otd1
+; CHECK: pfor.cond298.strpm.detachloop.entry:
+; CHECK: br label %pfor.cond298.strpm.outer
 
-; CHECK: pfor.cond298.strpm.outer.otd1:
-; CHECK: br i1 %{{.+}}, label %[[NESTED_SPAWN_SPLIT:.+]], label %pfor.inc326.strpm.outer.otd1
+; CHECK: pfor.cond298.strpm.outer:
+; CHECK: br i1 %{{.+}}, label %[[NESTED_SPAWN_SPLIT:.+]], label %pfor.inc326.strpm.outer
 
 ; CHECK: [[NESTED_SPAWN_SPLIT]]:
 ; CHECK-NEXT: invoke {{.+}}@_ZN3OFM12parallel_bfsEiiii.outline_pfor.body304.strpm.outer.otd2(
-; CHECK-NEXT: to label %pfor.inc326.strpm.outer.otd1 unwind label %lpad325.loopexit.strpm.otd1
+; CHECK-NEXT: to label %pfor.inc326.strpm.outer unwind label %lpad325.loopexit.strpm
 
-; CHECK: lpad325.loopexit.strpm.otd1:
+; CHECK: lpad325.loopexit.strpm:
 ; CHECK-NEXT: %[[LPAD_VAL:.+]] = landingpad { ptr, i32 }
 ; CHECK-NEXT: cleanup
 ; CHECK: resume { ptr, i32 } %[[LPAD_VAL]]

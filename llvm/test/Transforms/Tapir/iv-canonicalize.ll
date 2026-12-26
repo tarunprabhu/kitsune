@@ -69,7 +69,7 @@ exit:                                             ; preds = %L27
   ret void
 }
 
-; LS: define internal fastcc void @julia_mynorm.outline_L12.ls1(i64 %indvar.start.ls1, i64 %end.ls1, i64 %grainsize.ls1)
+; LS: define internal fastcc void @julia_mynorm.outline_L12.ls1(i64 %indvar.start, i64 %end, i64 %grainsize)
 
 declare %jl_value_t*** @julia.ptls_states()
 

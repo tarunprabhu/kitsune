@@ -1908,12 +1908,12 @@ csi.cleanup187189:                                ; preds = %sync.continue.i.i15
 
 ; CHECK-LABEL: define {{.*}}void @_Z19edgeMapDenseForwardIN4pbbs5emptyE16asymmetricVertex16vertexSubsetDataIS1_E5BFS_FES3_IT_E5graphIT0_ERT1_RT2_j.outline_pfor.cond59.ls1(
 
-; CHECK: if.then69.tf.split.ls1:
+; CHECK: if.then69.tf.split:
 ; CHECK: %[[TF:.+]] = tail call token @llvm.taskframe.create()
 
-; CHECK: csi.cleanup176178.ls1:
+; CHECK: csi.cleanup176178:
 ; CHECK: invoke void @llvm.taskframe.resume.sl_p0i32s(token %[[TF]],
-; CHECK-NEXT: to label %[[UNREACHABLE:.+]] unwind label %csi.cleanup176.ls1
+; CHECK-NEXT: to label %[[UNREACHABLE:.+]] unwind label %csi.cleanup176
 
 ; CHECK: [[UNREACHABLE]]:
 ; CHECK-NEXT: unreachable

@@ -67,7 +67,7 @@ sync.continue4:                                   ; preds = %return
 ; CHECK-LABEL: define {{.*}}void @fib.outline_if.end.tf.otd1(
 ; CHECK: call token @llvm.syncregion.start(), !dbg !{{[0-9]+}}
 ; CHECK: %__cilkrts_sf = alloca %struct.__cilkrts_stack_frame
-; CHECK-NEXT: br label %if.end.tf.otd1
+; CHECK-NEXT: br label %if.end.tf
 
 ; Function Attrs: nounwind readnone speculatable willreturn
 declare void @llvm.dbg.declare(metadata, metadata, metadata) #1

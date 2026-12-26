@@ -122,37 +122,37 @@ declare token @llvm.syncregion.start() #1
 ; CHECK: ret void
 
 ; CHECK-LABEL: define internal fastcc void @kernel_anon.outline_det.achd12.otd3(
-; CHECK: loop_body14.otd3.split:
+; CHECK: loop_body14.split:
 ; CHECK-NEXT: call fastcc void @kernel_anon.outline_det.achd18.otd4(
-; CHECK-DAG: ptr %A.otd3
-; CHECK-DAG: i64 %c06.otd3
-; CHECK-DAG: i64 %c14.otd3
-; CHECK-DAG: i64 %c22.otd3
-; CHECK-DAG: i64 %c31.otd3
-; CHECK-DAG: float %.otd31
-; CHECK-DAG: ptr %.otd3
-; CHECK-NEXT: {{br label %loop_latch15.otd3|loop_body14.otd3.split.split}}
+; CHECK-DAG: ptr %A
+; CHECK-DAG: i64 %c06
+; CHECK-DAG: i64 %c14
+; CHECK-DAG: i64 %c22
+; CHECK-DAG: i64 %c31
+; CHECK-DAG: float %
+; CHECK-DAG: ptr %
+; CHECK-NEXT: {{br label %loop_latch15|loop_body14.split.split}}
 
 ; CHECK-LABEL: define internal fastcc void @kernel_anon.outline_block_exit.otd2(
-; CHECK-LABEL: loop_body8.otd2.split: ; preds = %loop_body8.otd2
+; CHECK-LABEL: loop_body8.split: ; preds = %loop_body8
 ; CHECK-NEXT: call fastcc void @kernel_anon.outline_det.achd12.otd3(
-; CHECK-DAG: ptr %A.otd2
-; CHECK-DAG: i64 %c06.otd2
-; CHECK-DAG: i64 %c14.otd2
-; CHECK-DAG: i64 %c22.otd2
-; CHECK-DAG: float %2
-; CHECK-DAG: ptr nonnull %0
-; CHECK-NEXT: {{br label %loop_latch9.otd2|br label %loop_body8.otd2.split.split}}
+; CHECK-DAG: ptr %A
+; CHECK-DAG: i64 %c06
+; CHECK-DAG: i64 %c14
+; CHECK-DAG: i64 %c22
+; CHECK-DAG: float %
+; CHECK-DAG: ptr nonnull %
+; CHECK-NEXT: {{br label %loop_latch9|br label %loop_body8.split.split}}
 
 ; CHECK-LABEL: define internal fastcc void @kernel_anon.outline_det.achd.otd1(
-; CHECK-LABEL: loop_body2.otd1.split: ; preds = %loop_body2.otd1
+; CHECK-LABEL: loop_body2.split: ; preds = %loop_body2
 ; CHECK-NEXT: call fastcc void @kernel_anon.outline_block_exit.otd2(
-; CHECK-DAG: ptr %O1.otd1
-; CHECK-DAG: i64 %c06.otd1
-; CHECK-DAG: i64 %c14.otd1
-; CHECK-DAG: ptr %B.otd1
-; CHECK-DAG: ptr %A.otd1
-; CHECK-NEXT: {{br label %loop_latch3.otd1|br label %loop_body2.otd1.split.split}}
+; CHECK-DAG: ptr %O1
+; CHECK-DAG: i64 %c06
+; CHECK-DAG: i64 %c14
+; CHECK-DAG: ptr %B
+; CHECK-DAG: ptr %A
+; CHECK-NEXT: {{br label %loop_latch3|br label %loop_body2.split.split}}
 
 attributes #0 = { nounwind }
 attributes #1 = { argmemonly nounwind }

@@ -57,7 +57,7 @@ Value *KitOutlineMaterializer::materialize(Value *v) {
 // specific to tapir outlining.
 static void cloneBasicBlocksInto(
     Function *newFunc, const Function *oldFunc, ArrayRef<BasicBlock *> blocks,
-    ValueToValueMapTy &vmap, RemapFlags remapFlag, StringRef nameSuffix,
+    ValueToValueMapTy &vmap, RemapFlags remapFlag,
     SmallPtrSetImpl<BasicBlock *> *reattachBlocks,
     SmallPtrSetImpl<BasicBlock *> *taskResumeBlocks,
     SmallPtrSetImpl<BasicBlock *> *sharedEHEntries,
@@ -76,7 +76,7 @@ static void cloneBasicBlocksInto(
     if (ehEntryPreds.count(bb))
       clonedEHEntryPreds.insert(bb);
 
-    BasicBlock *newBB = CloneBasicBlock(bb, vmap, nameSuffix, newFunc,
+    BasicBlock *newBB = CloneBasicBlock(bb, vmap, /*suffix=*/"", newFunc,
                                         /*clonedCodeInfo=*/nullptr);
     vmap[bb] = newBB;
 
@@ -230,8 +230,7 @@ static void collectDebugInfoFromInstructions(const Function &f,
 // to Tapir outlining.
 static void cloneFunctionBlocksInto(
     Function *newFunc, const Function *oldFunc, ArrayRef<BasicBlock *> blocks,
-    ValueToValueMapTy &vmap, const StringRef nameSuffix,
-    SmallPtrSetImpl<BasicBlock *> *reattachBlocks,
+    ValueToValueMapTy &vmap, SmallPtrSetImpl<BasicBlock *> *reattachBlocks,
     SmallPtrSetImpl<BasicBlock *> *taskResumeBlocks,
     SmallPtrSetImpl<BasicBlock *> *sharedEHEntries,
     ValueMapTypeRemapper *typeMapper, KitOutlineMaterializer *materializer) {
@@ -284,9 +283,9 @@ static void cloneFunctionBlocksInto(
   CloneFunctionMetadataInto(*newFunc, *oldFunc, vmap, RF_None, typeMapper,
                             materializer, &shouldNotCloneMD);
 
-  cloneBasicBlocksInto(newFunc, oldFunc, blocks, vmap, RF_None, nameSuffix,
-                       reattachBlocks, taskResumeBlocks, sharedEHEntries,
-                       typeMapper, materializer, &shouldNotCloneMD);
+  cloneBasicBlocksInto(newFunc, oldFunc, blocks, vmap, RF_None, reattachBlocks,
+                       taskResumeBlocks, sharedEHEntries, typeMapper,
+                       materializer, &shouldNotCloneMD);
 
   // If we are cloning into the same module, there is no need to update the
   // debug info. The top-level debug info units will still be valid.
@@ -492,11 +491,10 @@ static FunctionType *getFunctionType(LLVMContext &ctx,
 }
 
 // Create the function into which the task will be outlined.
-static Function *createFunction(FunctionType *newFuncTy,
-                                const ValueSetVector &inputs,
-                                const ValueSetVector &outputs,
-                                ValueToValueMapTy &vmap, Module *destM,
-                                BasicBlock *header, StringRef nameSuffix) {
+static Function *
+createFunction(FunctionType *newFuncTy, const ValueSetVector &inputs,
+               const ValueSetVector &outputs, ValueToValueMapTy &vmap,
+               Module *destM, BasicBlock *header, const StringRef nameSuffix) {
   const Function *oldFunc = header->getParent();
   StringRef oldName = oldFunc->getName();
   Twine newName = oldName + ".outline_" + header->getName() + nameSuffix;
@@ -513,7 +511,7 @@ static Function *createFunction(FunctionType *newFuncTy,
     assert(vmap.count(v) == 0 && "Input is not added more than once");
 
     Argument *newArg = newFunc->getArg(i);
-    newArg->setName(v->getName() + nameSuffix);
+    newArg->setName(v->getName());
 
     // The normal Tapir lowering process should never add a constant to the
     // input list for a helper function, because the input list is determined by
@@ -531,7 +529,7 @@ static Function *createFunction(FunctionType *newFuncTy,
     assert(vmap.count(v) == 0 && "Output is not added more than once");
 
     Argument *newArg = newFunc->getArg(i + numInputs);
-    newArg->setName(v->getName() + nameSuffix);
+    newArg->setName(v->getName());
     vmap[v] = newArg;
   }
 
@@ -615,8 +613,7 @@ Function *llvm::createHelper(
   // head of the region, but the entry node of a function cannot have preds. It
   // also needs an exit node. The function body currently has no basic blocks,
   // so this is the right time to do this.
-  BasicBlock *newEntry =
-      BasicBlock::Create(ctx, oldEntry->getName() + nameSuffix, newFunc);
+  BasicBlock *newEntry = BasicBlock::Create(ctx, oldEntry->getName(), newFunc);
   vmap[oldEntry] = newEntry;
 
   // We have created a new exit block, but not yet added it to the function.
@@ -624,30 +621,29 @@ Function *llvm::createHelper(
   // body. This is just so the ordering of the blocks will be sane if we have to
   // dump the function and stare at the IR. The vmap must contain an entry for
   // this before we clone the other blocks.
-  BasicBlock *newExit =
-      BasicBlock::Create(ctx, oldExit->getName() + nameSuffix);
+  BasicBlock *newExit = BasicBlock::Create(ctx, oldExit->getName());
   vmap[oldExit] = newExit;
 
   // Create a new unwind destination for the cloned blocks if it's needed.
   BasicBlock *newUnwind = nullptr;
   if (oldUnwind) {
-    newUnwind = BasicBlock::Create(ctx, oldUnwind->getName() + nameSuffix);
+    newUnwind = BasicBlock::Create(ctx, oldUnwind->getName());
     vmap[oldUnwind] = newUnwind;
   }
 
   // Create a new unreachable exit block, if needed.
   BasicBlock *newUnreachable = nullptr;
   if (unreachableExits && !unreachableExits->empty()) {
-    newUnreachable = BasicBlock::Create(ctx, "unreachable" + nameSuffix);
+    newUnreachable = BasicBlock::Create(ctx, "unreachable");
     (void)new UnreachableInst(ctx, newUnreachable);
     for (BasicBlock *unreachableExit : *unreachableExits)
       vmap[unreachableExit] = newUnreachable;
   }
 
   // Clone blocks into the new function.
-  cloneFunctionBlocksInto(newFunc, oldFunc, blocks, vmap, nameSuffix,
-                          reattachBlocks, detachRethrowBlocks, sharedEHEntries,
-                          typeMapper, materializer);
+  cloneFunctionBlocksInto(newFunc, oldFunc, blocks, vmap, reattachBlocks,
+                          detachRethrowBlocks, sharedEHEntries, typeMapper,
+                          materializer);
 
   // Add a branch in the new function to the cloned header. Set the debug
   // location of this branch to match the first debug location in the cloned

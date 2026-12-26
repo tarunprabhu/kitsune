@@ -63,13 +63,13 @@ pfor.detach:                                      ; preds = %pfor.detach.prehead
 ; CHECK-NEXT: br label %[[DACSTART]]
   %i.06 = phi i32 [ %inc, %pfor.inc ], [ 0, %pfor.detach.preheader ]
   detach within %syncreg, label %pfor.body, label %pfor.inc
-; CHECK: pfor.detach.ls1:
-; CHECK: br label %pfor.body.ls1
+; CHECK: pfor.detach:
+; CHECK: br label %pfor.body
 
 pfor.body:                                        ; preds = %pfor.detach
-; CHECK: pfor.body.ls1:
+; CHECK: pfor.body:
   tail call void @bar(i32 %i.06) #2
-; CHECK-NEXT: tail call void @bar(i32 %i.06.ls1)
+; CHECK-NEXT: tail call void @bar(i32 %i.06)
   reattach within %syncreg, label %pfor.inc
 ; CHECK-NEXT: br label %[[INC:[a-zA-Z0-9._]+]]
 

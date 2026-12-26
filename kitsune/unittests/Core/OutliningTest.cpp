@@ -128,9 +128,9 @@ TEST_F(KitOutlining, args) {
   EXPECT_EQ(wrapper->getName(), "f.outline_header.test");
   EXPECT_EQ(wrapper->getReturnType(), Type::getVoidTy(ctx));
   EXPECT_EQ(wrapper->arg_size(), 3U);
-  EXPECT_EQ(wrapper->getArg(0)->getName(), ".test");
-  EXPECT_EQ(wrapper->getArg(1)->getName(), "n.test");
-  EXPECT_EQ(wrapper->getArg(2)->getName(), "out.test");
+  EXPECT_EQ(wrapper->getArg(0)->getName(), "");
+  EXPECT_EQ(wrapper->getArg(1)->getName(), "n");
+  EXPECT_EQ(wrapper->getArg(2)->getName(), "out");
 
   // One of the inputs to the function is a constant. It must not map to an
   // argument. It may get mapped to itself since it will be used in the blocks
@@ -259,23 +259,23 @@ TEST_F(KitOutlining, argProps) {
   EXPECT_TRUE(f->hasFnAttribute(Attribute::Memory));
   EXPECT_FALSE(wrapper->hasFnAttribute(Attribute::Memory));
 
-  Argument *wa = getArgNamed("a.test", *wrapper);
+  Argument *wa = getArgNamed("a", *wrapper);
   EXPECT_TRUE(wa->hasAttribute(Attribute::NonNull));
   EXPECT_EQ(wa->getParamAlign(), 1U);
   EXPECT_EQ(wa->getAttributes().getNumAttributes(), 2U);
 
-  Argument *wb = getArgNamed("b.test", *wrapper);
+  Argument *wb = getArgNamed("b", *wrapper);
   EXPECT_FALSE(wb->hasAttribute(Attribute::NonNull));
   EXPECT_EQ(wb->getParamAlign(), 16U);
   EXPECT_EQ(wb->getDereferenceableBytes(), 32U);
   EXPECT_EQ(wb->getAttributes().getNumAttributes(), 2U);
 
-  Argument *wdec = getArgNamed("dec.test", *wrapper);
+  Argument *wdec = getArgNamed("dec", *wrapper);
   EXPECT_EQ(wdec->getAttributes().getNumAttributes(), 0U);
 
   // If the source argument had a "returned" attribute, it should have been
   // removed from the corresponding attribute in the wrapper function.
-  Argument *wn = getArgNamed("n.test", *wrapper);
+  Argument *wn = getArgNamed("n", *wrapper);
   EXPECT_TRUE(wn->hasAttribute(Attribute::NoUndef));
   EXPECT_FALSE(wn->hasAttribute(Attribute::Returned));
   EXPECT_EQ(wn->getAttributes().getNumAttributes(), 1U);

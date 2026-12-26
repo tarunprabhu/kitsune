@@ -51,7 +51,7 @@ _ZL5ilog2i.exit:                                  ; preds = %while.body.i, %entr
 
 ; CHECK-LABEL: define {{.*}}void @_ZL6cffts3iPiPA256_A512_8dcomplexS3_PA18_S0_S5_.outline_pfor.cond.ls1(
 
-; CHECK: pfor.cond.preheader.ls1:
+; CHECK: pfor.cond.preheader:
 ; CHECK: call token @llvm.syncregion.start()
 ; CHECK: br label %[[PREHEADER_SPLIT:.+]]
 
@@ -61,12 +61,12 @@ _ZL5ilog2i.exit:                                  ; preds = %while.body.i, %entr
 ; CHECK: [[LOOP_PREHEADER]]:
 ; CHECK: %[[Y08ALLOC:.+]] = alloca [512 x [18 x %struct.dcomplex]], align 16
 ; CHECK: %[[Y19ALLOC:.+]] = alloca [512 x [18 x %struct.dcomplex]], align 16
-; CHECK: br label %pfor.cond.ls1
+; CHECK: br label %pfor.cond
 
-; CHECK: pfor.cond.ls1:
-; CHECK: br label %pfor.body.ls1
+; CHECK: pfor.cond:
+; CHECK: br label %pfor.body
 
-; CHECK: pfor.body.ls1:
+; CHECK: pfor.body:
 ; CHECK-NOT: alloca [512 x [18 x %struct.dcomplex]], align 16
 ; CHECK-NOT: alloca [512 x [18 x %struct.dcomplex]], align 16
 ; CHECK: %[[Y08BITCAST:.+]] = bitcast ptr %[[Y08ALLOC]] to ptr

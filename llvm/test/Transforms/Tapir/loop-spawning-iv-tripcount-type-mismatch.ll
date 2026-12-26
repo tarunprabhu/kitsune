@@ -208,14 +208,14 @@ pfor.cond.cleanup:                                ; preds = %pfor.inc
   unreachable
 }
 
-; CHECK-LABEL: define internal fastcc void @_ZL9conj_gradPiS_PdS0_S0_S0_S0_S0_S0_S0_.outline_pfor.cond.ls1(i64 %indvars.iv376.start.ls1,
+; CHECK-LABEL: define internal fastcc void @_ZL9conj_gradPiS_PdS0_S0_S0_S0_S0_S0_S0_.outline_pfor.cond.ls1(i64 %indvars.iv376.start,
 ; CHECK: i32 %[[END:.+]], i32 %[[GRAINSIZE:.+]],
 
-; CHECK: _Z10initializePdS_S_S_S_mm.exit.ls1:
+; CHECK: _Z10initializePdS_S_S_S_mm.exit:
 ; CHECK: %[[SYNCREG:.+]] = {{.*}}call token @llvm.syncregion.start()
 
-; CHECK: _Z10initializePdS_S_S_S_mm.exit.ls1.dac.head:
-; CHECK-NEXT: %[[DACIV:.+]] = phi i64 [ %indvars.iv376.start.ls1, %_Z10initializePdS_S_S_S_mm.exit.ls1 ], [ %[[DACIVINC:.+]], %_Z10initializePdS_S_S_S_mm.exit.ls1.dac.cont ]
+; CHECK: _Z10initializePdS_S_S_S_mm.exit.dac.head:
+; CHECK-NEXT: %[[DACIV:.+]] = phi i64 [ %indvars.iv376.start, %_Z10initializePdS_S_S_S_mm.exit ], [ %[[DACIVINC:.+]], %_Z10initializePdS_S_S_S_mm.exit.dac.cont ]
 ; CHECK: %[[DACIVSTART:.+]] = trunc i64 %[[DACIV]] to i32
 ; CHECK: %[[ITERCOUNT:.+]] = sub i32 %[[END]], %[[DACIVSTART]]
 ; CHECK: %[[CMP:.+]] = icmp ugt i32 %[[ITERCOUNT]], %[[GRAINSIZE]]
@@ -232,7 +232,7 @@ pfor.cond.cleanup:                                ; preds = %pfor.inc
 
 ; CHECK: [[CONTIN]]:
 ; CHECK: %[[DACIVINC]] = zext i32 %[[MIDITER]] to i64
-; CHECK: br label %_Z10initializePdS_S_S_S_mm.exit.ls1.dac.head
+; CHECK: br label %_Z10initializePdS_S_S_S_mm.exit.dac.head
 
 declare dso_local double @sqrt(double) local_unnamed_addr #0
 

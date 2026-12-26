@@ -223,7 +223,7 @@ cleanup272:                                       ; preds = %pfor.cond.cleanup26
 }
 
 ; CHECK: define internal fastcc void @ggml_compute_forward_mul_mat.outline_pfor.cond.us.us.ls1(
-; CHECK: pfor.cond.us.us.preheader.ls1:
+; CHECK: pfor.cond.us.us.preheader:
 ; CHECK-NEXT: %[[LOOP_DAC_SYNCREG:.+]] = {{.*}}call token @llvm.syncregion.start()
 ; CHECK: br label %[[LOOP_DAC_HEADER:.+]]
 

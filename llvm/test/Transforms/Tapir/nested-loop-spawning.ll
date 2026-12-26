@@ -847,16 +847,16 @@ declare void @llvm.memset.p0i8.i64(i8* nocapture writeonly, i8, i64, i32, i1) #1
 
 ; CHECK-LABEL: define internal fastcc void @_Z14func_with_sretidRSt6vectorI6paramsSaIS0_EE.outline_pfor.detach21.ls2(i64
 ; CHECK: %[[SYNCREG:.+]] = call token @llvm.syncregion.start()
-; CHECK: detach within %[[SYNCREG]], label %pfor.detach21.preheader.ls2.dac.detach, label %{{.+}}
-; CHECK: {{^pfor.detach21.preheader.ls2.dac.detach}}:
+; CHECK: detach within %[[SYNCREG]], label %pfor.detach21.preheader.dac.detach, label %{{.+}}
+; CHECK: {{^pfor.detach21.preheader.dac.detach}}:
 ; CHECK-NEXT: call fastcc void @_Z14func_with_sretidRSt6vectorI6paramsSaIS0_EE.outline_pfor.detach21.ls2(i64
 
 ; CHECK-LABEL: define internal fastcc void @_Z14func_with_sretidRSt6vectorI6paramsSaIS0_EE.outline_pfor.detach.ls1(i64
 ; CHECK: %[[SYNCREG:.+]] = tail call token @llvm.syncregion.start()
-; CHECK: detach within %[[SYNCREG]], label %pfor.detach.lr.ph.ls1.dac.detach, label %{{.+}}
-; CHECK: {{^pfor.detach.lr.ph.ls1.dac.detach:}}
+; CHECK: detach within %[[SYNCREG]], label %pfor.detach.lr.ph.dac.detach, label %{{.+}}
+; CHECK: {{^pfor.detach.lr.ph.dac.detach:}}
 ; CHECK-NEXT: call fastcc void @_Z14func_with_sretidRSt6vectorI6paramsSaIS0_EE.outline_pfor.detach.ls1(i64
-; CHECK: {{^pfor.detach21.preheader.ls1:}}
+; CHECK: {{^pfor.detach21.preheader:}}
 ; CHECK: call fastcc void @_Z14func_with_sretidRSt6vectorI6paramsSaIS0_EE.outline_pfor.detach21.ls2(i64 0,
 
 attributes #0 = { nounwind uwtable "correctly-rounded-divide-sqrt-fp-math"="false" "disable-tail-calls"="false" "less-precise-fpmad"="false" "no-frame-pointer-elim"="false" "no-infs-fp-math"="false" "no-jump-tables"="false" "no-nans-fp-math"="false" "no-signed-zeros-fp-math"="false" "no-trapping-math"="false" "stack-protector-buffer-size"="8" "target-cpu"="x86-64" "target-features"="+fxsr,+mmx,+sse,+sse2,+x87" "unsafe-fp-math"="false" "use-soft-float"="false" }

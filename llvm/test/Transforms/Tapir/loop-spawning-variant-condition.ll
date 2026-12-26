@@ -63,10 +63,10 @@ lpad41.loopexit:                                  ; preds = %pfor.cond
 ; CHECK: invoke {{.*}}void @_ZNK4CPMAI21delta_compressed_leafImEE3sumEv.outline_pfor.cond.ls1(
 
 ; CHECK: define {{.*}}void @_ZNK4CPMAI21delta_compressed_leafImEE3sumEv.outline_pfor.cond.ls1(
-; CHECK: pfor.inc.ls1:
+; CHECK: pfor.inc:
 ; CHECK: %[[INC:.+]] = add nuw i64
 ; CHECK: %[[CMP:.+]] = icmp eq i64 %[[INC]]
-; CHECK: br i1 %[[CMP]], label %pfor.cond.cleanup.ls1, label %pfor.cond.ls1
+; CHECK: br i1 %[[CMP]], label %pfor.cond.cleanup, label %pfor.cond
 
 attributes #0 = { argmemonly nounwind willreturn }
 attributes #1 = { "use-soft-float"="false" }

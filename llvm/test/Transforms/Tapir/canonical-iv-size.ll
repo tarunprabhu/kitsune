@@ -199,9 +199,9 @@ entry:
 }
 
 ; CHECK: define {{.*}}void @doTimeStep.outline_pfor.cond.ls2(
-; CHECK: i32 %__begin.0.start.ls2,
-; CHECK: i32 %end.ls2,
-; CHECK: i32 %grainsize.ls2,
+; CHECK: i32 %__begin.0.start,
+; CHECK: i32 %end,
+; CHECK: i32 %grainsize,
 
 ; Function Attrs: nofree nosync nounwind readnone speculatable willreturn
 declare double @llvm.log.f64(double) #4

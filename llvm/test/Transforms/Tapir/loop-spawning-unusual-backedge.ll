@@ -107,13 +107,13 @@ sync.continue69:                                  ; preds = %pfor.cond.cleanup67
 ; CHECK: i32 {{.*}},
 ; CHECK: i32 %[[END:.+]],
 
-; CHECK: pfor.cond.ls2:
+; CHECK: pfor.cond:
 ; CHECK: %[[IV:.+]] = phi i32
 
-; CHECK: pfor.inc64.ls2:
+; CHECK: pfor.inc64:
 ; CHECK: %[[INC:.+]] = add {{.*}}i32 %[[IV]], 1
 ; CHECK: %[[CMP:.+]] = icmp ne i32 %[[INC]], %[[END]]
-; CHECK: br i1 %[[CMP]], label %pfor.cond.ls2, label
+; CHECK: br i1 %[[CMP]], label %pfor.cond, label
 
 ; Function Attrs: argmemonly nounwind willreturn
 declare token @llvm.syncregion.start() #1

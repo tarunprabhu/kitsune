@@ -366,12 +366,12 @@ eh.resume:                                        ; preds = %lpad43, %lpad23
 }
 
 ; CHECK: define internal fastcc void @_ZN4pbbs9transposeIjjE6transREmmmmmm.outline_pfor.detach.ls1(
-; CHECK: i64 %rStart.ls1
+; CHECK: i64 %rStart
 ; CHECK: )
 ; CHECK: call fastcc void @_ZN4pbbs9transposeIjjE6transREmmmmmm.outline_pfor.detach.ls1(
-; CHECK: i64 %rStart.ls1
+; CHECK: i64 %rStart
 ; CHECK: )
-; CHECK: pfor.inc.ls1:
+; CHECK: pfor.inc:
 
 ; CHECK-NOT: !{!"tapir.loop.spawn.strategy", i32 2}
 

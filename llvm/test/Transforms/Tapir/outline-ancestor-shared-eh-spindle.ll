@@ -547,25 +547,25 @@ unreachable:                                      ; preds = %unreachable.loopexi
 
 ; CHECK: define internal fastcc void @render.outline_pfor.body.entry70.otd2(
 
-; CHECK: cleanup101.otd2:
-; CHECK: switch i32 %{{.+}}, label %unreachable.loopexit.otd2 [
+; CHECK: cleanup101:
+; CHECK: switch i32 %{{.+}}, label %unreachable.loopexit [
 
-; CHECK: unreachable.loopexit.otd2:
-; CHECK-NEXT: br label %unreachable.otd2
+; CHECK: unreachable.loopexit:
+; CHECK-NEXT: br label %unreachable
 
-; CHECK: unreachable.otd2: ; preds = %unreachable.loopexit.otd2
+; CHECK: unreachable: ; preds = %unreachable.loopexit
 ; CHECK-NEXT: unreachable
 
 
 ; CHECK: define internal fastcc void @render.outline_pfor.body.entry14.otd2(
 
-; CHECK: cleanup.otd2:
-; CHECK: switch i32 %{{.+}}, label %unreachable.loopexit124.otd2 [
+; CHECK: cleanup:
+; CHECK: switch i32 %{{.+}}, label %unreachable.loopexit124 [
 
-; CHECK: unreachable.loopexit124.otd2:
-; CHECK-NEXT: br label %unreachable.otd2
+; CHECK: unreachable.loopexit124:
+; CHECK-NEXT: br label %unreachable
 
-; CHECK: unreachable.otd2: ; preds = %unreachable.loopexit124.otd2
+; CHECK: unreachable: ; preds = %unreachable.loopexit124
 ; CHECK-NEXT: unreachable
 
 ; Function Attrs: argmemonly nounwind willreturn

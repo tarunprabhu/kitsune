@@ -595,7 +595,7 @@ pfor.cond.cleanup:                                ; preds = %pfor.inc
 }
 
 ; CHECK-LABEL: define internal fastcc void @_Z19readGraphFromBinaryI16asymmetricVertexE5graphIT_EPcb.outline_pfor.cond.ls1(i64 %{{.+}}, i64 %{{.+}}, i64 %{{.+}}) unnamed_addr
-; CHECK: pfor.body.ls1:
+; CHECK: pfor.body:
 ; CHECK-NOT: call void @llvm.dbg.value(metadata i64 %{{.+}},
 
 declare dso_local void @_Z17readGraphFromFileI16asymmetricVertexE5graphIT_EPcbb(%struct.graph.4.48.235.328.514.607.700.886.979.1072.1909.3676.4327.5164.6187.6745.6931.7117.7210.7303.7768.7954.8047.8140.8605.8884.9442.10558.13627*, i8*, i1, i1) local_unnamed_addr #0

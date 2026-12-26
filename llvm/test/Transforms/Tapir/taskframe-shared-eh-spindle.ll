@@ -1642,12 +1642,12 @@ pfor.inc.i.i.4:                                   ; preds = %.noexc179.4, %pfor.
 ; CHECK: i64 %[[ARG2:[a-zA-Z0-9._]+]],
 ; CHECK: ptr
 
-; CHECK: pfor.body.i.i.4.otd1:
+; CHECK: pfor.body.i.i.4:
 ; CHECK: call void @__csan_task(i64 %[[ARG1]], i64 %[[ARG2]]
 
-; CHECK: lpad.i147178.otd1:
-; CHECK: %[[SHARED_TASK_EXIT_ARG1:.+]] = phi i64 [ %[[ARG1]], %pfor.body.i.i.4.otd1 ]
-; CHECK: %[[SHARED_TASK_EXIT_ARG2:.+]] = phi i64 [ %[[ARG2]], %pfor.body.i.i.4.otd1 ]
+; CHECK: lpad.i147178:
+; CHECK: %[[SHARED_TASK_EXIT_ARG1:.+]] = phi i64 [ %[[ARG1]], %pfor.body.i.i.4 ]
+; CHECK: %[[SHARED_TASK_EXIT_ARG2:.+]] = phi i64 [ %[[ARG2]], %pfor.body.i.i.4 ]
 ; CHECK: call void @__csan_task_exit(i64 %{{.+}}, i64 %[[SHARED_TASK_EXIT_ARG1]], i64 %[[SHARED_TASK_EXIT_ARG2]],
 
 
@@ -1656,12 +1656,12 @@ pfor.inc.i.i.4:                                   ; preds = %.noexc179.4, %pfor.
 ; CHECK: i64 %[[ARG2:[a-zA-Z0-9._]+]],
 ; CHECK: ptr
 
-; CHECK: pfor.body.i.i.3.otd1:
+; CHECK: pfor.body.i.i.3:
 ; CHECK: call void @__csan_task(i64 %[[ARG1]], i64 %[[ARG2]]
 
-; CHECK: lpad.i147178.otd1:
-; CHECK: %[[SHARED_TASK_EXIT_ARG1:.+]] = phi i64 [ %[[ARG1]], %pfor.body.i.i.3.otd1 ]
-; CHECK: %[[SHARED_TASK_EXIT_ARG2:.+]] = phi i64 [ %[[ARG2]], %pfor.body.i.i.3.otd1 ]
+; CHECK: lpad.i147178:
+; CHECK: %[[SHARED_TASK_EXIT_ARG1:.+]] = phi i64 [ %[[ARG1]], %pfor.body.i.i.3 ]
+; CHECK: %[[SHARED_TASK_EXIT_ARG2:.+]] = phi i64 [ %[[ARG2]], %pfor.body.i.i.3 ]
 ; CHECK: call void @__csan_task_exit(i64 %{{.+}}, i64 %[[SHARED_TASK_EXIT_ARG1]], i64 %[[SHARED_TASK_EXIT_ARG2]],
 
 
@@ -1670,12 +1670,12 @@ pfor.inc.i.i.4:                                   ; preds = %.noexc179.4, %pfor.
 ; CHECK: i64 %[[ARG2:[a-zA-Z0-9._]+]],
 ; CHECK: ptr
 
-; CHECK: pfor.body.i.i.2.otd1:
+; CHECK: pfor.body.i.i.2:
 ; CHECK: call void @__csan_task(i64 %[[ARG1]], i64 %[[ARG2]]
 
-; CHECK: lpad.i147178.otd1:
-; CHECK: %[[SHARED_TASK_EXIT_ARG1:.+]] = phi i64 [ %[[ARG1]], %pfor.body.i.i.2.otd1 ]
-; CHECK: %[[SHARED_TASK_EXIT_ARG2:.+]] = phi i64 [ %[[ARG2]], %pfor.body.i.i.2.otd1 ]
+; CHECK: lpad.i147178:
+; CHECK: %[[SHARED_TASK_EXIT_ARG1:.+]] = phi i64 [ %[[ARG1]], %pfor.body.i.i.2 ]
+; CHECK: %[[SHARED_TASK_EXIT_ARG2:.+]] = phi i64 [ %[[ARG2]], %pfor.body.i.i.2 ]
 ; CHECK: call void @__csan_task_exit(i64 %{{.+}}, i64 %[[SHARED_TASK_EXIT_ARG1]], i64 %[[SHARED_TASK_EXIT_ARG2]],
 
 
@@ -1684,12 +1684,12 @@ pfor.inc.i.i.4:                                   ; preds = %.noexc179.4, %pfor.
 ; CHECK: i64 %[[ARG2:[a-zA-Z0-9._]+]],
 ; CHECK: ptr
 
-; CHECK: pfor.body.i.i.otd1:
+; CHECK: pfor.body.i.i:
 ; CHECK: call void @__csan_task(i64 %[[ARG1]], i64 %[[ARG2]]
 
-; CHECK: lpad.i147178.otd1:
-; CHECK: %[[SHARED_TASK_EXIT_ARG1:.+]] = phi i64 [ %[[ARG1]], %pfor.body.i.i.otd1 ]
-; CHECK: %[[SHARED_TASK_EXIT_ARG2:.+]] = phi i64 [ %[[ARG2]], %pfor.body.i.i.otd1 ]
+; CHECK: lpad.i147178:
+; CHECK: %[[SHARED_TASK_EXIT_ARG1:.+]] = phi i64 [ %[[ARG1]], %pfor.body.i.i ]
+; CHECK: %[[SHARED_TASK_EXIT_ARG2:.+]] = phi i64 [ %[[ARG2]], %pfor.body.i.i ]
 ; CHECK: call void @__csan_task_exit(i64 %{{.+}}, i64 %[[SHARED_TASK_EXIT_ARG1]], i64 %[[SHARED_TASK_EXIT_ARG2]],
 
 ; Function Attrs: inlinehint uwtable
