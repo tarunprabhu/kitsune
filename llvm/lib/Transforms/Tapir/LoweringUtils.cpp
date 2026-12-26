@@ -677,9 +677,9 @@ Function *llvm::createHelperForTask(Function &F, Task *T, ValueSet &Args,
                          TimePassesIsEnabled);
     auto Mat = std::make_unique<KitOutlineMaterializer>(DI->getSyncRegion());
     Helper = createHelper(Args, Outputs, TaskBlocks, *Header, *Entry, *Continue,
-                          OA, VMap, *DestM, NameSuffix.str(), &ReattachBlocks,
-                          &TaskResumeBlocks, &SharedEHEntries,
-                          /*oldUnwind=*/nullptr, &UnreachableExits,
+                          OA, VMap, *DestM, NameSuffix.str(), ReattachBlocks,
+                          TaskResumeBlocks, SharedEHEntries,
+                          /*oldUnwind=*/nullptr, UnreachableExits,
                           /*typeMapper=*/nullptr, Mat.get());
   }
 
@@ -889,11 +889,11 @@ Function *llvm::createHelperForTaskFrame(Function &F, Spindle *TF,
                          TimerGroupName, TimerGroupDescription,
                          TimePassesIsEnabled);
     auto Mat = std::make_unique<KitOutlineMaterializer>();
-    Helper = createHelper(Args, Outputs, TaskBlocks, *Header, *Entry, *Continue,
-                          OA, VMap, *DestM, NameSuffix.str(), &TFEndBlocks,
-                          &TFResumeBlocks, &SharedEHEntries,
-                          /*oldUnwind=*/nullptr, /*unreachableExits=*/nullptr,
-                          /*typeMapper=*/nullptr, Mat.get());
+    Helper = createHelper(
+        Args, Outputs, TaskBlocks, *Header, *Entry, *Continue, OA, VMap, *DestM,
+        NameSuffix.str(), TFEndBlocks, TFResumeBlocks, SharedEHEntries,
+        /*oldUnwind=*/nullptr, /*unreachableExits=*/SmallBBSet(),
+        /*typeMapper=*/nullptr, Mat.get());
   } // end timed region
 
   SmallVector<Instruction *, 4> TaskEnds;

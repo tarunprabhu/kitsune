@@ -55,19 +55,20 @@ Value *KitOutlineMaterializer::materialize(Value *v) {
 // This logic is based on CloneFunctionBodyInto, defined in
 // Transforms/Utils/CloneFunction.cpp, but with additional functionality
 // specific to tapir outlining.
-static void cloneBasicBlocksInto(
-    Function &newFunc, const Function &oldFunc, ArrayRef<BasicBlock *> blocks,
-    ValueToValueMapTy &vmap, SmallPtrSetImpl<BasicBlock *> *reattachBlocks,
-    SmallPtrSetImpl<BasicBlock *> *taskResumeBlocks,
-    SmallPtrSetImpl<BasicBlock *> *sharedEHEntries,
-    ValueMapTypeRemapper *typeMapper, KitOutlineMaterializer *materializer,
-    const MetadataPredicate *shouldNotCloneMD) {
+static void
+cloneBasicBlocksInto(Function &newFunc, const Function &oldFunc,
+                     ArrayRef<BasicBlock *> blocks, ValueToValueMapTy &vmap,
+                     const SmallPtrSetImpl<BasicBlock *> &reattachBlocks,
+                     const SmallPtrSetImpl<BasicBlock *> &taskResumeBlocks,
+                     const SmallPtrSetImpl<BasicBlock *> &sharedEHEntries,
+                     ValueMapTypeRemapper *typeMapper,
+                     KitOutlineMaterializer *materializer,
+                     const MetadataPredicate *shouldNotCloneMD) {
   // Get the predecessors of any abnormal exit blocks
   SmallPtrSet<const BasicBlock *, 4> ehEntryPreds, clonedEHEntryPreds;
-  if (sharedEHEntries)
-    for (BasicBlock *ehEntry : *sharedEHEntries)
-      for (BasicBlock *pred : predecessors(ehEntry))
-        ehEntryPreds.insert(pred);
+  for (BasicBlock *ehEntry : sharedEHEntries)
+    for (BasicBlock *pred : predecessors(ehEntry))
+      ehEntryPreds.insert(pred);
 
   // Clone the basic blocks that are to be outlined.
   for (const BasicBlock *bb : blocks) {
@@ -93,48 +94,42 @@ static void cloneBasicBlocksInto(
 
   // For each exit block, clean up its phi nodes to exclude predecessors that
   // were not cloned. Also replace detached_rethrow invokes with resumes.
-  if (sharedEHEntries) {
-    for (BasicBlock *ehEntry : *sharedEHEntries) {
-      if (!vmap[ehEntry])
-        continue;
+  for (BasicBlock *ehEntry : sharedEHEntries) {
+    if (!vmap[ehEntry])
+      continue;
 
-      // Get the predecessors of this exit block that were not cloned.
-      SmallVector<BasicBlock *, 4> predsNotCloned;
-      for (BasicBlock *pred : predecessors(ehEntry))
-        if (!clonedEHEntryPreds.count(pred))
-          predsNotCloned.push_back(pred);
+    // Get the predecessors of this exit block that were not cloned.
+    SmallVector<BasicBlock *, 4> predsNotCloned;
+    for (BasicBlock *pred : predecessors(ehEntry))
+      if (!clonedEHEntryPreds.count(pred))
+        predsNotCloned.push_back(pred);
 
-      // Iterate over the phi nodes in the cloned exit block and remove incoming
-      // values from predecessors that were not cloned.
-      BasicBlock *newEHEntry = cast<BasicBlock>(vmap[ehEntry]);
-      for (PHINode &newPHI : newEHEntry->phis())
-        for (BasicBlock *deadPred : predsNotCloned)
-          if (newPHI.getBasicBlockIndex(deadPred) > -1)
-            newPHI.removeIncomingValue(deadPred);
-    }
+    // Iterate over the phi nodes in the cloned exit block and remove incoming
+    // values from predecessors that were not cloned.
+    BasicBlock *newEHEntry = cast<BasicBlock>(vmap[ehEntry]);
+    for (PHINode &newPHI : newEHEntry->phis())
+      for (BasicBlock *deadPred : predsNotCloned)
+        if (newPHI.getBasicBlockIndex(deadPred) > -1)
+          newPHI.removeIncomingValue(deadPred);
   }
 
-  if (reattachBlocks) {
-    for (BasicBlock *reattachBlock : *reattachBlocks) {
-      BasicBlock *newReattachBlock = cast<BasicBlock>(vmap[reattachBlock]);
-      BasicBlock *newSucc = newReattachBlock->getSingleSuccessor();
-      ReplaceInstWithInst(newReattachBlock->getTerminator(),
-                          UncondBrInst::Create(newSucc));
-    }
+  for (BasicBlock *reattachBlock : reattachBlocks) {
+    BasicBlock *newReattachBlock = cast<BasicBlock>(vmap[reattachBlock]);
+    BasicBlock *newSucc = newReattachBlock->getSingleSuccessor();
+    ReplaceInstWithInst(newReattachBlock->getTerminator(),
+                        UncondBrInst::Create(newSucc));
   }
 
-  if (taskResumeBlocks) {
-    for (BasicBlock *resumeBlock : *taskResumeBlocks) {
-      // If the exit block terminates in a detached.rethrow or taskframe.resume,
-      // replace the terminator with a resume.
-      Instruction *term = resumeBlock->getTerminator();
-      if (isDetachedRethrow(term) || isTaskFrameResume(term)) {
-        BasicBlock *newResumeBlock = cast<BasicBlock>(vmap[resumeBlock]);
-        Instruction *newTerm = newResumeBlock->getTerminator();
-        InvokeInst *newInvoke = cast<InvokeInst>(newTerm);
-        Value *newRethrow = newInvoke->getArgOperand(1);
-        ReplaceInstWithInst(newTerm, ResumeInst::Create(newRethrow));
-      }
+  for (BasicBlock *resumeBlock : taskResumeBlocks) {
+    // If the exit block terminates in a detached.rethrow or taskframe.resume,
+    // replace the terminator with a resume.
+    Instruction *term = resumeBlock->getTerminator();
+    if (isDetachedRethrow(term) || isTaskFrameResume(term)) {
+      BasicBlock *newResumeBlock = cast<BasicBlock>(vmap[resumeBlock]);
+      Instruction *newTerm = newResumeBlock->getTerminator();
+      InvokeInst *newInvoke = cast<InvokeInst>(newTerm);
+      Value *newRethrow = newInvoke->getArgOperand(1);
+      ReplaceInstWithInst(newTerm, ResumeInst::Create(newRethrow));
     }
   }
 
@@ -227,12 +222,14 @@ static void collectDebugInfoFromInstructions(const Function &f,
 // This logic is based on CloneFunctionInto, defined in
 // Transforms/Utils/CloneFunction, but with additional functionality specific
 // to Tapir outlining.
-static void cloneFunctionBlocksInto(
-    Function &newFunc, const Function &oldFunc, ArrayRef<BasicBlock *> blocks,
-    ValueToValueMapTy &vmap, SmallPtrSetImpl<BasicBlock *> *reattachBlocks,
-    SmallPtrSetImpl<BasicBlock *> *taskResumeBlocks,
-    SmallPtrSetImpl<BasicBlock *> *sharedEHEntries,
-    ValueMapTypeRemapper *typeMapper, KitOutlineMaterializer *materializer) {
+static void
+cloneFunctionBlocksInto(Function &newFunc, const Function &oldFunc,
+                        ArrayRef<BasicBlock *> blocks, ValueToValueMapTy &vmap,
+                        const SmallPtrSetImpl<BasicBlock *> &reattachBlocks,
+                        const SmallPtrSetImpl<BasicBlock *> &taskResumeBlocks,
+                        const SmallPtrSetImpl<BasicBlock *> &sharedEHEntries,
+                        ValueMapTypeRemapper *typeMapper,
+                        KitOutlineMaterializer *materializer) {
   Module *newM = newFunc.getParent();
   const Module *oldM = oldFunc.getParent();
   const CloneFunctionChangeType changeType =
@@ -573,10 +570,12 @@ Function *llvm::createHelper(
     const SmallVectorImpl<BasicBlock *> &blocks, BasicBlock &taskEntry,
     const BasicBlock &taskPred, const BasicBlock &taskSucc,
     const OutlineAnalyses &oa, ValueToValueMapTy &vmap, Module &destM,
-    const StringRef nameSuffix, SmallPtrSetImpl<BasicBlock *> *reattachBlocks,
-    SmallPtrSetImpl<BasicBlock *> *detachRethrowBlocks,
-    SmallPtrSetImpl<BasicBlock *> *sharedEHEntries, const BasicBlock *oldUnwind,
-    SmallPtrSetImpl<BasicBlock *> *unreachableExits,
+    const StringRef nameSuffix,
+    const SmallPtrSetImpl<BasicBlock *> &reattachBlocks,
+    const SmallPtrSetImpl<BasicBlock *> &detachRethrowBlocks,
+    const SmallPtrSetImpl<BasicBlock *> &sharedEHEntries,
+    const BasicBlock *oldUnwind,
+    const SmallPtrSetImpl<BasicBlock *> &unreachableExits,
     ValueMapTypeRemapper *typeMapper, KitOutlineMaterializer *materializer) {
   assert(taskEntry.getParent() &&
          "Entry block of tapir task being outlined is in a function");
@@ -636,10 +635,10 @@ Function *llvm::createHelper(
 
   // Create a new unreachable exit block, if needed.
   BasicBlock *newUnreachable = nullptr;
-  if (unreachableExits && !unreachableExits->empty()) {
+  if (!unreachableExits.empty()) {
     newUnreachable = BasicBlock::Create(ctx, "unreachable");
     (void)new UnreachableInst(ctx, newUnreachable);
-    for (BasicBlock *unreachableExit : *unreachableExits)
+    for (BasicBlock *unreachableExit : unreachableExits)
       vmap[unreachableExit] = newUnreachable;
   }
 
