@@ -56,7 +56,7 @@ Value *KitOutlineMaterializer::materialize(Value *v) {
 // Transforms/Utils/CloneFunction.cpp, but with additional functionality
 // specific to tapir outlining.
 static void cloneBasicBlocksInto(
-    Function *newFunc, const Function *oldFunc, ArrayRef<BasicBlock *> blocks,
+    Function &newFunc, const Function &oldFunc, ArrayRef<BasicBlock *> blocks,
     ValueToValueMapTy &vmap, SmallPtrSetImpl<BasicBlock *> *reattachBlocks,
     SmallPtrSetImpl<BasicBlock *> *taskResumeBlocks,
     SmallPtrSetImpl<BasicBlock *> *sharedEHEntries,
@@ -75,7 +75,7 @@ static void cloneBasicBlocksInto(
     if (ehEntryPreds.count(bb))
       clonedEHEntryPreds.insert(bb);
 
-    BasicBlock *newBB = CloneBasicBlock(bb, vmap, /*suffix=*/"", newFunc,
+    BasicBlock *newBB = CloneBasicBlock(bb, vmap, /*suffix=*/"", &newFunc,
                                         /*clonedCodeInfo=*/nullptr);
     vmap[bb] = newBB;
 
@@ -85,9 +85,9 @@ static void cloneBasicBlocksInto(
     // the clone. This is different from the generic ValueMapper implementation,
     // which generates an invalid blockaddress when cloning a function.
     if (bb->hasAddressTaken()) {
-      Constant *oldBBAddr = BlockAddress::get(const_cast<Function *>(oldFunc),
+      Constant *oldBBAddr = BlockAddress::get(const_cast<Function *>(&oldFunc),
                                               const_cast<BasicBlock *>(bb));
-      vmap[oldBBAddr] = BlockAddress::get(newFunc, newBB);
+      vmap[oldBBAddr] = BlockAddress::get(&newFunc, newBB);
     }
   }
 
@@ -228,13 +228,13 @@ static void collectDebugInfoFromInstructions(const Function &f,
 // Transforms/Utils/CloneFunction, but with additional functionality specific
 // to Tapir outlining.
 static void cloneFunctionBlocksInto(
-    Function *newFunc, const Function *oldFunc, ArrayRef<BasicBlock *> blocks,
+    Function &newFunc, const Function &oldFunc, ArrayRef<BasicBlock *> blocks,
     ValueToValueMapTy &vmap, SmallPtrSetImpl<BasicBlock *> *reattachBlocks,
     SmallPtrSetImpl<BasicBlock *> *taskResumeBlocks,
     SmallPtrSetImpl<BasicBlock *> *sharedEHEntries,
     ValueMapTypeRemapper *typeMapper, KitOutlineMaterializer *materializer) {
-  Module *newM = newFunc->getParent();
-  const Module *oldM = oldFunc->getParent();
+  Module *newM = newFunc.getParent();
+  const Module *oldM = oldFunc.getParent();
   const CloneFunctionChangeType changeType =
       oldM == newM ? CloneFunctionChangeType::LocalChangesOnly
                    : CloneFunctionChangeType::DifferentModule;
@@ -277,9 +277,9 @@ static void cloneFunctionBlocksInto(
   // 13-Jun-2025.
   //
   MetadataPredicate shouldNotCloneMD =
-      createShouldNotCloneMDPredicate(*oldFunc, changeType);
+      createShouldNotCloneMDPredicate(oldFunc, changeType);
 
-  CloneFunctionMetadataInto(*newFunc, *oldFunc, vmap, RF_None, typeMapper,
+  CloneFunctionMetadataInto(newFunc, oldFunc, vmap, RF_None, typeMapper,
                             materializer, &shouldNotCloneMD);
 
   cloneBasicBlocksInto(newFunc, oldFunc, blocks, vmap, reattachBlocks,
@@ -305,7 +305,7 @@ static void cloneFunctionBlocksInto(
   // visiting the metadata attached to global values, which would allow this
   // code to be deleted. Alternatively, perhaps give responsibility for this
   // update to CloneFunctionInto's callers.
-  if (oldM && oldM->getNamedMetadata("llvm.dbg.cu")) {
+  if (oldM->getNamedMetadata("llvm.dbg.cu")) {
     NamedMDNode *nmd = newM->getOrInsertNamedMetadata("llvm.dbg.cu");
 
     // Avoid multiple insertions of the same DICompileUnit to nmd.
@@ -319,7 +319,7 @@ static void cloneFunctionBlocksInto(
     // record information about dbg.value and dbg.declare to avoid duplicating
     // the types.
     DebugInfoFinder diFinder;
-    collectDebugInfoFromInstructions(*oldFunc, diFinder);
+    collectDebugInfoFromInstructions(oldFunc, diFinder);
 
     for (DICompileUnit *unit : diFinder.compile_units()) {
       MDNode *mUnit =
@@ -332,21 +332,20 @@ static void cloneFunctionBlocksInto(
 
 // Setup the attributes in \p newFunc by copying over relevant attributes from
 // the source function, \p oldFunc.
-static void cloneAttributesFrom(Function *newFunc, const Function *oldFunc,
+static void cloneAttributesFrom(Function &newFunc, const Function &oldFunc,
                                 ValueToValueMapTy &vmap,
                                 ValueMapTypeRemapper *typeMapper,
                                 KitOutlineMaterializer *materializer) {
-  const Module *oldM = oldFunc->getParent();
-  const Module *newM = newFunc->getParent();
+  const Module *oldM = oldFunc.getParent();
+  const Module *newM = newFunc.getParent();
   const CloneFunctionChangeType changeType =
       oldM == newM ? CloneFunctionChangeType::LocalChangesOnly
                    : CloneFunctionChangeType::DifferentModule;
-  LLVMContext &ctx = newFunc->getContext();
 
   // This logic is similar to what is in CloneFunctionAttributesInto().
   // Function::getAttributes() gets the attributes of the parameter and return
   // types that are recorded in an attribute list. We then restore
-  AttributeList tmpNewAttrs = newFunc->getAttributes();
+  AttributeList tmpNewAttrs = newFunc.getAttributes();
 
   // Function::copyAttributesFrom copies these, as well as other properties of
   // the source function, such as the personality function, GC algorithm to use,
@@ -354,12 +353,12 @@ static void cloneAttributesFrom(Function *newFunc, const Function *oldFunc,
   // argument and return type attributes of the new function are likely to be
   // invalid - since we are not actually cloning the source function, there is
   // no reason to expect the signatures of the source and new functions to match
-  newFunc->copyAttributesFrom(oldFunc);
+  newFunc.copyAttributesFrom(&oldFunc);
 
   // Restore the previously saved attributes. Now, the argument and return type
   // attributes will be "correct", in the sense that they will be what they were
   // when the function was created. Next, we copy the actual attributes over
-  newFunc->setAttributes(tmpNewAttrs);
+  newFunc.setAttributes(tmpNewAttrs);
 
   // Fix up the personality function and any prefix and prologue data that got
   // copied over.
@@ -368,26 +367,28 @@ static void cloneAttributesFrom(Function *newFunc, const Function *oldFunc,
           ? RF_NoModuleLevelChanges
           : RF_None;
 
-  if (oldFunc->hasPersonalityFn())
-    newFunc->setPersonalityFn(MapValue(oldFunc->getPersonalityFn(), vmap,
-                                       funcDataRemapFlag, typeMapper,
-                                       materializer));
+  if (oldFunc.hasPersonalityFn())
+    newFunc.setPersonalityFn(MapValue(oldFunc.getPersonalityFn(), vmap,
+                                      funcDataRemapFlag, typeMapper,
+                                      materializer));
 
-  if (oldFunc->hasPrefixData())
-    newFunc->setPrefixData(MapValue(oldFunc->getPrefixData(), vmap,
-                                    funcDataRemapFlag, typeMapper,
-                                    materializer));
+  if (oldFunc.hasPrefixData())
+    newFunc.setPrefixData(MapValue(oldFunc.getPrefixData(), vmap,
+                                   funcDataRemapFlag, typeMapper,
+                                   materializer));
 
   // TODO: We cannot preserve prologue data, so just delete it for now. Once we
   // know that we can, it should be mapped similar to the personality function
   // and prefix data above.
-  if (oldFunc->hasPrologueData())
-    newFunc->setPrologueData(nullptr);
+  if (oldFunc.hasPrologueData())
+    newFunc.setPrologueData(nullptr);
+
+  LLVMContext &ctx = newFunc.getContext();
 
   // Now, we have to setup the function, attributes and return type attributes.
   // We start with the attributes in oldFunc and strip away/modify any that are
   // not relevant/incorrect for newFunc.
-  AttributeList oldAttrs = oldFunc->getAttributes();
+  AttributeList oldAttrs = oldFunc.getAttributes();
 
   // It is not clear why the new function should inherit all the attributes
   // from the source function. But it's probably not wrong to do so.
@@ -396,15 +397,15 @@ static void cloneAttributesFrom(Function *newFunc, const Function *oldFunc,
   // If the outlined function has pointer arguments its memory effects are
   // unknown. Otherwise it inherits the memory effects of its parent. The caller
   // can improve on this if desired.
-  for (Argument &arg : newFunc->args()) {
+  for (Argument &arg : newFunc.args()) {
     if (arg.getType()->isPointerTy()) {
       newFnAttrs = newFnAttrs.removeAttribute(ctx, Attribute::Memory);
       break;
     }
   }
 
-  SmallVector<AttributeSet> newArgAttrs(newFunc->arg_size());
-  for (const Argument &oldArg : oldFunc->args()) {
+  SmallVector<AttributeSet> newArgAttrs(newFunc.arg_size());
+  for (const Argument &oldArg : oldFunc.args()) {
     // Check if we're passing this argument to the helper. If we are, we might
     // as well propagate any attributes from there to the new function. We check
     // inputs here instead of the vmap to avoid potentially populating the vmap
@@ -429,7 +430,7 @@ static void cloneAttributesFrom(Function *newFunc, const Function *oldFunc,
 
   // Now that we have gathered all the attributes, we can set then on the
   // function.
-  newFunc->setAttributes(
+  newFunc.setAttributes(
       AttributeList::get(ctx, newFnAttrs, newRetAttrs, newArgAttrs));
 }
 
@@ -491,16 +492,14 @@ static FunctionType *getFunctionType(LLVMContext &ctx,
 
 // Create the function into which the task will be outlined.
 static Function *
-createFunction(FunctionType *newFuncTy, const ValueSetVector &inputs,
-               const ValueSetVector &outputs, ValueToValueMapTy &vmap,
-               Module *destM, BasicBlock *header, const StringRef nameSuffix) {
-  const Function *oldFunc = header->getParent();
-  StringRef oldName = oldFunc->getName();
-  Twine newName = oldName + ".outline_" + header->getName() + nameSuffix;
+createFunction(const ValueSetVector &inputs, const ValueSetVector &outputs,
+               const Function &oldFunc, FunctionType *newFuncTy,
+               const StringRef newNameBase, const StringRef newNameSuffix,
+               Module &destM, ValueToValueMapTy &vmap) {
+  Twine newName = oldFunc.getName() + ".outline_" + newNameBase + newNameSuffix;
+  GlobalValue::LinkageTypes newLinkage = oldFunc.getLinkage();
 
-  GlobalValue::LinkageTypes newLinkage = oldFunc->getLinkage();
-
-  Function *newFunc = Function::Create(newFuncTy, newLinkage, newName, destM);
+  Function *newFunc = Function::Create(newFuncTy, newLinkage, newName, &destM);
 
   // Setup the names of the function arguments, and update the vmap with
   // mappings from the original inputs/outputs to the new function arguments.
@@ -536,11 +535,9 @@ createFunction(FunctionType *newFuncTy, const ValueSetVector &inputs,
 }
 
 static void addAlignmentToOutlinedArgs(const ValueSetVector &inputs,
-                                       BasicBlock *header,
+                                       LLVMContext &ctx, const DataLayout &dl,
                                        const OutlineAnalyses &oa,
-                                       ValueToValueMapTy &vmap) {
-  LLVMContext &ctx = header->getContext();
-  const DataLayout &dl = header->getDataLayout();
+                                       const ValueToValueMapTy &vmap) {
   for (Value *v : inputs) {
     // Alignment attributes are not relevant for non-pointer arguments.
     if (!v->getType()->isPointerTy())
@@ -556,7 +553,7 @@ static void addAlignmentToOutlinedArgs(const ValueSetVector &inputs,
     if (isa<Constant>(v))
       continue;
 
-    Argument *arg = cast<Argument>(vmap[v]);
+    Argument *arg = cast<Argument>(vmap.lookup(v));
 
     // If the argument already has an alignment attribute, skip it.
     if (arg->getParamAlign())
@@ -573,38 +570,45 @@ static void addAlignmentToOutlinedArgs(const ValueSetVector &inputs,
 
 Function *llvm::createHelper(
     const ValueSetVector &inputs, const ValueSetVector &outputs,
-    const SmallVectorImpl<BasicBlock *> &blocks, BasicBlock *header,
-    const BasicBlock *oldEntry, const BasicBlock *oldExit,
-    const OutlineAnalyses &oa, ValueToValueMapTy &vmap, Module *destM,
+    const SmallVectorImpl<BasicBlock *> &blocks, BasicBlock &taskEntry,
+    const BasicBlock &taskPred, const BasicBlock &taskSucc,
+    const OutlineAnalyses &oa, ValueToValueMapTy &vmap, Module &destM,
     const StringRef nameSuffix, SmallPtrSetImpl<BasicBlock *> *reattachBlocks,
     SmallPtrSetImpl<BasicBlock *> *detachRethrowBlocks,
     SmallPtrSetImpl<BasicBlock *> *sharedEHEntries, const BasicBlock *oldUnwind,
     SmallPtrSetImpl<BasicBlock *> *unreachableExits,
     ValueMapTypeRemapper *typeMapper, KitOutlineMaterializer *materializer) {
-  LLVMContext &ctx = header->getContext();
+  assert(taskEntry.getParent() &&
+         "Entry block of tapir task being outlined is in a function");
 
-  Function *oldFunc = header->getParent();
+  LLVMContext &ctx = taskEntry.getContext();
+  const DataLayout &dl = taskEntry.getDataLayout();
+
+  Function &oldFunc = *taskEntry.getParent();
   FunctionType *newFuncTy = getFunctionType(ctx, inputs, outputs);
-  Function *newFunc = createFunction(newFuncTy, inputs, outputs, vmap, destM,
-                                     header, nameSuffix);
+  Function &newFunc =
+      *createFunction(inputs, outputs, oldFunc, newFuncTy, taskEntry.getName(),
+                      nameSuffix, destM, vmap);
+
+  assert(oldFunc.getParent() && "Source function is in a module");
 
   // Setup the attributes in newFunc from those in oldFunc.
   cloneAttributesFrom(newFunc, oldFunc, vmap, typeMapper, materializer);
 
   // Infer alignments from the input values where possible, and add these
   // alignments to the corresponding arguments of the outlined function.
-  addAlignmentToOutlinedArgs(inputs, header, oa, vmap);
+  addAlignmentToOutlinedArgs(inputs, ctx, dl, oa, vmap);
 
   // Update vector-related attributes in the caller and new function. Per the
   // language reference, the min-legal-vector-width must match on both callers
   // and callees.
   if (std::optional<unsigned> maxVecWidth = getWrapperMaxVecWidth(inputs)) {
     if (*maxVecWidth == std::numeric_limits<unsigned>::max()) {
-      oldFunc->removeFnAttr("min-legal-vector-width");
-      newFunc->removeFnAttr("min-legal-vector-width");
+      oldFunc.removeFnAttr("min-legal-vector-width");
+      newFunc.removeFnAttr("min-legal-vector-width");
     } else {
-      AttributeFuncs::updateMinLegalVectorWidthAttr(*oldFunc, *maxVecWidth);
-      AttributeFuncs::updateMinLegalVectorWidthAttr(*newFunc, *maxVecWidth);
+      AttributeFuncs::updateMinLegalVectorWidthAttr(oldFunc, *maxVecWidth);
+      AttributeFuncs::updateMinLegalVectorWidthAttr(newFunc, *maxVecWidth);
     }
   }
 
@@ -612,16 +616,16 @@ Function *llvm::createHelper(
   // head of the region, but the entry node of a function cannot have preds. It
   // also needs an exit node. The function body currently has no basic blocks,
   // so this is the right time to do this.
-  BasicBlock *newEntry = BasicBlock::Create(ctx, oldEntry->getName(), newFunc);
-  vmap[oldEntry] = newEntry;
+  BasicBlock *newEntry = BasicBlock::Create(ctx, taskPred.getName(), &newFunc);
+  vmap[&taskPred] = newEntry;
 
   // We have created a new exit block, but not yet added it to the function.
   // We do this after we clone the blocks that will constitute the main function
   // body. This is just so the ordering of the blocks will be sane if we have to
   // dump the function and stare at the IR. The vmap must contain an entry for
   // this before we clone the other blocks.
-  BasicBlock *newExit = BasicBlock::Create(ctx, oldExit->getName());
-  vmap[oldExit] = newExit;
+  BasicBlock *newExit = BasicBlock::Create(ctx, taskSucc.getName());
+  vmap[&taskSucc] = newExit;
 
   // Create a new unwind destination for the cloned blocks if it's needed.
   BasicBlock *newUnwind = nullptr;
@@ -644,12 +648,12 @@ Function *llvm::createHelper(
                           detachRethrowBlocks, sharedEHEntries, typeMapper,
                           materializer);
 
-  // Add a branch in the new function to the cloned header. Set the debug
-  // location of this branch to match the first debug location in the cloned
-  // header. Why? Because that's as good a location as any.
-  BasicBlock *newHeader = cast<BasicBlock>(vmap[header]);
-  UncondBrInst *entryBr = UncondBrInst::Create(newHeader, newEntry);
-  for (const Instruction &inst : *newHeader) {
+  // Add a branch in the new function to the cloned task entry block. Set the
+  // debug location of this branch to match the first debug location in the
+  // cloned task entry block. Why? Because that's as good a location as any.
+  BasicBlock *newTaskEntry = cast<BasicBlock>(vmap[&taskEntry]);
+  UncondBrInst *entryBr = UncondBrInst::Create(newTaskEntry, newEntry);
+  for (const Instruction &inst : *newTaskEntry) {
     if (const DebugLoc &loc = inst.getDebugLoc()) {
       entryBr->setDebugLoc(loc);
       break;
@@ -658,7 +662,7 @@ Function *llvm::createHelper(
 
   // Insert the new exit block. We do this now, so we can examine the
   // predecessors when creating the terminator for this block.
-  newExit->insertInto(newFunc);
+  newExit->insertInto(&newFunc);
 
   // We currently require the return type to be void, so we just need a simple
   // return. Set the debug location of the ret to match the debug location of
@@ -677,7 +681,7 @@ Function *llvm::createHelper(
   // If needed, create a landingpad and resume for the unwind destination in the
   // new function.
   if (oldUnwind) {
-    newUnwind->insertInto(newFunc);
+    newUnwind->insertInto(&newFunc);
 
     Type *landingPadType = oldUnwind->getLandingPadInst()->getType();
     LandingPadInst *newLandingPad =
@@ -697,7 +701,7 @@ Function *llvm::createHelper(
 
   // If needed, add the new unreachable destination.
   if (newUnreachable)
-    newUnreachable->insertInto(newFunc);
+    newUnreachable->insertInto(&newFunc);
 
-  return newFunc;
+  return &newFunc;
 }

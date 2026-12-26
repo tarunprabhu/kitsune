@@ -120,7 +120,7 @@ TEST_F(KitOutlining, args) {
   outputs.insert(out);
 
   Function *wrapper = createHelper(
-      inputs, outputs, blocks, bbHeader, bbEntry, bbExit, *oa, vmap, m.get(),
+      inputs, outputs, blocks, *bbHeader, *bbEntry, *bbExit, *oa, vmap, *m,
       ".test", /*reattachBlocks=*/nullptr, /*taskResumeBlocks=*/nullptr,
       /*sharedEHEntries=*/nullptr, /*oldUnwind=*/nullptr,
       /*unreachableExits=*/nullptr, /*typeMapper=*/nullptr, mat.get());
@@ -178,7 +178,7 @@ TEST_F(KitOutlining, funcProps) {
   inputs.insert(n);
 
   Function *wrapper = createHelper(
-      inputs, outputs, blocks, bbHeader, bbEntry, bbExit, *oa, vmap, m.get(),
+      inputs, outputs, blocks, *bbHeader, *bbEntry, *bbExit, *oa, vmap, *m,
       ".test", /*reattachBlocks=*/nullptr, /*taskResumeBlocks=*/nullptr,
       /*sharedEHEntries=*/nullptr, /*oldUnwind=*/nullptr,
       /*unreachableExits=*/nullptr, /*typeMapper=*/nullptr, mat.get());
@@ -251,7 +251,7 @@ TEST_F(KitOutlining, argProps) {
   inputs.insert(n);
 
   Function *wrapper = createHelper(
-      inputs, outputs, blocks, bbHeader, bbEntry, bbExit, *oa, vmap, m.get(),
+      inputs, outputs, blocks, *bbHeader, *bbEntry, *bbExit, *oa, vmap, *m,
       ".test", /*reattachBlocks=*/nullptr, /*taskResumeBlocks=*/nullptr,
       /*sharedEHEntries=*/nullptr, /*oldUnwind=*/nullptr,
       /*unreachableExits=*/nullptr, /*typeMapper=*/nullptr, mat.get());
@@ -316,7 +316,7 @@ TEST_F(KitOutlining, retProps) {
   inputs.insert(n);
 
   Function *wrapper = createHelper(
-      inputs, outputs, blocks, bbHeader, bbEntry, bbExit, *oa, vmap, m.get(),
+      inputs, outputs, blocks, *bbHeader, *bbEntry, *bbExit, *oa, vmap, *m,
       ".test", /*reattachBlocks=*/nullptr, /*taskResumeBlocks=*/nullptr,
       /*sharedEHEntries=*/nullptr, /*oldUnwind=*/nullptr,
       /*unreachableExits=*/nullptr, /*typeMapper=*/nullptr, mat.get());
@@ -371,7 +371,7 @@ TEST_F(KitOutlining, funcPropsGlobal) {
   inputs.insert(n);
 
   Function *wrapper = createHelper(
-      inputs, outputs, blocks, bbHeader, bbEntry, bbExit, *oa, vmap, m.get(),
+      inputs, outputs, blocks, *bbHeader, *bbEntry, *bbExit, *oa, vmap, *m,
       ".test", /*reattachBlocks=*/nullptr, /*taskResumeBlocks=*/nullptr,
       /*sharedEHEntries=*/nullptr, /*oldUnwind=*/nullptr,
       /*unreachableExits=*/nullptr, /*typeMapper=*/nullptr, mat.get());
@@ -423,7 +423,7 @@ TEST_F(KitOutlining, vecNoAttrInp) {
   inputs.insert(n);
 
   Function *wrapper = createHelper(
-      inputs, outputs, blocks, bbHeader, bbEntry, bbExit, *oa, vmap, m.get(),
+      inputs, outputs, blocks, *bbHeader, *bbEntry, *bbExit, *oa, vmap, *m,
       ".test", /*reattachBlocks=*/nullptr, /*taskResumeBlocks=*/nullptr,
       /*sharedEHEntries=*/nullptr, /*oldUnwind=*/nullptr,
       /*unreachableExits=*/nullptr, /*typeMapper=*/nullptr, mat.get());
@@ -474,7 +474,7 @@ TEST_F(KitOutlining, vecAttrInp) {
   inputs.insert(n);
 
   Function *wrapper = createHelper(
-      inputs, outputs, blocks, bbHeader, bbEntry, bbExit, *oa, vmap, m.get(),
+      inputs, outputs, blocks, *bbHeader, *bbEntry, *bbExit, *oa, vmap, *m,
       ".test", /*reattachBlocks=*/nullptr, /*taskResumeBlocks=*/nullptr,
       /*sharedEHEntries=*/nullptr, /*oldUnwind=*/nullptr,
       /*unreachableExits=*/nullptr, /*typeMapper=*/nullptr, mat.get());

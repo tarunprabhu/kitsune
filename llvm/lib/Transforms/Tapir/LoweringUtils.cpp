@@ -663,6 +663,7 @@ Function *llvm::createHelperForTask(Function &F, Task *T, ValueSet &Args,
 
   BasicBlock *Header = T->getEntry();
   BasicBlock *Entry = DI->getParent();
+  BasicBlock *Continue = DI->getContinue();
   if (Spindle *TaskFrameCreate = T->getTaskFrameCreateSpindle()) {
     Header = TaskFrameCreate->getEntry();
     Entry = Header->getSinglePredecessor();
@@ -674,12 +675,10 @@ Function *llvm::createHelperForTask(Function &F, Task *T, ValueSet &Args,
     NamedRegionTimer NRT("createHelper", "Create helper function",
                          TimerGroupName, TimerGroupDescription,
                          TimePassesIsEnabled);
-    std::unique_ptr<KitOutlineMaterializer> Mat =
-        std::make_unique<KitOutlineMaterializer>(
-            dyn_cast<Instruction>(DI->getSyncRegion()));
-    Helper = createHelper(Args, Outputs, TaskBlocks, Header, Entry,
-                          DI->getContinue(), OA, VMap, DestM, NameSuffix.str(),
-                          &ReattachBlocks, &TaskResumeBlocks, &SharedEHEntries,
+    auto Mat = std::make_unique<KitOutlineMaterializer>(DI->getSyncRegion());
+    Helper = createHelper(Args, Outputs, TaskBlocks, *Header, *Entry, *Continue,
+                          OA, VMap, *DestM, NameSuffix.str(), &ReattachBlocks,
+                          &TaskResumeBlocks, &SharedEHEntries,
                           /*oldUnwind=*/nullptr, &UnreachableExits,
                           /*typeMapper=*/nullptr, Mat.get());
   }
@@ -889,10 +888,9 @@ Function *llvm::createHelperForTaskFrame(Function &F, Spindle *TF,
     NamedRegionTimer NRT("createHelper", "Create helper function",
                          TimerGroupName, TimerGroupDescription,
                          TimePassesIsEnabled);
-    std::unique_ptr<KitOutlineMaterializer> Mat =
-        std::make_unique<KitOutlineMaterializer>();
-    Helper = createHelper(Args, Outputs, TaskBlocks, Header, Entry, Continue,
-                          OA, VMap, DestM, NameSuffix.str(), &TFEndBlocks,
+    auto Mat = std::make_unique<KitOutlineMaterializer>();
+    Helper = createHelper(Args, Outputs, TaskBlocks, *Header, *Entry, *Continue,
+                          OA, VMap, *DestM, NameSuffix.str(), &TFEndBlocks,
                           &TFResumeBlocks, &SharedEHEntries,
                           /*oldUnwind=*/nullptr, /*unreachableExits=*/nullptr,
                           /*typeMapper=*/nullptr, Mat.get());

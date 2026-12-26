@@ -95,11 +95,11 @@ public:
 /// \param blocks The basic blocks from the original function that constitute
 ///               the task body. These will be cloned into the function that is
 ///               created here.
-/// \param header The task entry block.
-/// \param oldEntry The "effective" entry block for the task. For tapir loops,
+/// \param taskEntry The task entry block.
+/// \param taskPred The predecessor of the task entry block. For tapir loops,
 ///                 this will be the loop preheader.
-/// \param oldExit The "effective" exit block for thetask. For tapir loops, this
-///                will be the unique loop exit block.
+/// \param taskSucc The successor of the task exit block. For tapir loops, this
+///                 will be the unique loop exit block.
 /// \param oa A wrapper object containing function analyses that may be used
 ///           during outlining.
 /// \param vmap Map from entities in the original function to corresponding
@@ -131,9 +131,9 @@ public:
 ///                     correctly.
 Function *
 createHelper(const ValueSetVector &inputs, const ValueSetVector &outputs,
-             const SmallVectorImpl<BasicBlock *> &blocks, BasicBlock *header,
-             const BasicBlock *oldEntry, const BasicBlock *oldExit,
-             const OutlineAnalyses &oa, ValueToValueMapTy &vmap, Module *destM,
+             const SmallVectorImpl<BasicBlock *> &blocks, BasicBlock &taskEntry,
+             const BasicBlock &taskPred, const BasicBlock &taskSucc,
+             const OutlineAnalyses &oa, ValueToValueMapTy &vmap, Module &destM,
              const StringRef nameSuffix = "",
              SmallPtrSetImpl<BasicBlock *> *reattachBlocks = nullptr,
              SmallPtrSetImpl<BasicBlock *> *taskResumeBlocks = nullptr,

@@ -1455,11 +1455,11 @@ Function *LoopSpawningImpl::createHelperForTapirLoop(
                          TimerGroupName, TimerGroupDescription,
                          TimePassesIsEnabled);
     OutlineAnalyses OA(AA, AC, DT);
-    Helper = createHelper(Args, Outputs, TLBlocks, Header, Preheader,
-                          TL->getExitBlock(), OA, VMap, DestM, NameSuffix.str(),
-                          /*reattachBlocks=*/nullptr, &DetachedRethrowBlocks,
-                          &SharedEHEntries, TL->getUnwindDest(),
-                          &UnreachableExits, /*typeMapper=*/nullptr, Mat);
+    Helper = createHelper(
+        Args, Outputs, TLBlocks, *Header, *Preheader, *TL->getExitBlock(), OA,
+        VMap, *DestM, NameSuffix.str(),
+        /*reattachBlocks=*/nullptr, &DetachedRethrowBlocks, &SharedEHEntries,
+        TL->getUnwindDest(), &UnreachableExits, /*typeMapper=*/nullptr, Mat);
   } // end timed region
 
   // If the Tapir loop has no unwind destination, then the outlined function
