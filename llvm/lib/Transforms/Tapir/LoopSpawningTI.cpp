@@ -1439,27 +1439,26 @@ Function *LoopSpawningImpl::createHelperForTapirLoop(
   const Instruction *InputSyncRegion =
       dyn_cast<Instruction>(DI->getSyncRegion());
 
-  KitOutlineMaterializer *Mat = nullptr;
-  if (!isa<Constant>(TL->getTripCount()) && !Args.count(TL->getTripCount()))
-    // Create an ArgEndMaterializer to handle uses of TL->getTripCount().
-    Mat = new ArgEndMaterializer(InputSyncRegion, TL->getTripCount(),
-                                 Args[LimitArgIndex]);
-  else
-    Mat = new KitOutlineMaterializer(InputSyncRegion);
-
   Twine NameSuffix = ".ls" + Twine(TL->getLoop()->getLoopDepth());
-  ValueSet Outputs;                     // Outputs must be empty.
+  ValueSet Outputs; // Outputs must be empty.
   Function *Helper;
   {
     NamedRegionTimer NRT("createHelper", "Create helper for Tapir loop",
                          TimerGroupName, TimerGroupDescription,
                          TimePassesIsEnabled);
     OutlineAnalyses OA(AA, AC, DT);
+    std::unique_ptr<KitOutlineMaterializer> Mat = nullptr;
+    if (!isa<Constant>(TL->getTripCount()) && !Args.count(TL->getTripCount()))
+      Mat = std::make_unique<ArgEndMaterializer>(
+          InputSyncRegion, TL->getTripCount(), Args[LimitArgIndex]);
+    else
+      Mat = std::make_unique<KitOutlineMaterializer>(InputSyncRegion);
+
     Helper = createHelper(
         Args, Outputs, TLBlocks, *Header, *Preheader, *TL->getExitBlock(), OA,
         VMap, *DestM, NameSuffix.str(),
         /*reattachBlocks=*/SmallBBSet(), DetachedRethrowBlocks, SharedEHEntries,
-        TL->getUnwindDest(), UnreachableExits, Mat);
+        TL->getUnwindDest(), UnreachableExits, Mat.get());
   } // end timed region
 
   // If the Tapir loop has no unwind destination, then the outlined function
@@ -1487,10 +1486,6 @@ Function *LoopSpawningImpl::createHelperForTapirLoop(
   if (!isa<Constant>(TL->getTripCount()) && !Args.count(TL->getTripCount())) {
     VMap.erase(TL->getTripCount());
   }
-
-  // Delete the ArgEndMaterializer or OutlineMaterializer.
-  if (Mat)
-    delete Mat;
 
   // Rewrite cloned IV's to start at their start-iteration arguments.
   assert(TL->getInductionVars()->size() == 1 &&
