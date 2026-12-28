@@ -78,6 +78,10 @@ unsigned getNumNonVariadicArgs(const CallBase &call);
 /// direct call.
 SmallVector<Value *, 0> getVariadicArgs(const CallBase &call);
 
+/// Get the index of the operand matching \p v in instruction \p inst, or -1 if
+/// if none of the operands of \p inst are \p v.
+int getOperandIndex(const Instruction &inst, Value *v);
+
 /// Replace all operands in the instruction \p inst that are not equal to
 /// \p match with \p v. When matching the operands, this will only check for the
 /// exact same pointer value - no equivalence checks will be performed. Return

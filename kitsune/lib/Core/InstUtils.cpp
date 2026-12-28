@@ -133,6 +133,13 @@ SmallVector<Value *, 0> llvm::getVariadicArgs(const CallBase &call) {
   return args;
 }
 
+int llvm::getOperandIndex(const Instruction &inst, Value *v) {
+  for (int i = 0, e = inst.getNumOperands(); i != e; ++i)
+    if (inst.getOperand(i) == v)
+      return i;
+  return -1;
+}
+
 static bool replaceOperand(Instruction &inst, unsigned i, Value *v) {
   assert(inst.getOperand(i)->getType() == v->getType() &&
          "Type mismatch between exiting and new operands");

@@ -267,6 +267,32 @@ TEST(KitInstUtils, getVariadicArgs) {
   cv11->deleteValue();
 }
 
+TEST(KitInstUtils, getOperandIndex) {
+  LLVMContext ctx;
+  Type *i32 = Type::getInt32Ty(ctx);
+  Type *f32 = Type::getFloatTy(ctx);
+
+  Constant *c0 = ConstantInt::get(i32, 0);
+  Constant *c1 = ConstantInt::get(i32, 1);
+  Constant *c2 = ConstantInt::get(i32, 2);
+  Constant *cf = ConstantFP::get(f32, 0);
+
+  BinaryOperator *binOp = BinaryOperator::Create(Instruction::Add, c0, c1);
+  UnaryOperator *unOp = UnaryOperator::Create(Instruction::FNeg, cf);
+  ReturnInst *ret = ReturnInst::Create(ctx);
+
+  EXPECT_EQ(getOperandIndex(*ret, c0), -1);
+  EXPECT_EQ(getOperandIndex(*ret, cf), -1);
+
+  EXPECT_EQ(getOperandIndex(*unOp, c1), -1);
+  EXPECT_EQ(getOperandIndex(*unOp, cf), 0);
+
+  EXPECT_EQ(getOperandIndex(*binOp, cf), -1);
+  EXPECT_EQ(getOperandIndex(*binOp, c0), 0);
+  EXPECT_EQ(getOperandIndex(*binOp, c1), 1);
+  EXPECT_EQ(getOperandIndex(*binOp, c2), -1);
+}
+
 TEST(KitInstUtils, replaceNonMatchingOperands) {
   LLVMContext ctx;
   Type *i32 = Type::getInt32Ty(ctx);
