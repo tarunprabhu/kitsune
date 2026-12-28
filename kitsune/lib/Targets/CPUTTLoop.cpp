@@ -13,10 +13,13 @@
 
 #include "CPUTTLoop.h"
 #include "kitsune/Core/ConstantUtils.h"
+#include "kitsune/Core/LoopUtils.h"
 #include "kitsune/Core/ModuleUtils.h"
+#include "kitsune/Core/ValueUtils.h"
 #include "llvm/IR/IRBuilder.h"
 #include "llvm/Transforms/Tapir/TapirLoopInfo.h"
-#include "llvm/Transforms/Utils/Cloning.h"
+
+#define DEBUG_TYPE "kit-loop-spawning"
 
 using namespace llvm;
 
@@ -24,32 +27,41 @@ CPUTTLoopProcessor::CPUTTLoopProcessor(TTID tt,
                                        const SpawningAnalyses &analyses,
                                        const TTOptions &tto, bool asyncLaunch,
                                        Module &m)
-    : LoopOutlineProcessor(m, m, analyses, tto), tt(tt),
-      asyncLaunch(asyncLaunch) {}
+    : KitLoopProcessor(m, analyses, tto), tt(tt), asyncLaunch(asyncLaunch) {}
 
 void CPUTTLoopProcessor::setupLoopControlArgs(
-    TapirLoopInfo *tl, SmallVectorImpl<Value *> &lcArgs,
+    TapirLoopInfo *tapirLoop, SmallVectorImpl<Value *> &lcArgs,
     SmallVectorImpl<Value *> &lcInputs) {
-  assert(tl->getInductionVars()->size() == 1 &&
-         "Tapir loop must have exactly one induction variable");
+  Loop *loop = tapirLoop->getLoop();
+  assert(loop->getCanonicalInductionVariable() &&
+         "Loop has a canonical induction variable");
+  assert(loop->getLoopPreheader() && "Loop has a preheader");
+  assert(getNumIndVars(*loop) == 1 && "Loop has a single induction variable");
+  assert(tapirLoop->getTripCount() && "Loop has known trip count");
 
-  auto &[iv, ivDescr] = tl->getPrimaryInduction();
-  Value *tc = tl->getTripCount();
+  BasicBlock *ph = loop->getLoopPreheader();
 
-  assert(tc && "No trip count found for Tapir loop end argument.");
-  assert(iv->getType() == tc->getType() &&
-         "Primary induction variable and trip count of tapir loop must have "
-         "the same type");
-  assert(iv->getType()->isIntegerTy() &&
-         "Primary induction variable must be of type IntegerType");
+  PHINode *iv = loop->getCanonicalInductionVariable();
+  Type *ivTy = iv->getType();
+  Value *ivBeg = iv->getIncomingValueForBlock(ph);
+  Argument *ivArg = new Argument(ivTy, "zero.x");
+  lcArgs.push_back(ivArg);
+  lcInputs.push_back(ivBeg);
 
-  LoopCtlArgs.push_back(new Argument(iv->getType(), "beg"));
-  lcArgs.push_back(LoopCtlArgs.back());
-  lcInputs.push_back(ivDescr.getStartValue());
-
-  LoopCtlArgs.push_back(new Argument(tc->getType(), "end"));
-  lcArgs.push_back(LoopCtlArgs.back());
+  Value *tc = tapirLoop->getTripCount();
+  Type *tcTy = tc->getType();
+  Argument *tcArg = new Argument(tcTy, "tc.x");
+  lcArgs.push_back(tcArg);
   lcInputs.push_back(tc);
+
+  assert(ivTy == tcTy &&
+         "Loop trip count and induction variable have the same type");
+  assert(isZero(ivBeg) && "Initial value of loop induction variable is zero");
+
+  LLVM_DEBUG(dbgs() << "CPU loop control arguments:\n");
+  LLVM_DEBUG(dbgs() << "  IV: " << *iv);
+  LLVM_DEBUG(dbgs() << "  Trip count: " << *tc);
+  LoopCtlArgs.append({ivArg, tcArg});
 }
 
 Function *CPUTTLoopProcessor::genWrapperFor(Function &outlined) {

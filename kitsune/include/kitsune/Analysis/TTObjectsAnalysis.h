@@ -107,11 +107,11 @@ public:
 };
 
 /// \ingroup kitsune
-/// Analysis pass that contains TapirTarget instances required by loop-spawning
-/// and any other passes that might need them. It can be used to query the
-/// tapir targets that have been enabled explicitly (via the --tapir
-/// command-line option passed to a compiler driver or the opt tool), as well
-/// as the targets attached to individual tapir constructs.
+/// Analysis pass that contains TapirTarget instances required by
+/// kit-loop-spawning and any other passes that might need them. It can be used
+/// to query the tapir targets that have been enabled explicitly (via the
+/// --tapir command-line option passed to a compiler driver or the opt tool), as
+/// well as the targets attached to individual tapir constructs.
 class TTObjectsAnalysis : public AnalysisInfoMixin<TTObjectsAnalysis> {
 private:
   /// The TTObjects instance that will be populated when @ref run() is called.

@@ -1,7 +1,7 @@
 ; Check that the tapir target copies the llvm ident metadata into the device
 ; module.
 ;
-; RUN: opt --tapir=cuda -passes='loop-spawning' %s \
+; RUN: opt --tapir=cuda -passes='kit-loop-spawning' %s \
 ; RUN:     | %kit-mbc -S \
 ; RUN:     | FileCheck %s
 ;

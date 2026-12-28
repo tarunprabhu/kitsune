@@ -2,7 +2,7 @@
 ; but with the linkage set to internal, regardless of what the linkage is in
 ; the host module
 ;
-; RUN: opt --tapir=cuda -passes='loop-spawning' %s \
+; RUN: opt --tapir=cuda -passes='kit-loop-spawning' %s \
 ; RUN:     | %kit-mbc -S \
 ; RUN:     | FileCheck %s
 ;

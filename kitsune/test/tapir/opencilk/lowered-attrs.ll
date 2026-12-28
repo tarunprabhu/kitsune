@@ -1,6 +1,7 @@
-; Check that the correct attributes are added to the module after loop-spawning.
+; Check that the correct attributes are added to the module after
+; kit-loop-spawning.
 ;
-; RUN: opt --tapir=opencilk -passes='loop-spawning' -S %s \
+; RUN: opt --tapir=opencilk -passes='kit-loop-spawning' -S %s \
 ; RUN:     | FileCheck %s
 ;
 ; CHECK-DAG: !{!"kit.module.tts", ![[TTS:[0-9]+]]}

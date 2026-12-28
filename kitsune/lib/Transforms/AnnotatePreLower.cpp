@@ -15,8 +15,8 @@
 // only the outermost loop should be handled by loop spawning - the GPU-centric
 // tapir targets will correctly handle the inner loops. This pass will add the
 // tapir.loop.lowering.enabled attribute to the outermost loop, but not the
-// inner ones. The loop-spawning pass examines this attribute to determine which
-// loops to lower.
+// inner ones. The kit-loop-spawning pass examines this attribute to determine
+// which loops to lower.
 //
 //===----------------------------------------------------------------------===//
 

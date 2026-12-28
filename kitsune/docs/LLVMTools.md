@@ -110,7 +110,7 @@ The input file provided to `llc` must contain either
 
 ```{important}
 When the `--tapir` option is provided, _only_ the codegen pass pipeline is
-run. Passes such as loop-spawning are *not* run. Therefore, depending on the
+run. Passes such as kit-loop-spawning are *not* run. Therefore, depending on the
 tapir target that was specified, any tapir instructions in the IR will not be
 replaced. These will eventually make it to the latter stages of the codegen
 pipeline where they will likely result in a crash.

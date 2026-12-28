@@ -1,4 +1,4 @@
-; RUN: opt --tapir=pthreads -passes='loop-spawning' %s -S | FileCheck %s
+; RUN: opt --tapir=pthreads -passes='kit-loop-spawning' %s -S | FileCheck %s
 ;
 ; CHECK: define {{.+}} @f(
 ; CHECK-SAME: ptr %[[A:[^,]+]],

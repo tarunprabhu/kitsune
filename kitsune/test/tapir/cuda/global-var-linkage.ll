@@ -1,7 +1,7 @@
 ; Check that any non-constant global variables have external linkage in the
 ; kernel module, regardless of their linkage in the host.
 ;
-; RUN: opt --tapir=cuda -passes='loop-spawning' %s \
+; RUN: opt --tapir=cuda -passes='kit-loop-spawning' %s \
 ; RUN:     | %kit-mbc -S \
 ; RUN:     | FileCheck %s
 ;

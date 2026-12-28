@@ -9,7 +9,7 @@
 ; block of the function, after the allocas, and is propagated to the uses of the
 ; arguments in the body of the function.
 ;
-; RUN: opt --tapir=hip -passes='loop-spawning,emb-prepare' %s \
+; RUN: opt --tapir=hip -passes='kit-loop-spawning,emb-prepare' %s \
 ; RUN:     | %kit-mbc -S \
 ; RUN:     | FileCheck %s
 ;

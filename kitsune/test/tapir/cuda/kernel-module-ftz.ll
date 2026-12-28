@@ -2,11 +2,11 @@
 ; TODO: Should also add a check that this has the expected effect on the kernel
 ; module as well.
 ;
-; RUN: opt --tapir=cuda -passes='loop-spawning' %s \
+; RUN: opt --tapir=cuda -passes='kit-loop-spawning' %s \
 ; RUN:     | %kit-mbc -S \
 ; RUN:     | FileCheck %s -check-prefixes=ALL,DEFAULT
 ;
-; RUN: opt --tapir=cuda -passes='loop-spawning' %s \
+; RUN: opt --tapir=cuda -passes='kit-loop-spawning' %s \
 ; RUN:     -cuabi-ftz \
 ; RUN:     | %kit-mbc -S \
 ; RUN:     | FileCheck %s -check-prefixes=ALL,FTZ

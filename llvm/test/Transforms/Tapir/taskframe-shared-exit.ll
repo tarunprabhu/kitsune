@@ -3,7 +3,7 @@
 ; Check how Tapir-lowering handles a taskframe with an unusual
 ; shared-exiting spindle.
 ;
-; RUN: opt < %s -passes="loop-spawning,tapir2target" -tapir-target=opencilk -use-opencilk-runtime-bc=false -debug-abi-calls -S | FileCheck %s
+; RUN: opt < %s -passes="kit-loop-spawning,tapir2target" -tapir-target=opencilk -use-opencilk-runtime-bc=false -debug-abi-calls -S | FileCheck %s
 
 %"struct.miniFE::CSRMatrix" = type { i8, %"class.std::vector.21", %"class.std::vector.21", %"class.std::vector.21", %"class.std::vector.21", %"class.std::vector.26", i32, %"class.std::vector.21", %"class.std::vector.21", %"class.std::vector.21", %"class.std::vector.21", %"class.std::vector.21", %"class.std::vector.21", %"class.std::vector.26", %"class.std::vector" }
 %"class.std::vector.21" = type { %"struct.std::_Vector_base.22" }

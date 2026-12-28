@@ -2,7 +2,7 @@
 ; depth 1 is computed correctly. The loop nest should be bypassed if the
 ; computed value is out of bounds.
 ;
-; RUN: opt --tapir=hip -passes='loop-spawning' %s \
+; RUN: opt --tapir=hip -passes='kit-loop-spawning' %s \
 ; RUN:     | %kit-mbc -S \
 ; RUN:     | FileCheck %s
 ;

@@ -49,22 +49,22 @@ public:
 
 /// A wrapper object containing analyses that may be used by tapir targets and
 /// loop outline processors loop and task spawning. An instance of this will be
-/// owned by the loop-spawning pass and provided to consumers - typically the
-/// loop outline processors - as needed.
+/// owned by the kit-loop-spawning pass and provided to consumers - typically
+/// th loop outline processors - as needed.
 ///
 /// This object may also be used by the tapir targets. However, the tapir target
-/// objects live longer than the loop-spawning pass, so it is not clear how this
-/// might be implemented.
+/// objects live longer than the kit-loop-spawning pass, so it is not clear how
+/// this might be implemented.
 ///
 /// NOTE: In general, managing analyses and tapir target objects is a
 /// complicated mess. It is not clear how we should handle this.
 ///
 /// WARNING: The analyses provided here must be used with care. Currently,
-/// loop-spawning does not update the analyses after a loop has been processed.
-/// As a result, the analysis objects may not be valid. In general, it is only
-/// safe to query loop-local properties for loops that have not yet been
-/// transformed. At some point, loop-spawning will be fixed so the analyses
-/// are always valid. At that point, this warning should be removed.
+/// kit-loop-spawning does not update the analyses after a loop has been
+/// processed. As a result, the analysis objects may not be valid. In general,
+/// it is only safe to query loop-local properties for loops that have not yet
+/// been transformed. At some point, kit-loop-spawning will be fixed so the
+/// analyses are always valid. At that point, this warning should be removed.
 class SpawningAnalyses {
 public:
   AssumptionCache &ac;

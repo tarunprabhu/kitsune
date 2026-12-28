@@ -15,16 +15,15 @@
 #define KITSUNE_TARGETS_CPUTT_LOOP_H
 
 #include "kitsune/Core/TTID.h"
+#include "kitsune/Targets/LoopOutlineProcessor.h"
 #include "llvm/ADT/SmallVector.h"
-#include "llvm/IR/IRBuilder.h"
-#include "llvm/Transforms/Tapir/LoweringUtils.h"
 
 namespace llvm {
 
 /// \ingroup kitsune
 /// Base class shared by the loop outline processors of CPU-centric,
 /// threading-focused tapir targets that do not use a grainsize argument.
-class CPUTTLoopProcessor : public LoopOutlineProcessor {
+class CPUTTLoopProcessor : public KitLoopProcessor {
 protected:
   TTID tt;
 

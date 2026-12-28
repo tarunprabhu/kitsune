@@ -1,9 +1,9 @@
 ; REQUIRES: kitsune-opencilk
 ;
-; Check the loop-spawning pass's handling to loop-variant loop conditions.
+; Check the kit-loop-spawning pass's handling to loop-variant loop conditions.
 ;
-; RUN: opt < %s -tapir-target=opencilk -passes='loop-spawning' -S 2>&1 | FileCheck %s --check-prefix=CHECK-ERROR
-; RUN: opt < %s -tapir-target=opencilk -passes='function(loop-mssa(licm)),loop-spawning' -S 2>&1 | FileCheck %s
+; RUN: not opt < %s -tapir-target=opencilk -passes='kit-loop-spawning' -S 2>&1 | FileCheck %s --check-prefix=CHECK-ERROR
+; RUN: opt < %s -tapir-target=opencilk -passes='function(loop-mssa(licm)),kit-loop-spawning' -S 2>&1 | FileCheck %s
 
 target datalayout = "e-m:e-p270:32:32-p271:32:32-p272:64:64-i64:64-f80:128-n8:16:32:64-S128"
 target triple = "x86_64-unknown-linux-gnu"
@@ -56,7 +56,7 @@ lpad41.loopexit:                                  ; preds = %pfor.cond
   resume { i8*, i32 } %lpad.loopexit
 }
 
-; CHECK-ERROR: Tapir loop not transformed: failed to use divide-and-conquer loop spawning.
+; CHECK-ERROR: tapir loop trip count is not finite
 
 ; CHECK: define dso_local void @_ZNK4CPMAI21delta_compressed_leafImEE3sumEv()
 ; CHECK: invoke.cont:

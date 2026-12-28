@@ -1,6 +1,6 @@
 ; REQUIRES: kitsune-opencilk
 ;
-; RUN: opt < %s -tapir-target=opencilk -passes='loop-spawning' -S | FileCheck %s
+; RUN: opt < %s -tapir-target=opencilk -passes='function(loop-simplify),kit-loop-spawning' -S | FileCheck %s
 
 ; ModuleID = 'vectoroutline.cpp'
 source_filename = "vectoroutline.cpp"

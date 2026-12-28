@@ -31,6 +31,8 @@
 #include "llvm/Transforms/Tapir/TapirLoopInfo.h"
 #include "llvm/Transforms/Utils/BasicBlockUtils.h"
 
+#define DEBUG_TYPE "kit-loop-spawning"
+
 using namespace llvm;
 
 static const StringRef suffixes[3] = {".x", ".y", ".z"};
@@ -39,8 +41,8 @@ GPUTTLoopBase::GPUTTLoopBase(Module &hostM, Module &devM,
                              const SpawningAnalyses &analyses,
                              const TTOptions &tto, const TapirLoopInfo &tl,
                              TTID tt, StringRef name)
-    : LoopOutlineProcessor(hostM, devM, analyses, tto), devM(devM),
-      hostM(hostM), loops({tl.getLoop()}), tt(tt), kernelName(name) {
+    : KitLoopProcessor(hostM, devM, analyses, tto), devM(devM), hostM(hostM),
+      loops({tl.getLoop()}), tt(tt), kernelName(name) {
   Loop *root = tl.getLoop();
   unsigned depth = getPerfectDepthAttr(*root).value_or(0);
   assert(depth >= 1 && depth <= 3 &&
@@ -348,8 +350,8 @@ void GPUTTLoopBase::setupLoopControlArgs(TapirLoopInfo *tl,
     llvm_unreachable("getTripCount: Didn't find induction variable");
   };
 
-  assert(tl->getInductionVars()->size() == 1 &&
-         "Tapir loop must have a single primary induction variable");
+  Loop *root = tl->getLoop();
+  assert(getNumIndVars(*root) == 1 && "Loop has a single induction variable");
 
   // Iterate over the loops in reverse order because the arguments to the
   // kernel function are always in order from innermost to outermost.
@@ -368,21 +370,27 @@ void GPUTTLoopBase::setupLoopControlArgs(TapirLoopInfo *tl,
     // pass it since the fix to loop spawning will likely require some more
     // thought.
     Value *ivBeg = iv->getIncomingValueForBlock(ph);
-    std::string nameBeg = join_items("", "zero", sfx);
-    LoopCtlArgs.push_back(new Argument(ivBeg->getType(), nameBeg));
-    lcArgs.push_back(LoopCtlArgs.back());
+    Type *ivBegTy = ivBeg->getType();
+    std::string ivBegName = join_items("", "zero", sfx);
+    Argument *ivBegArg = new Argument(ivBegTy, ivBegName);
+    lcArgs.push_back(ivBegArg);
     lcInputs.push_back(ivBeg);
 
     Value *ivEnd = getTripCount(cmp, iv);
-    std::string nameEnd = join_items("", "tc", sfx);
-    LoopCtlArgs.push_back(new Argument(ivEnd->getType(), nameEnd));
-    lcArgs.push_back(LoopCtlArgs.back());
+    Type *ivEndTy = ivEnd->getType();
+    std::string ivEndName = join_items("", "tc", sfx);
+    Argument *ivEndArg = new Argument(ivEndTy, ivEndName);
+    lcArgs.push_back(ivEndArg);
     lcInputs.push_back(ivEnd);
 
     assert(isZero(ivBeg) &&
            "Initial value of the loop induction variable is zero");
+    assert(ivBegTy == ivEndTy &&
+           "Loop induction variable and trip count have the same type");
     assert(loops[0]->isLoopInvariant(ivEnd) &&
            "Trip count is invariant in the root of the nest");
+
+    LoopCtlArgs.append({ivBegArg, ivEndArg});
   }
 }
 
@@ -673,10 +681,11 @@ void GPUTTLoopBase::addBallotCall(Function &f) {
                    {ctt, mask, predicate});
 }
 
-// Loop-spawning only operates on the root of a tapir loop nest. The outliner
-// will have serialized the outermost loop, but any inner loops will contain
-// detach, reattach and sync instructions. This means that the original tapir
-// loop nest on the left will now look something like the nest on the right:
+// kit-loop-spawning only operates on the root of a tapir loop nest. The
+// outliner will have serialized the outermost loop, but any inner loops will
+// contain detach, reattach and sync instructions. This means that the original
+// tapir loop nest on the left will now look something like the nest on the
+// right:
 //
 //    forall (...)           for (...)
 //      forall (...)           forall (...)
@@ -802,9 +811,9 @@ void GPUTTLoopBase::processOutlinedLoopCall(TapirLoopInfo &tl,
   // always synchronizing immediately after the kernel launch.
   (void)builder.CreateIntrinsic(Intrinsic::kit_async_gpu_kernel_launch, args);
 
-  // We explicitly add a sync here because the loop-spawning pass that drives
-  // this tapir target does not call the lowerSync callback. If it did, this
-  // could, correctly, be moved there.
+  // We explicitly add a sync here because the kit-loop-spawning pass that
+  // drives this tapir target does not call the lowerSync callback. If it did,
+  // this could, correctly, be moved there.
   (void)builder.CreateIntrinsic(Intrinsic::kit_gpu_stream_sync, {ctt, stream});
 
   // After the kernel is done, copy the non-const globals back to the host. This

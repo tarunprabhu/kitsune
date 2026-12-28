@@ -54,7 +54,7 @@
 ; Unlike the frontends, -O0 is allowed with --tapir, even if the tapir target
 ; is not nolo. In this case, only a limited number of passes are run.
 ; We don't use the text of this file as input here because it will result in a
-; failure since loop-spawning will not run.
+; failure since kit-loop-spawning will not run.
 ;
 ; FIXME: Should we consider not allowing -O0 as an optimization level if
 ; --tapir is given. It is not clear what advantage there is to allowing -O0 if

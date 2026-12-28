@@ -43,7 +43,7 @@ public:
 
 // This only annotates the top-level loop of a loop nest with the reduction
 // attribute. This is because loop nests are treated as a unit by kit-prepare,
-// loop-spawning and other passes.
+// kit-loop-spawning and other passes.
 void AnnotateEarly::annotateReductionLoop(Loop &loop) {
   auto isReductionLoop = [](const Loop &loop) -> bool {
     for (const BasicBlock *bb : loop.getBlocks())

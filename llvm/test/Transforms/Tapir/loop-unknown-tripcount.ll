@@ -1,6 +1,6 @@
 ; REQUIRES: kitsune-opencilk
 ;
-; RUN: opt < %s -tapir-target=opencilk -passes=loop-spawning -S 2>&1 | FileCheck %s
+; RUN: not opt < %s -tapir-target=opencilk -passes='function(loop-simplify),kit-loop-spawning' -S 2>&1 | FileCheck %s
 
 target datalayout = "e-m:e-i64:64-f80:128-n8:16:32:64-S128"
 target triple = "x86_64-unknown-linux-gnu"
@@ -44,7 +44,7 @@ if.end:                                           ; preds = %pfor.cond.cleanup, 
   ret double* %1
 }
 
-; CHECK: Tapir loop not transformed: failed to use divide-and-conquer loop spawning
+; CHECK: error:{{.*}} tapir loop does not have a canonical induction variable
 
 ; Function Attrs: nounwind
 declare noalias i8* @aligned_alloc(i64, i64) local_unnamed_addr #1

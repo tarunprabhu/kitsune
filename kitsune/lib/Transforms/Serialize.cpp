@@ -113,7 +113,7 @@ bool SerializeImpl::serializeLoop(Loop &loop) {
     emitDiagnostic(loop, DiagID::RemarkSerializedLoop);
 
   // TODO: Once there is better multi-target support, we may be able to just set
-  // the tapir loop target to `serial` and let loop-spawning deal with it.
+  // the tapir loop target to `serial` and let kit-loop-spawning deal with it.
   serializeTapirLoop(loop);
   removeSyncRegionAndSync(syncRegion);
 

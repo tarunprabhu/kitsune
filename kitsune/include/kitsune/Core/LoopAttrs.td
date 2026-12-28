@@ -79,8 +79,8 @@ def Localized : LoopAttr<> {
 
 // Flag indicating that the loop spawning pass should lowrer the tapir loop
 // using the tapir target specified in the loop's target attribute. Tapir loops
-// that do not have this attribute set will not be lowered by the loop-spawning
-// pass.
+// that do not have this attribute set will not be lowered by the
+// kit-loop-spawning pass.
 def LoweringEnabled : LoopAttr<> {
   let Documentation = KitLoopLoweringEnabledDoc;
 }

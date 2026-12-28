@@ -1,7 +1,7 @@
 ; Check that non-constant global variables have the correct address space
 ; annotation.
 ;
-; RUN: opt --tapir=hip -passes='loop-spawning' %s \
+; RUN: opt --tapir=hip -passes='kit-loop-spawning' %s \
 ; RUN:     | %kit-mbc -S \
 ; RUN:     | FileCheck %s
 ;

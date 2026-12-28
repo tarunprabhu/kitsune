@@ -20,6 +20,7 @@ add_llvm_component_library(LLVMKitTransforms
   IndVarCanonicalize.cpp
   Instrument.cpp
   LocalizeReductions.cpp
+  LoopSpawning.cpp
   LoopWrapping.cpp
   LowerGPUIndexIntrinsics.cpp
   LowerGPUMemoryIntrinsics.cpp

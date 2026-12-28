@@ -1,7 +1,7 @@
 ; Check that the tapir target adds the expected Kitsune-specific module-level
 ; metadata to the kernel module.
 ;
-; RUN: opt --tapir=hip -passes='loop-spawning' %s \
+; RUN: opt --tapir=hip -passes='kit-loop-spawning' %s \
 ; RUN:     | %kit-mbc -S \
 ; RUN:     | FileCheck %s
 ;

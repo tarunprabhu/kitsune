@@ -21,12 +21,12 @@ namespace llvm {
 class TTOptions;
 
 /// The LoopSpawning Pass.
-struct LoopSpawningPass : public PassInfoMixin<LoopSpawningPass> {
+struct TapirLoopSpawningPass : public PassInfoMixin<TapirLoopSpawningPass> {
 protected:
   const TTOptions &TTOpts;
 
 public:
-  LoopSpawningPass(const TTOptions &TTOpts) : TTOpts(TTOpts) {}
+  TapirLoopSpawningPass(const TTOptions &TTOpts) : TTOpts(TTOpts) {}
 
   PreservedAnalyses run(Module &M, ModuleAnalysisManager &AM);
 };

@@ -1,7 +1,7 @@
 ; Check that the number and type of arguments in the generated kernel function
 ; are as expected when the source tapir loop nest has depth 3.
 ;
-; RUN: opt --tapir=cuda -passes='loop-spawning' %s \
+; RUN: opt --tapir=cuda -passes='kit-loop-spawning' %s \
 ; RUN:     | %kit-mbc -S \
 ; RUN:     | FileCheck %s
 ;

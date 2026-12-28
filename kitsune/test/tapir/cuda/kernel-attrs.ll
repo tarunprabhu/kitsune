@@ -8,7 +8,7 @@
 ;
 ; RUN: opt --tapir=cuda --tapir-cuda-arch=sm_72 \
 ; RUN:     --tapir-cuda-features="+ptx87" \
-; RUN:     -passes='loop-spawning' %s \
+; RUN:     -passes='kit-loop-spawning' %s \
 ; RUN:     | %kit-mbc -S \
 ; RUN:     | FileCheck %s
 ;

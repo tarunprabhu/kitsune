@@ -1,7 +1,7 @@
 ; REQUIRES: kitsune-opencilk
 ;
 ; RUN: opt < %s -tapir-target=opencilk -passes='loop-stripmine' -disable-output -pass-remarks-analysis=loop-stripmine 2>&1 | FileCheck %s
-; RUN: opt < %s -tapir-target=opencilk -passes='loop-spawning' -disable-output -pass-remarks-analysis=loop-spawning 2>&1 | FileCheck %s --check-prefixes=CHECK,CHECK-LS
+; RUN: not opt < %s -tapir-target=opencilk -passes='kit-loop-spawning' -disable-output 2>&1 | FileCheck %s --check-prefixes=CHECK-LS
 
 ; ModuleID = 'loop-analysis.c'
 source_filename = "loop-analysis.c"
@@ -43,7 +43,7 @@ cleanup:                                          ; preds = %pfor.cond.cleanup
 }
 
 ; CHECK: remark:{{.*}}Tapir loop not transformed: could not compute finite loop trip count.
-; CHECK-LS: warning:{{.*}}Tapir loop not transformed: failed to use divide-and-conquer loop spawning.
+; CHECK-LS: error:{{.*}} tapir loop trip count is not finite
 
 ; Function Attrs: argmemonly nounwind
 declare void @llvm.lifetime.start.p0i8(i64 immarg, i8* nocapture) #1

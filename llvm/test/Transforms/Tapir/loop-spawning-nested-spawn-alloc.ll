@@ -1,9 +1,9 @@
 ; REQUIRES: kitsune-opencilk
 ;
-; Check that loop-spawning and task-simplify correctly handle a static memory allocation and
-; nested spawn within a parallel loop body.
+; Check that kit-loop-spawning and task-simplify correctly handle a static
+; memory allocation and nested spawn within a parallel loop body.
 ;
-; RUN: opt < %s --tapir-target=opencilk -passes="loop-spawning,task-simplify" -S | FileCheck %s
+; RUN: opt < %s --tapir-target=opencilk -passes="function(loop-simplify),kit-loop-spawning,task-simplify" -S | FileCheck %s
 target datalayout = "e-m:o-i64:64-i128:128-n32:64-S128"
 target triple = "arm64-apple-macosx14.0.0"
 

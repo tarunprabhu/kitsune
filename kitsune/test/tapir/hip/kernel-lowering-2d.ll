@@ -2,7 +2,7 @@
 ; lowering of a tapir loop nest of depth 2 is as expected. In this case, two
 ; loops will be present in the kernel body.
 ;
-; RUN: opt --tapir=hip -passes='loop-spawning' %s \
+; RUN: opt --tapir=hip -passes='kit-loop-spawning' %s \
 ; RUN:     | %kit-mbc -S \
 ; RUN:     | %kit-sort \
 ; RUN:     | FileCheck %s

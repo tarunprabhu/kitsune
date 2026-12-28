@@ -21,7 +21,7 @@
 ;      14|   f(n);
 ;      15| }
 ;
-; RUN: opt --tapir=hip -passes='module-inline,loop-spawning' -S %s \
+; RUN: opt --tapir=hip -passes='module-inline,kit-loop-spawning' -S %s \
 ; RUN:     | FileCheck %s
 ;
 ; CHECK: @[[KERN_F:.+]] = {{.+}} c"__kithip_loop_test_c_4_3_{{[0-9]}}\00"

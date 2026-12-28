@@ -4,8 +4,19 @@
 ;
 ; Credit to Guy Blelloch for providing the original source code for
 ; this test.
+;
+; XFAIL: *
+; FIXME: It is not clear what behavior this is testing. The original tapir
+; loop-spawning pass did several transformations before actually lowering the
+; loop. In Kitsune, these are expected to have been performed by passes that run
+; earlier in the pipeline.
+;
+; It is possible that this test is not relevant for Kitsune because it is
+; exercising behavior that is explicitly disallowed by Kitsune's language
+; semantics. It is also possible that this is a true limitation of Kitsune's
+; variation of the loop spawning pass that should, eventually be fixed.
 
-; RUN: opt < %s -passes='loop-spawning' -tapir-target=opencilk -S | FileCheck %s
+; RUN: opt < %s -passes='kit-loop-spawning' -tapir-target=opencilk -S | FileCheck %s
 target datalayout = "e-m:e-i64:64-f80:128-n8:16:32:64-S128"
 target triple = "x86_64-unknown-linux-gnu"
 

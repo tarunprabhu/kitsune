@@ -1,6 +1,6 @@
 ; REQUIRES: kitsune-opencilk
 ;
-; RUN: opt < %s -tapir-target=opencilk -passes="function(loop-simplify),loop-spawning" -pass-remarks-analysis=loop-spawning -disable-output 2>&1 | FileCheck %s
+; RUN: not opt < %s -tapir-target=opencilk -passes="function(loop-simplify),kit-loop-spawning" -disable-output 2>&1 | FileCheck %s
 
 target datalayout = "e-m:e-i64:64-f80:128-n8:16:32:64-S128"
 target triple = "x86_64-unknown-linux-gnu"
@@ -62,8 +62,7 @@ if.end6:                                          ; preds = %if.end
   ret i32* %1
 }
 
-; CHECK: remark:{{.*}}Tapir loop not transformed: canonical loop induction variable could not be identified
-; CHECK: warning:{{.*}}Tapir loop not transformed: failed to use divide-and-conquer loop spawning.
+; CHECK: tapir loop does not have a canonical induction variable
 
 ; Function Attrs: argmemonly nounwind
 declare token @llvm.syncregion.start() #6

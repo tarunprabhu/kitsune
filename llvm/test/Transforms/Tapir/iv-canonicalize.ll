@@ -4,7 +4,7 @@
 ;
 ; RUN: opt %s -passes='indvars' -S | FileCheck %s -check-prefix=IV
 ; RUN: opt %s -passes='loop(indvars),instcombine' -S | FileCheck %s -check-prefix=IC
-; RUN: opt %s -passes='function(loop(indvars),instcombine),loop-spawning' -tapir-target=opencilk -S | FileCheck %s -check-prefix=LS
+; RUN: opt %s -passes='function(loop(indvars),instcombine,kit-ive,instcombine),kit-loop-spawning' -tapir-target=opencilk -S | FileCheck %s -check-prefix=LS
 
 ; ModuleID = 'simple.ll'
 source_filename = "mynorm"
@@ -69,7 +69,7 @@ exit:                                             ; preds = %L27
   ret void
 }
 
-; LS: define internal fastcc void @julia_mynorm.outline_L12.ls1(i64 %indvar.start, i64 %end, i64 %grainsize)
+; LS: define internal fastcc void @julia_mynorm.outline_L12.ls1(i64 %indvar.start, i64 %indvar.end, i64 %indvar.gs)
 
 declare %jl_value_t*** @julia.ptls_states()
 

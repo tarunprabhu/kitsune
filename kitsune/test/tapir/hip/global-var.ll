@@ -3,7 +3,7 @@
 ; before and after launch calls and must be registered with the runtime in
 ; the ctor for kitsune's runtime.
 ;
-; RUN: opt --tapir=hip -passes='loop-spawning,kit-ctors' -S %s \
+; RUN: opt --tapir=hip -passes='kit-loop-spawning,kit-ctors' -S %s \
 ; RUN:     | FileCheck %s
 ;
 ; CHECK-DAG: @[[DC:.+]] = constant {{.+}} !kit.gv ![[MD:[0-9]+]]

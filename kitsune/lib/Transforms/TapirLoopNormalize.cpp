@@ -20,10 +20,10 @@
 //     %tc is the loop trip count, %exit is the unique loop exit block, and
 //     %header is the loop header.
 //
-// This pass is intended to be run just before loop-spawning. Care must be taken
-// that passes such as instcombine are not run between this pass and
-// loop-spawning since that may result in the loop no longer being in normalized
-// form.
+// This pass is intended to be run just before kit-loop-spawning. Care must be
+// taken that passes such as instcombine are not run between this pass and
+// kit-loop-spawning since that may result in the loop no longer being in
+// normalized form.
 //
 //===----------------------------------------------------------------------===//
 

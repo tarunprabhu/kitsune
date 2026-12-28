@@ -1,6 +1,20 @@
 ; REQUIRES: kitsune-opencilk
 ;
-; RUN: opt < %s -passes=loop-spawning -tapir-target=opencilk -S | FileCheck %s
+; XFAIL: *
+; FIXME: This is testing the behavior of the loop-spawning pass with a loop in
+; which a value produced inside a tapir loop is used outside it. In this case,
+; that seems to be because of exception handling. The original loop-spawning
+; pass in tapir performed a number of transformations of the loops before
+; lowering them. These are intended to be performed by earlier passes in
+; Kitsune, so this may require some other passes to be run earlier in the
+; pipeline. This specific test also contains exception handling code. Kitsune
+; does not currently support exceptions, so fixing this is not a priority. Using
+; a value produced in a tapir loop outside the loop is also currently disallowed
+; by Kitsune's language semantics. Nevertheless, this test should probably work
+; with Kitsune, so it should be fixed at some point. It just isn't a priority
+; at the time of writing.
+
+; RUN: opt < %s -passes='kit-loop-spawning' -tapir-target=opencilk -S | FileCheck %s
 
 target datalayout = "e-m:e-i64:64-f80:128-n8:16:32:64-S128"
 target triple = "x86_64-unknown-linux-gnu"

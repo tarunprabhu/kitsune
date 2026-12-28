@@ -1,8 +1,10 @@
 set(SOURCES
   CPUTTCommon.cpp
   CPUTTLoop.cpp
+  DivideAndConquerLoop.cpp
   GPUTTCommon.cpp
   GPUTTLoop.cpp
+  LoopOutlineProcessor.cpp
   OpenMPTT.cpp
   PthreadsTT.cpp
   SerialTT.cpp

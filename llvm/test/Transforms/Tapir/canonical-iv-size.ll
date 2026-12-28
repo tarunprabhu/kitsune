@@ -3,7 +3,7 @@
 ; Check that LoopSpawning transforms Tapir loops where the canonical
 ; induction variable does not necessarily have the widest type.
 ;
-; RUN: opt < %s -passes='loop-spawning' -tapir-target=opencilk -S | FileCheck %s
+; RUN: opt < %s -passes='function(kit-ive,adce),kit-loop-spawning' -tapir-target=opencilk -S | FileCheck %s
 
 %struct.sphere = type { %struct.vector, %struct.vector, %struct.vector, float, float, %struct.material }
 %struct.vector = type { float, float, float }
@@ -200,8 +200,8 @@ entry:
 
 ; CHECK: define {{.*}}void @doTimeStep.outline_pfor.cond.ls2(
 ; CHECK: i32 %__begin.0.start,
-; CHECK: i32 %end,
-; CHECK: i32 %grainsize,
+; CHECK: i32 %__begin.0.end,
+; CHECK: i32 %__begin.0.gs,
 
 ; Function Attrs: nofree nosync nounwind readnone speculatable willreturn
 declare double @llvm.log.f64(double) #4

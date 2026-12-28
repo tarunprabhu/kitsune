@@ -4,7 +4,7 @@
 ; ------------------------------------------------------------------------------
 ; Kitsune lowering is available at O0, but only a limited set of passes are run.
 ; We don't use the text of this file as input here because it will result in a
-; failure since loop-spawning will not run.
+; failure since kit-loop-spawning will not run.
 ;
 ; FIXME: Should we consider not allowing -O0 as an optimization level for
 ; Kitsune's lowering passes?

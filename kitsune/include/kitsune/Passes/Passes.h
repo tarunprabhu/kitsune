@@ -41,6 +41,7 @@
 #include "kitsune/Transforms/IndVarCanonicalize.h"
 #include "kitsune/Transforms/Instrument.h"
 #include "kitsune/Transforms/LocalizeReductions.h"
+#include "kitsune/Transforms/LoopSpawning.h"
 #include "kitsune/Transforms/LowerIntrinsics.h"
 #include "kitsune/Transforms/PrepareTapirLoops.h"
 #include "kitsune/Transforms/RecomputeKernelProperties.h"

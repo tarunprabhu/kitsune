@@ -2,7 +2,7 @@
 ;
 ; Check that loop spawning does not attempt to process infinite Tapir loops.
 ;
-; RUN: opt < %s -tapir-target=opencilk -passes="loop-spawning" -pass-remarks-analysis=loop-spawning -disable-output 2>&1 | FileCheck %s
+; RUN: not opt < %s -tapir-target=opencilk -passes="kit-loop-spawning" -disable-output 2>&1 | FileCheck %s
 target datalayout = "e-m:e-p270:32:32-p271:32:32-p272:64:64-i64:64-i128:128-f80:128-n8:16:32:64-S128"
 target triple = "x86_64-unknown-linux-gnu"
 
@@ -24,7 +24,7 @@ pfor.inc.i.i.i.i.strpm.outer:                     ; preds = %pfor.body.entry.i.i
   br label %pfor.cond.i.i.i.i.strpm.outer, !llvm.loop !0
 }
 
-; CHECK: Tapir loop not transformed: loop latch not terminated by a conditional branch
+; CHECK: loop latch must be terminated by a conditional branch
 
 ; uselistorder directives
 uselistorder ptr null, { 1, 2, 0 }

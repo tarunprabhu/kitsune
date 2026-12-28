@@ -1,7 +1,7 @@
 ; By default, the threads per block argument passed to the launch intrinsic
 ; should be 0.
 ;
-; RUN: opt --tapir=cuda -passes='loop-spawning' -S %s | FileCheck %s
+; RUN: opt --tapir=cuda -passes='kit-loop-spawning' -S %s | FileCheck %s
 ;
 ; CHECK: define {{.+}} @f(i64 {{.*}}%[[N:.+]])
 ;

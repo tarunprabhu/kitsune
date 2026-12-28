@@ -27,7 +27,7 @@
 # RUN: %kitxx --tapir=openmp -O2 -flto -o /dev/null %sysroot \
 # RUN:     -fno-inline -fno-vectorize -fno-unroll-loops \
 # RUN:     -Wl,--lto-emit-llvm \
-# RUN:     -Wl,-mllvm -Wl,-print-after=loop-spawning \
+# RUN:     -Wl,-mllvm -Wl,-print-after=kit-loop-spawning \
 # RUN:     %t/main.o %t/add.o 2>&1 \
 # RUN:     | FileCheck %s
 #

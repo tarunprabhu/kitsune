@@ -1,7 +1,7 @@
 ; Check that a global variable containing embedded bitcode is added by the
 ; hip tapir target.
 ;
-; RUN: opt --tapir=hip -passes='loop-spawning' -S %s \
+; RUN: opt --tapir=hip -passes='kit-loop-spawning' -S %s \
 ; RUN:     | FileCheck %s
 ;
 ; CHECK: @[[BC:.+]] = unnamed_addr constant [{{[0-9]+}} x i8] c"BC

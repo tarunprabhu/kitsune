@@ -1,7 +1,7 @@
 ; Check that any non-constant global variables are in the correct address space
 ; in the kernel module
 ;
-; RUN: opt --tapir=hip -passes='loop-spawning' %s \
+; RUN: opt --tapir=hip -passes='kit-loop-spawning' %s \
 ; RUN:     | %kit-mbc -S \
 ; RUN:     | FileCheck %s
 ;

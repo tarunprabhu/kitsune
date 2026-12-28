@@ -1,7 +1,7 @@
 ; Loops that do not have the tapir.loop.lowering.enabled attribute should not
-; be processed by the loop-spawning pass.
+; be processed by the kit-loop-spawning pass.
 ;
-; RUN: opt --tapir=pthreads -passes='loop-spawning' -S %s \
+; RUN: opt --tapir=pthreads -passes='kit-loop-spawning' -S %s \
 ; RUN:     | FileCheck %s
 
 ; CHECK-LABEL: @f

@@ -2,7 +2,7 @@
 ; all the loops have a tapir.loop.name attribute. This attribute should be used
 ; when computing the kernel function name.
 ;
-; RUN: opt --tapir=hip -passes='loop-spawning' %s \
+; RUN: opt --tapir=hip -passes='kit-loop-spawning' %s \
 ; RUN:     | %kit-mbc -S \
 ; RUN:     | FileCheck %s
 ;

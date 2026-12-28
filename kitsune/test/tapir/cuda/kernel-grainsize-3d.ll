@@ -1,7 +1,7 @@
 ; The grainsize is always set to 1. Check that this is the case in the kernel
 ; immediately after spawning a loop nest of depth 3.
 ;
-; RUN: opt --tapir=cuda -passes='loop-spawning' %s \
+; RUN: opt --tapir=cuda -passes='kit-loop-spawning' %s \
 ; RUN:     | %kit-mbc -S \
 ; RUN:     | FileCheck %s
 ;

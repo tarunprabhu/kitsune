@@ -2,7 +2,7 @@
 ; the host and that the arguments to the launch call are as expected when
 ; lowering a tapir loop nest of depth 2.
 ;
-; RUN: opt --tapir=cuda -passes='loop-spawning' -S %s \
+; RUN: opt --tapir=cuda -passes='kit-loop-spawning' -S %s \
 ; RUN:     | FileCheck %s
 ;
 ; CHECK-DAG: @[[DC:.+]] = constant {{.+}} !kit.gv ![[MDDC:[0-9]+]]

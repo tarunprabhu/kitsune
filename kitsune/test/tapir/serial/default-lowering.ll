@@ -1,5 +1,5 @@
-; Check that the output of the loop-spawning pass is as expected. The following
-; are expected:
+; Check that the output of the kit-loop-spawning pass is as expected. The
+; following are expected:
 ;
 ;   - The tapir loop has not been outlined
 ;
@@ -14,7 +14,7 @@
 ;
 ; ------------------------------------------------------------------------------
 ;
-; RUN: opt --tapir=serial -passes='loop-spawning' -S %s | FileCheck %s
+; RUN: opt --tapir=serial -passes='kit-loop-spawning' -S %s | FileCheck %s
 ;
 ; CHECK-LABEL: @p
 ; CHECK-NEXT: [[ENTRY:.+]]:

@@ -8,7 +8,7 @@
 ;
 ; RUN: opt --tapir=hip --tapir-hip-arch=gfx906 \
 ; RUN:     --tapir-hip-features="+wavefrontsize32,+atomic-fadd-rtn-insts" \
-; RUN:     -passes='loop-spawning' %s \
+; RUN:     -passes='kit-loop-spawning' %s \
 ; RUN:     | %kit-mbc -S \
 ; RUN:     | FileCheck %s
 ;

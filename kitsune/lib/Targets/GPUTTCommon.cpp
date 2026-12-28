@@ -138,7 +138,7 @@ std::string GPUTTBase::getNameForTapirLoop(const TapirLoopInfo &tl) {
 }
 
 Value *GPUTTBase::lowerGrainsizeCall(CallInst *call) {
-  // This is only called by the tapir-to-target pass, not by loop-spawning.
+  // This is only called by the tapir-to-target pass, not by kit-loop-spawning.
   // The tapir-to-target pass should never have anything that will run on a
   // GPU, so fail catastrophically if that ever happens.
   llvm_unreachable(

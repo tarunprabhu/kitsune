@@ -13,16 +13,16 @@
 //===----------------------------------------------------------------------===//
 
 #include "kitsune/Core/TTPlugin.h"
+#include "kitsune/Targets/LoopOutlineProcessor.h"
 #include "llvm/IR/Constants.h"
 #include "llvm/Support/raw_ostream.h"
-#include "llvm/Transforms/Tapir/LoweringUtils.h"
 
 using namespace llvm;
 
-class BookendLOP : public LoopOutlineProcessor {
+class BookendLOP : public KitLoopProcessor {
 public:
   BookendLOP(Module &m, const SpawningAnalyses &analyses, const TTOptions &tto)
-      : LoopOutlineProcessor(m, m, analyses, tto) {}
+      : KitLoopProcessor(m, analyses, tto) {}
   ~BookendLOP() {};
 
   /// Processes a call to an outlined helper function for a tapir loop \ref tl.

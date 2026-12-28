@@ -1,7 +1,7 @@
 ; Check that the names of the outlined kernel functions are as expected. Here,
 ; all some loops have a tapir.loop.name attribute, while others don't.
 ;
-; RUN: opt --tapir=hip -passes='loop-spawning' %s \
+; RUN: opt --tapir=hip -passes='kit-loop-spawning' %s \
 ; RUN:     | %kit-mbc -S \
 ; RUN:     | FileCheck %s
 ;

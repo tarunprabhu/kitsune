@@ -174,10 +174,10 @@ Kitsune's [kit-enc](CommandGuide/kit-enc.md) may be useful in such cases.
 
 Ideally, a pass should be tested on its own i.e. only the pass under test should
 be run on input crafted to test some specific behavior of the pass. The example
-below shows how to run only the loop-spawning pass.
+below shows how to run only the kit-loop-spawning pass.
 
 ```
-opt -passes='loop-spawning' in.ll
+opt -passes='kit-loop-spawning' in.ll
 ```
 
 In some cases, however, it may not be possible - or convenient - to run a

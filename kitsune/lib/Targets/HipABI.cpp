@@ -76,6 +76,7 @@
 #include "kitsune/Core/InstUtils.h"
 #include "kitsune/Core/KernelProperties.h"
 #include "kitsune/Core/LoopAttrs.h"
+#include "kitsune/Core/LoopUtils.h"
 #include "kitsune/Core/TTOptions.h"
 #include "kitsune/Core/ValueUtils.h"
 #include "kitsune/Support/CommandLineOptions.h"
@@ -253,16 +254,20 @@ class HipLoop1Y : public HipLoop {
 protected:
   virtual void processOutlinedIVs(Function &f, TapirLoopInfo &tl,
                                   const ValueToValueMapTy &vmap) override {
-    assert(getDepth() == 1 &&
-           "Y-axis launches are only supported on loops with depth 1");
-
     LLVMContext &ctx = f.getContext();
     Loop *loop = tl.getLoop();
+
+    assert(getDepth() == 1 &&
+           "Y-axis launches are only supported on loops with depth 1");
+    assert(loop->getCanonicalInductionVariable() &&
+           "Loop has a canonical induction variable");
+    assert(getNumIndVars(*loop) == 1 && "Loop has a single induction variable");
 
     auto *bbEntry = cast<BasicBlock>(vmap.lookup(loop->getLoopPreheader()));
     auto *bbHeader = cast<BasicBlock>(vmap.lookup(loop->getHeader()));
     auto *bbExit = cast<BasicBlock>(vmap.lookup(tl.getExitBlock()));
-    auto *iv = cast<PHINode>(vmap.lookup(tl.getPrimaryInduction().first));
+    auto *iv =
+        cast<PHINode>(vmap.lookup(loop->getCanonicalInductionVariable()));
     Type *ivType = iv->getType();
 
     IRBuilder<> bldr(bbEntry->getTerminator());

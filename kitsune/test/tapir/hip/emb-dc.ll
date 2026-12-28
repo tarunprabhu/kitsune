@@ -1,7 +1,7 @@
 ; Check that a global variable that will eventually contain device code is added
 ; by the hip tapir target.
 ;
-; RUN: opt --tapir=hip -passes='loop-spawning' -S %s \
+; RUN: opt --tapir=hip -passes='kit-loop-spawning' -S %s \
 ; RUN:     | FileCheck %s
 ;
 ; CHECK: @[[DC:.+]] = constant [{{[0-9]+}} x i8] zeroinitializer

@@ -15,10 +15,10 @@
 #define KITSUNE_TARGETS_GPUTT_LOOP_H
 
 #include "kitsune/Core/TTID.h"
+#include "kitsune/Targets/LoopOutlineProcessor.h"
 #include "llvm/ADT/SmallSet.h"
 #include "llvm/ADT/SmallVector.h"
 #include "llvm/IR/IRBuilder.h"
-#include "llvm/Transforms/Tapir/LoweringUtils.h"
 
 namespace llvm {
 
@@ -32,7 +32,7 @@ class GlobalValue;
 /// \ingroup kitsune
 /// Base class shared by the loop outline processors of GPU-centric tapir
 /// targets.
-class GPUTTLoopBase : public LoopOutlineProcessor {
+class GPUTTLoopBase : public KitLoopProcessor {
 protected:
   /// Enum for the directions in a multidimensional kernel. The actual values
   /// of this enum are significant, which is why we explicitly specify them.

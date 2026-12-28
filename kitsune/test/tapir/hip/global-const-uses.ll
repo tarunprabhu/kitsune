@@ -6,7 +6,7 @@
 ; not expect pointers in a specific address space. In order to deal with this,
 ; we cast away the address space in every use of the global.
 ;
-; RUN: opt --tapir=hip -passes='loop-spawning,emb-prepare' %s \
+; RUN: opt --tapir=hip -passes='kit-loop-spawning,emb-prepare' %s \
 ; RUN:     | %kit-mbc -S \
 ; RUN:     | FileCheck %s
 ;

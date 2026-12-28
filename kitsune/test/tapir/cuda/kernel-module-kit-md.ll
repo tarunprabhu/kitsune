@@ -1,7 +1,7 @@
 ; Check that the tapir target adds the expected Kitsune-specific module-level
 ; metadata to the kernel module.
 ;
-; RUN: opt --tapir=cuda -passes='loop-spawning' %s \
+; RUN: opt --tapir=cuda -passes='kit-loop-spawning' %s \
 ; RUN:     | %kit-mbc -S \
 ; RUN:     | FileCheck %s
 ;

@@ -6,7 +6,7 @@
 //
 //===----------------------------------------------------------------------===//
 //
-// Spawn tasks. This is the equivalent of the loop-spawning pass, but for
+// Spawn tasks. This is the equivalent of the kit-loop-spawning pass, but for
 // "tasks", i.e. Single Entry Single Exit regions demarcated by detach and
 // reattach instructions that are not part of a tapir loop.
 //

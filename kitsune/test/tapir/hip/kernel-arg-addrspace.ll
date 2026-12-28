@@ -2,7 +2,7 @@
 ; address space. The arguments to the device functions do not need to be in any
 ; particular address space.
 ;
-; RUN: opt --tapir=hip -passes='loop-spawning,emb-prepare' -S %s \
+; RUN: opt --tapir=hip -passes='kit-loop-spawning,emb-prepare' -S %s \
 ; RUN:     | %kit-mbc -S \
 ; RUN:     | FileCheck %s
 ;

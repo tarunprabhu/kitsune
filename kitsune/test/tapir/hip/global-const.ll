@@ -1,7 +1,7 @@
 ; Check that any constant global variables are handled correctly. They should
 ; not be copied memcpy'ed, and they should not be registered with the runtime.
 ;
-; RUN: opt --tapir=hip -passes='loop-spawning,kit-ctors' -S %s \
+; RUN: opt --tapir=hip -passes='kit-loop-spawning,kit-ctors' -S %s \
 ; RUN:     | FileCheck %s
 ;
 ; CHECK-DAG: @[[DC:.+]] = constant {{.+}} !kit.gv ![[MD:[0-9]+]]

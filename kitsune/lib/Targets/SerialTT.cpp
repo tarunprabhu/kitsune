@@ -18,7 +18,7 @@
 // structures. It's not bad, but given that we are being forced to compromise
 // anyway, it is, arguably, a bit too much.
 //
-// Since the tapir loops will have been ignored by loop-spawning, they will
+// Since the tapir loops will have been ignored by kit-loop-spawning, they will
 // still be around when postProcessFunction is called. However, serializing them
 // here has other drawbacks. For one, to do so, we need the results of
 // TaskAnalysis. Unlike with preProcessFunction, this analysis is *NOT* passed
@@ -27,7 +27,7 @@
 // postProcessFunction before serializing the tapir loops.
 //
 // Since serializing the loops in postProcessFunction can be done without
-// breaking loop-spawning, this is what we have done.
+// breaking kit-loop-spawning, this is what we have done.
 //
 // Unlike earlier implementations of this tapir target that nearly always caused
 // conflicts with loop spawning when something about the serialization process
@@ -52,10 +52,10 @@ SerialTT::SerialTT(Module &m, const TTOptions &tto) : TapirTarget(m, tto) {}
 bool SerialTT::shouldDoOutlining(const Function &f) const { return false; }
 
 Value *SerialTT::lowerGrainsizeCall(CallInst *call) {
-  // This callback is not called by the loop-spawning pass - it is only called
-  // by tapir-to-target. Since this pass serializes all tapir loops, there
-  // should be nothing for tapir-to-target to find, so this should never be
-  // called.
+  // This callback is not called by the kit-loop-spawning pass - it is only
+  // called by tapir-to-target. Since this pass serializes all tapir loops,
+  // there should be nothing for tapir-to-target to find, so this should never
+  // be called.
   //
   // Fail catastrophically if it is called since it likely means that something
   // significant has changed elsewhere in the pipeline.
@@ -64,10 +64,10 @@ Value *SerialTT::lowerGrainsizeCall(CallInst *call) {
 }
 
 void SerialTT::lowerSync(SyncInst &si) {
-  // This callback is not called by the loop-spawning pass - it is only called
-  // by tapir-to-target. Since this pass serializes all tapir loops, there
-  // should be nothing for tapir-to-target to find, so this should never be
-  // called.
+  // This callback is not called by the kit-loop-spawning pass - it is only
+  // called by tapir-to-target. Since this pass serializes all tapir loops,
+  // there should be nothing for tapir-to-target to find, so this should never
+  // be called.
   //
   // Fail catastrophically if it is called since it likely means that something
   // significant has changed elsewhere in the pipeline.

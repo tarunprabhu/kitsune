@@ -1813,7 +1813,11 @@ bool LoopSpawningImpl::run() {
   return true;
 }
 
-PreservedAnalyses LoopSpawningPass::run(Module &M, ModuleAnalysisManager &AM) {
+PreservedAnalyses TapirLoopSpawningPass::run(Module &M,
+                                             ModuleAnalysisManager &AM) {
+  llvm_unreachable("Tapir's loop spawning pass has been superseded by "
+                   "Kitsune's and should not be used");
+
   auto &FAM = AM.getResult<FunctionAnalysisManagerModuleProxy>(M).getManager();
   auto GetAA = [&FAM](Function &F) -> AAResults & {
     return FAM.getResult<AAManager>(F);

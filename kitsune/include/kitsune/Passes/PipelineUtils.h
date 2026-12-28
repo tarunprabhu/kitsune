@@ -108,8 +108,8 @@ ModulePassManager populateKitPreTapirPasses(PassBuilder &pb,
                                             const PipelineTuningOptions &pto);
 
 /// Create a pipeline with the passes that should be run as part of Kitsune's
-/// pre-loop-spawning pipeline. These passes are run immediately before
-/// loop-spawning.
+/// pre-loop-spawning pipeline. These passes are run immediately before the
+/// passes in the spawning pipeline.
 ModulePassManager
 populateKitPreSpawningPasses(PassBuilder &pb, OptimizationLevel optLevel,
                              ThinOrFullLTOPhase ltoPhase,
@@ -121,9 +121,10 @@ ModulePassManager populateKitSpawningPasses(PassBuilder &pb,
                                             ThinOrFullLTOPhase ltoPhase,
                                             const PipelineTuningOptions &pto);
 
-/// Create a pipeline with the passes that should be run after loop-spawning.
-/// The standard function simplification pipeline is run immediately after
-/// loop-spawning. These passes are run *after* those simplification passes.
+/// Create a pipeline with the passes that should be run after the spawning
+/// pipeline. The standard function simplification pipeline is run immediately
+/// after loops and tasks are spawned. These passes are run *after* those
+/// simplification passes.
 ModulePassManager
 populateKitPostSpawningPasses(PassBuilder &pb, OptimizationLevel optLevel,
                               ThinOrFullLTOPhase ltoPhase,

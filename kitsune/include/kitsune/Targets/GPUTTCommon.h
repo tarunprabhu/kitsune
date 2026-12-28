@@ -73,7 +73,7 @@ public:
   void lowerSync(SyncInst &si) override;
 
   /// Process a host module before any lowering is performed. Unlike
-  /// prepareModule(), this is called in by the loop-spawning pass.
+  /// prepareModule(), this is called in by the kit-loop-spawning pass.
   void preProcessModule() override;
 
   /// Process Function f before any function outlining is performed.  This

@@ -1,7 +1,7 @@
 ; If the loop has a tapir.loop.threads.per.block attribute, its value should be
 ; passed to the launch intrinsic.
 ;
-; RUN: opt --tapir=hip -passes='loop-spawning' -S %s | FileCheck %s
+; RUN: opt --tapir=hip -passes='kit-loop-spawning' -S %s | FileCheck %s
 ;
 ; CHECK: define {{.+}} @f(i64 {{.*}}%[[N:.+]])
 ;

@@ -1,7 +1,7 @@
 ; Check that running the prepare embedded bitcode pass on a kernel module that
 ; it has already been run on does not cause any appreciable changes.
 ;
-; RUN: opt --tapir=hip -passes='loop-spawning,emb-prepare,emb-prepare' %s \
+; RUN: opt --tapir=hip -passes='kit-loop-spawning,emb-prepare,emb-prepare' %s \
 ; RUN:     | %kit-mbc -S \
 ; RUN:     | FileCheck %s
 ;

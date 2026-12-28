@@ -4,7 +4,7 @@
 ; NOTE: The upper bound is determined by the grainsize. We deliberately do not
 ; check for the actual grainsize here. That will be tested elsewhere.
 ;
-; RUN: opt --tapir=cuda -passes='loop-spawning' %s \
+; RUN: opt --tapir=cuda -passes='kit-loop-spawning' %s \
 ; RUN:     | %kit-mbc -S \
 ; RUN:     | FileCheck %s
 ;

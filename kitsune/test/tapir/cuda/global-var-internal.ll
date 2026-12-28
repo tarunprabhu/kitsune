@@ -8,7 +8,7 @@
 ; internal linkage necessitating a change to the relevant code in the kit-ctors
 ; pass.
 ;
-; RUN: opt --tapir=cuda -passes='loop-spawning,kit-ctors' -S %s \
+; RUN: opt --tapir=cuda -passes='kit-loop-spawning,kit-ctors' -S %s \
 ; RUN:     | FileCheck %s
 ;
 ; CHECK-DAG: @[[DC:.+]] = constant {{.+}} !kit.gv ![[MD:[0-9]+]]

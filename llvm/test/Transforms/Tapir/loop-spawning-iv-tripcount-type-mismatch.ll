@@ -1,9 +1,9 @@
 ; REQUIRES: kitsune-opencilk
 ;
-; Check that the loop-spawning pass properly handles Tapir loops where
+; Check that the kit-loop-spawning pass properly handles Tapir loops where
 ; the primary IV and trip count do not have the same type.
 ;
-; RUN: opt < %s -tapir-target=opencilk -passes='loop-spawning' -S | FileCheck %s
+; RUN: opt < %s -tapir-target=opencilk -passes='kit-loop-spawning' -S | FileCheck %s
 
 target datalayout = "e-m:e-p270:32:32-p271:32:32-p272:64:64-i64:64-f80:128-n8:16:32:64-S128"
 target triple = "x86_64-unknown-linux-gnu"

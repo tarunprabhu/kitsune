@@ -1,7 +1,7 @@
 ; Check that when y launches are enabled, the index calculations are carried out
 ; correctly.
 ;
-; RUN: opt --tapir=hip -passes='loop-spawning' %s \
+; RUN: opt --tapir=hip -passes='kit-loop-spawning' %s \
 ; RUN:     -hipabi-y-launch \
 ; RUN:     | %kit-mbc -S \
 ; RUN:     | FileCheck %s

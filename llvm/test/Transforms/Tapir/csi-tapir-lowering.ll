@@ -7,7 +7,7 @@
 ;
 ; XFAIL: *
 ;-----------------------------------------------------------------------------
-; RUN: opt < %s -passes='loop-spawning,function(simplifycfg),cgscc(function-attrs),csi-setup,csi' -csi-instrument-basic-blocks=false -csi-instrument-memory-accesses=false -csi-instrument-atomics=false -csi-instrument-memintrinsics=false -csi-instrument-allocfn=false -csi-instrument-alloca=false -csi-instrument-function-calls=false -S | FileCheck %s --check-prefixes=CHECK
+; RUN: opt < %s -passes='kit-loop-spawning,function(simplifycfg),cgscc(function-attrs),csi-setup,csi' -csi-instrument-basic-blocks=false -csi-instrument-memory-accesses=false -csi-instrument-atomics=false -csi-instrument-memintrinsics=false -csi-instrument-allocfn=false -csi-instrument-alloca=false -csi-instrument-function-calls=false -S | FileCheck %s --check-prefixes=CHECK
 
 target datalayout = "e-m:e-i64:64-f80:128-n8:16:32:64-S128"
 target triple = "x86_64-unknown-linux-gnu"

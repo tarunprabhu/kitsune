@@ -1,7 +1,7 @@
 ; Check that debug information makes it to the kernel module. This checks some
 ; basic debug info nodes.
 ;
-; RUN: opt --tapir=hip -passes='loop-spawning' %s \
+; RUN: opt --tapir=hip -passes='kit-loop-spawning' %s \
 ; RUN:     | %kit-mbc -S \
 ; RUN:     | FileCheck %s
 ;

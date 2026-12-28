@@ -2,7 +2,7 @@
 ; lowering of a tapir loop nest of depth 1 is as expected. In this case, a
 ; single loop will be present in the kernel body.
 ;
-; RUN: opt --tapir=cuda -passes='loop-spawning' %s \
+; RUN: opt --tapir=cuda -passes='kit-loop-spawning' %s \
 ; RUN:     | %kit-mbc -S \
 ; RUN:     | FileCheck %s
 ;
