@@ -55,6 +55,9 @@ public:
 } // namespace
 
 bool IndVarCanonicalize::runOn(Loop &loop) {
+  LLVM_DEBUG(dbgs() << "kit-indvars: Running on loop '" << getName(loop)
+                    << "'\n");
+
   // The loop is guaranteed to be in simplify form, so there is guaranteed to be
   // exactly one latch, and a preheader. We have also checked that the trip
   // count is computable and the loop has a unique non-dead-end exiting block.
@@ -129,9 +132,7 @@ bool IndVarCanonicalize::check(const Loop &loop) {
   // canonical induction variable for it. The exit count is the number of times
   // the backedge is taken, so the trip count can usually be computed from it.
   const SCEV *exitCount = se.getExitCount(&loop, exitingBlock);
-  const SCEV *tripCount =
-      se.getTripCountFromExitCount(exitCount // , iv->getType(), &loop
-      );
+  const SCEV *tripCount = se.getTripCountFromExitCount(exitCount);
   if (isa<SCEVCouldNotCompute>(tripCount))
     return emitDiagnostic(loop, DiagID::ErrTapirLoopNoFiniteTripCount);
 
@@ -146,15 +147,17 @@ bool IndVarCanonicalize::check(const Loop &loop) {
 
 bool IndVarCanonicalize::runOn(Function &f) {
   bool changed = false;
-  for (Loop *root : getTopLevelTapirLoops(li)) {
-    for (Loop *loop : getTapirLoopsInNest(*root)) {
-      if (!loop->getCanonicalInductionVariable()) {
-        if (!check(*loop))
-          exitOnError();
-        changed |= runOn(*loop);
-      }
-    }
+
+  for (Loop *loop : getTapirLoops(li)) {
+    if (loop->getCanonicalInductionVariable())
+      LLVM_DEBUG(dbgs() << "kit-indvars: Nothing to do for loop '"
+                        << getName(*loop) << "'\n");
+    else if (!check(*loop))
+      exitOnError();
+    else
+      changed |= runOn(*loop);
   }
+
   return changed;
 }
 

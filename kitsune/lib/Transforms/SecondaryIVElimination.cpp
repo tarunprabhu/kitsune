@@ -761,8 +761,13 @@ static SmallVector<PHINode *, 4> getSecIVs(Loop &loop) {
 
 bool SecondaryIVElimination::run(Loop &loop) {
   bool changed = false;
-  if (!isTapirLoop(loop) || getNumIndVars(loop) <= 1)
+  if (!isTapirLoop(loop)) {
     return false;
+  } else if (getNumIndVars(loop) <= 1) {
+    LLVM_DEBUG(dbgs() << "SecIVE: Nothing to do for loop " << getName(loop)
+                      << "\n");
+    return false;
+  }
 
   // If the loop must be transformed, and it cannot be for whatever reason, it
   // will cause issues later in the pipeline. In the worst case, the code will
